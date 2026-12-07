@@ -212,6 +212,7 @@ mvn spring-boot:run
 | 查全量配置键 | [docs/application.yml](docs/application.yml) 与各 starter README |
 | 找 SQL 脚本 | [relation/README.md](relation/README.md) |
 | 看代码生成器 | [other/code-generator](other/code-generator/README.md) |
+| 让 AI 帮我把框架接入项目 | [skills/cu-create/SKILL.md](skills/cu-create/SKILL.md) |
 | 跑维护脚本 | [scripts/README.md](scripts/README.md) |
 | 看历史决策与废弃原因 | [docs/decisions](docs/decisions/已废弃实现与决策记录.md) |
 | 看运行时规格（维护者） | [openspec/specs](openspec/specs) |
