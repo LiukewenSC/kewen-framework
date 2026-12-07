@@ -25,16 +25,40 @@ mvn spring-boot:run
 | 地址 | 用途 |
 | --- | --- |
 | `/login.html` | 登录页：账密表单 + 按配置渲染的单点登录按钮 |
-| `/api/login/options` | 未认证可访问的登录方式清单 |
+| `/login/options` | 未认证可访问的登录方式清单 |
 | `/api/me` | 当前会话用户与权限；未登录时返回未认证语义 |
 | `/` 或 `/index.html` | 登录后的首页 |
 | `/logout` | POST 登出 |
+
+## Identity Hub OAuth2 / OIDC 联调
+
+`identity-hub-oauth2` 与 `identity-hub-oidc` 是专门用于测试 identity-hub 应用插件的独立客户端，放在 `application.yml` 的 OAuth2 客户端列表末尾。原来的 `demo-oauth2`、`demo-oauth2-secondary`、`demo-oauth2-third` 与 `demo-oidc` 保持原 9010 配置不变，仍可用于原有联调。
+
+```text
+# OAuth2 测试入口（手动端点）
+authorization-uri: http://localhost:9001/oauth/authorize
+token-uri:         http://localhost:9001/oauth/token
+user-info-uri:     http://localhost:9001/oidc/userinfo
+client-id:         identity-hub-oauth2-demo
+client-secret:     identity-hub-oauth2-secret
+redirect-uri:      http://localhost:8080/login/oauth2/code/identity-hub-oauth2
+scopes:            read
+
+# OIDC 测试入口（启动期拉 discovery）
+issuer-uri:        http://localhost:9001
+client-id:         identity-hub-oidc-demo
+client-secret:     identity-hub-oidc-secret
+redirect-uri:      http://localhost:8080/login/oauth2/code/identity-hub-oidc
+scopes:            openid profile email
+```
+
+identity-hub 的 `application` 表需要分别登记 OAuth2 与 OIDC 应用。启动 identity-hub 后，登录页会多出 **Identity Hub（OAuth2 测试）** 与 **Identity Hub（OIDC 测试）** 两个入口。
 
 ## 验证清单
 
 ```bash
 # 1. 登录方式清单
-curl http://localhost:8080/api/login/options
+curl http://localhost:8080/login/options
 
 # 2. 账密登录
 curl -X POST http://localhost:8080/login \

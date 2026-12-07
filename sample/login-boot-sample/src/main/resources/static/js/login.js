@@ -2,7 +2,7 @@
     'use strict';
 
     var STATE_PARAMETER = 'loginState';
-    var OPTIONS_URL = '/api/login/options';
+    var OPTIONS_URL = '/login/options';
     var ME_URL = '/api/me';
     var LOGOUT_URL = '/logout';
 

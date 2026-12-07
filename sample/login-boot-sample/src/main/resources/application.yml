@@ -142,6 +142,41 @@ cu:
               - email
             client-name: 本地 IDP（OIDC 自动发现）
             user-name-attribute-name: preferred_username
+          # —— Identity Hub 联调专用（不影响上面的 demo-oauth2*/demo-oidc 配置）——
+          # OAuth2 测试入口：手动配置 identity-hub 的兼容端点，启动期不发网络请求。
+          # identity-hub 侧 application 表需登记：
+          #   client_id = identity-hub-oauth2-demo
+          #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oauth2
+          - registration-id: identity-hub-oauth2
+            protocol-type: oauth2
+            client-id: identity-hub-oauth2-demo
+            client-secret: identity-hub-oauth2-secret
+            client-authentication-method: client_secret_basic
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - read
+            authorization-uri: http://localhost:9001/oauth/authorize
+            token-uri: http://localhost:9001/oauth/token
+            user-info-uri: http://localhost:9001/oidc/userinfo
+            user-name-attribute-name: preferred_username
+            client-name: Identity Hub（OAuth2 测试）
+          # OIDC 测试入口：启动期会拉取 identity-hub 的 discovery。
+          # identity-hub 侧 application 表需登记：
+          #   client_id = identity-hub-oidc-demo
+          #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oidc
+          - registration-id: identity-hub-oidc
+            protocol-type: oidc
+            issuer-uri: http://localhost:9001
+            client-id: identity-hub-oidc-demo
+            client-secret: identity-hub-oidc-secret
+            client-authentication-method: client_secret_basic
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - openid
+              - profile
+              - email
+            client-name: Identity Hub（OIDC 测试）
+            user-name-attribute-name: preferred_username
 
       saml:
         # SP 侧 ACS（登录回调）地址模板
