@@ -54,6 +54,33 @@ scopes:            openid profile email
 
 identity-hub 的 `application` 表需要分别登记 OAuth2 与 OIDC 应用。启动 identity-hub 后，登录页会多出 **Identity Hub（OAuth2 测试）** 与 **Identity Hub（OIDC 测试）** 两个入口。
 
+## Identity Hub SAML 联调
+
+`identity-hub-saml` 是专门用于测试 identity-hub SAML 应用插件的 registration，放在 `application.yml` 的 SAML 列表末尾。它**不修改示例 Java 代码**，只通过标准 SAML 配置接入。
+
+```text
+registration-id:   identity-hub-saml
+sp-entity-id:      identity-hub-saml-sp
+metadata-resource: http://localhost:9001/application/saml/metadata
+SP 发起入口:       http://localhost:8080/saml2/authenticate/identity-hub-saml
+ACS 回调:          http://localhost:8080/login/saml2/sso/identity-hub-saml
+IdP 发起入口:      http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp
+```
+
+启动顺序：
+
+1. 先启动 identity-hub（`http://localhost:9001`）。示例应用启动时会从 identity-hub 拉取 IdP metadata，identity-hub 不在线会导致示例启动失败。
+2. 再启动本示例（`http://localhost:8080`）。
+3. identity-hub 侧的应用实例 `identity-hub-saml-demo` 已由 `db/data.sql` 种入，`application_plugin_instance_key=identity-hub-saml-sp`，ACS 指向上面的回调地址。
+
+验证：
+
+- **SP 发起**：浏览器打开 `http://localhost:8080/saml2/authenticate/identity-hub-saml`，在 identity-hub 登录页使用 `admin / admin123` 完成登录；浏览器应自动 POST 回示例 ACS，随后访问 `http://localhost:8080/api/me` 应返回 `admin`。
+- **IdP 发起**：在 identity-hub 已有登录会话的浏览器中打开
+  `http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp`；
+  示例应接受未请求响应并建立会话，`http://localhost:8080/api/me` 应返回 `admin`。
+- 原有 `demo-saml`（指向 9010）保持不变，仍可用于原 IdP 联调。
+
 ## 验证清单
 
 ```bash
