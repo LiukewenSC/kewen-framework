@@ -193,6 +193,18 @@ cu:
             #ACS 回调：http://localhost:8080/login/saml2/sso/demo-saml
             #SP 元数据：http://localhost:8080/saml2/service-provider-metadata/demo-saml
             #退出：http://localhost:8080/saml2/logout
+          # —— Identity Hub SAML 联调专用 ——
+          # 启动期从 identity-hub 拉取 IdP metadata，因此必须先启动 identity-hub（9001）。
+          # identity-hub 侧应用实例 key / ACS 已由 db/data.sql 种入：
+          #   entityID = identity-hub-saml-sp
+          #   ACS      = http://localhost:8080/login/saml2/sso/identity-hub-saml
+          - registration-id: identity-hub-saml
+            sp-entity-id: identity-hub-saml-sp
+            display-name: Identity Hub（SAML 测试）
+            metadata-resource: "http://localhost:9001/application/saml/metadata"
+            # SP 发起：http://localhost:8080/saml2/authenticate/identity-hub-saml
+            # ACS 回调：http://localhost:8080/login/saml2/sso/identity-hub-saml
+            # IdP 发起：http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp
         # SP 签名密钥库：不配则 AuthnRequest / LogoutRequest 不签名。
         # demo 的 idp-metadata.xml 里 WantAuthnRequestsSigned=false，所以留空即可跑通
         sp-signing-keystore:
