@@ -27,6 +27,7 @@
 | `AuthDataAdaptor` | `auth-core` 的 `AuthDataAdaptor` | 由 `auth-rbac-spring-boot-starter` 用 `AuthDataHandler` 组装 |
 | `RbacCurrentUserService` | `auth-rbac` 自带 | 当前用户、改密等扩展服务 |
 | `RbacMenuApiService` | `auth-rbac` 自带 | 菜单 API 的持久化实现 |
+| `RbacOrganizationService` | `auth-rbac` 自带 | 用户-部门、角色-用户关联维护，列表关联摘要，部门层级与删除守卫 |
 
 `auth-rbac` 不提供 `AuthCurrentUserContextHolder`，也不提供 `PasswordEncoder`。只用本模块时这两个 Bean 需要使用方自己声明；接 Spring Security 登录态时由 [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md) 提供默认实现。
 
@@ -34,9 +35,20 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| `/rbac/user/*` | 用户列表、分页、新增、修改、删除 |
-| `/rbac/role/*` | 角色列表、分页、新增、修改、删除 |
-| `/rbac/dept/*` | 部门列表、分页、新增、修改、删除 |
+| `/rbac/user/list`、`/rbac/user/page` | 用户列表与分页（保持原始轻量实体响应，不查询关联摘要） |
+| `/rbac/user/detail/list`、`/rbac/user/detail/page` | 用户详情列表与分页（附带所属部门与角色摘要） |
+| `/rbac/user/add`、`update`、`delete` | 新增（必须携带主要部门与可选兼任部门）、修改基础资料、删除（清理关联） |
+| `/rbac/user/dept/list` | 查询用户所属部门（主要部门排在首位） |
+| `/rbac/user/dept/save` | 全量保存用户部门归属：一个主要部门 + 可选兼任部门 |
+| `/rbac/role/list`、`/rbac/role/page` | 角色列表与分页（保持原始轻量实体响应，不查询关联用户数） |
+| `/rbac/role/detail/list`、`/rbac/role/detail/page` | 角色详情列表与分页（附带关联用户数） |
+| `/rbac/role/add`、`update`、`delete` | 新增、修改、删除（清理用户关联） |
+| `/rbac/role/user/list` | 查询角色关联用户（含部门摘要） |
+| `/rbac/role/user/save` | 全量保存角色关联用户 |
+| `/rbac/dept/list`、`/rbac/dept/page` | 部门列表与分页（保持原始轻量实体响应，不查询直属成员数） |
+| `/rbac/dept/detail/list`、`/rbac/dept/detail/page` | 部门详情列表与分页（附带直属成员数） |
+| `/rbac/dept/add`、`update`、`delete` | 新增、修改（上级校验、禁止成环、仅允许一个根部门）、删除（有子部门或成员时拒绝） |
+| `/rbac/dept/user/list` | 查询部门直属成员（含部门摘要） |
 | `/menu/api/tree` | API 菜单树（含权限） |
 | `/menu/api/update` | 更新菜单名称、备注、权限类型、父节点与权限；请求路径不可改 |
 | `/menu/route/tree` | 前端路由树 |
@@ -48,6 +60,8 @@
 ## 数据表
 
 依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) 的 10 张表；表关系、权限串编码与部门继承语义见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md)。
+
+用户-部门与角色-用户关联通过 `RbacOrganizationService` 维护：如果用户有部门归属，则必须至少关联一个部门，且有且只有一个主要部门（`is_primary=1`）；两类关联保存均为事务内去重全量替换。删除用户或角色会清理对应关联行；删除部门前校验子部门与直属成员，修改部门上级时禁止自引用与成环。
 
 ## 替换点
 

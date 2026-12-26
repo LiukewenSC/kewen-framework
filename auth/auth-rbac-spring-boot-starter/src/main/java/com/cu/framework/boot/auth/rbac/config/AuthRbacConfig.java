@@ -10,7 +10,14 @@ import com.cu.framework.auth.rbac.composite.SysUserComposite;
 import com.cu.framework.auth.rbac.composite.impl.MemoryExpiredAuthMenuStore;
 import com.cu.framework.auth.rbac.extension.RbacCurrentUserService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
+import com.cu.framework.auth.rbac.extension.RbacOrganizationService;
+import com.cu.framework.auth.rbac.mp.service.SysDeptMpService;
 import com.cu.framework.auth.rbac.mp.service.SysMenuApiMpService;
+import com.cu.framework.auth.rbac.mp.service.SysRoleMpService;
+import com.cu.framework.auth.rbac.mp.service.SysUserCredentialMpService;
+import com.cu.framework.auth.rbac.mp.service.SysUserDeptMpService;
+import com.cu.framework.auth.rbac.mp.service.SysUserMpService;
+import com.cu.framework.auth.rbac.mp.service.SysUserRoleMpService;
 import com.cu.framework.boot.auth.core.config.AuthCoreConfig;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -61,6 +68,27 @@ public class AuthRbacConfig {
     @Bean
     RbacMenuApiService rbacMenuApiService(SysMenuApiMpService sysMenuApiMpService){
         return new RbacMenuApiService(sysMenuApiMpService);
+    }
+
+    /**
+     * 组织机构关联服务：用户-部门、角色-用户关联维护与部门层级/删除守卫
+     * @return
+     */
+    @Bean
+    RbacOrganizationService rbacOrganizationService(
+            SysUserMpService sysUserMpService,
+            SysRoleMpService sysRoleMpService,
+            SysDeptMpService sysDeptMpService,
+            SysUserDeptMpService sysUserDeptMpService,
+            SysUserRoleMpService sysUserRoleMpService,
+            SysUserCredentialMpService sysUserCredentialMpService) {
+        return new RbacOrganizationService(
+                sysUserMpService,
+                sysRoleMpService,
+                sysDeptMpService,
+                sysUserDeptMpService,
+                sysUserRoleMpService,
+                sysUserCredentialMpService);
     }
 
     /**
