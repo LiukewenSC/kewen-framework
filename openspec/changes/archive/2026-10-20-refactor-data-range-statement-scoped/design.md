@@ -10,7 +10,7 @@
 - 映射语句 id 的构造规则是 `接口全限定名.方法名`。MyBatis 的 `MapperMethod.SqlCommand` 先按具体 mapper 接口名解析；同名重载在注册阶段就会因语句 id 重复而失败。因此 **statement id 天然是"一条语句"的唯一键**，可以直接当缓存键，不需要额外的作用域机制。
 - `CachingExecutor.query` 判断是否走二级缓存的唯一条件是 `ms.getCache() != null`，而 `ms.getCache()` 只在映射声明了命名空间缓存且全局 `cacheEnabled` 为真时非空。仓库当前对 `cacheEnabled` / `@CacheNamespace` / `<cache` 零匹配。
 - `MybatisPageExecutor` 的方法签名绑定 MyBatis-Plus 的 `IService` 与 `Page`；仓库没有 PageHelper，也没有任何 `RowBounds` 用法。原生 MyBatis 侧不存在分页设施。
-- 现网验证手段只有"本机以 `h2` profile 起 sample 工程打接口"（见 [[verification-limits]]），所以 sample 必须始终保留至少一条能跑通的受控查询路径。
+- 现网验证手段只有"本机以 `h2` profile 起 sample 工程打接口"，所以 sample 必须始终保留至少一条能跑通的受控查询路径。
 
 ## Goals / Non-Goals
 
