@@ -85,20 +85,19 @@ kewen-framework/
 
 ## Quick start (5 minutes)
 
-### Path 1: H2 sample, no external dependencies
+### Path 1: MySQL samples and quick start
 
-Start with the RBAC and meeting-room permission case:
+Prerequisite: MySQL 8 running at `127.0.0.1:3306` with `root/root` (adjust `sample/config.properties` or pass CLI overrides for other environments). Each sample owns a separate database; the scripts own initialization and process lifecycle:
 
 ```bash
 git clone https://gitee.com/LiuKewenSc/kewen-framework.git
 cd kewen-framework
-mvn clean install -DskipTests
+mvn -q -DskipTests package
 
-cd sample/auth-rbac-boot-sample
-java -jar target/auth-rbac-boot-sample-0.2.1-exec.jar
+# Initialize the dedicated MySQL database and start the RBAC / meeting-room sample (port 8081)
+bash scripts/sample-run.sh --sample auth-rbac
+# Windows: scripts\sample-run.cmd --sample auth-rbac
 ```
-
-> Start this sample from the packaged exec jar. `mvn spring-boot:run` may fail to scan the permission entities in this project layout and report `权限标记错误: ROLE` (invalid permission marker).
 
 In another terminal:
 
@@ -106,18 +105,18 @@ In another terminal:
 curl -H "X-Demo-User: admin" "http://localhost:8081/meetingRoom/page?page=1&size=10"
 ```
 
-- In-memory H2 by default, port 8081; H2 console at <http://localhost:8081/h2-console>.
+- Default database `kf_sample_auth_rbac`; `scripts/sample-run.sh` invokes the idempotent `db-init.sh` every time (no data wipe, no duplicate seeds). Use `--reset --yes` to rebuild the database and `scripts/sample-stop.sh --sample auth-rbac` to stop.
 - The identity is declared by `X-Demo-User` and falls back to `admin` when absent; switch to `admin2` / `subordinate` / `outsider` to observe the differences in department inheritance.
-- The RBAC sample has no login page; see `sample/login-boot-sample` for username/password and SSO, and `sample/auth-rbac-security-boot-sample` for login identity + RBAC integration.
+- The scripts start all seven samples: `auth-core` (8082), `auth-rbac` (8081), `auth-rbac-security` (8083), `basic`/`login`/`storage`/`tenant` (8080). The first six initialize their own MySQL database and required SQL (`basic` persists request logs to `sys_request_log`); `tenant` only gets an empty database and no tables, and is started by the scripts as well.
+- All samples use MySQL 8 only; application startup never executes DDL or seed SQL. See [scripts/README.md](scripts/README.md) for commands and `config.properties`.
 
-Login and single sign-on sample:
+Login sample:
 
 ```bash
-cd sample/login-boot-sample
-mvn spring-boot:run
+bash scripts/sample-run.sh --sample login
 ```
 
-Open <http://localhost:8080/login.html>; the accounts are `admin/admin123` and `demo/demo123`. The default configuration contains one OIDC client and contacts a local IDP (port 9010) at startup; comment out the `demo-oidc` entry if you don't have an IDP. Most samples use port 8080, so do not run several of them at the same time.
+Open <http://localhost:8080/login.html>; the accounts are `admin/admin123` and `demo/demo123`. OIDC clients and the identity-hub SAML registration that require a local IDP (9010) or identity-hub (9001) are commented out by default, so startup needs no external identity source. Most samples use port 8080, so do not run several of them at the same time.
 
 ### Path 2: Integrate into your own MySQL project
 
@@ -213,7 +212,7 @@ See the "5 分钟接入" (5-minute integration) section in [auth/README.md](auth
 2. Before submitting, run at least:
    ```bash
    mvn clean install -DskipTests
-   bash scripts/check-sql-compat.sh
+   bash scripts/check-sql-mysql.sh    # requires local MySQL 8 (default 127.0.0.1:3306 root/root)
    bash scripts/check-config-docs.sh   # run `mvn -q -DskipTests compile` first
    ```
 3. Keep commit messages in the `feat(scope): ...`, `fix(scope): ...`, `docs(scope): ...` style.

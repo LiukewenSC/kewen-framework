@@ -1,9 +1,8 @@
--- 本示例自有表建表脚本：MySQL 与 H2(MODE=MySQL) 双方都接受的语法
--- 1) 一律 CREATE TABLE IF NOT EXISTS，不写 DROP —— 本示例的数据文件是持久的，
---    删除语义会在每次重启时清掉使用者手工授予/回收的权限
--- 2) 不写 ENGINE / CHARACTER SET / COLLATE，交给各库自己的默认值
+-- 本示例自有表建表脚本：MySQL 8 专用
+-- 1) 一律 CREATE TABLE IF NOT EXISTS，不写 DROP —— 本示例库由外部脚本幂等初始化，
+--    重复执行不会清掉使用者手工授予/回收的权限
+-- 2) 包含示例种子守卫表 seed_state
 -- 3) 本示例不引用任何框架表（sys_*），relation/ 下的脚本也不进本模块 classpath
--- 4) 兼容性由 scripts/check-sql-compat.sh 用 H2 实测校验
 
 -- ----------------------------
 -- 权限槽位表：auth-core 的行级数据权限存储
@@ -118,3 +117,17 @@ CREATE TABLE IF NOT EXISTS `demo_execution_log`
     PRIMARY KEY (`pk`),
     KEY `idx_demo_execution_log_api` (`api_key`)
 ) COMMENT = '示例副作用证据表';
+
+-- ----------------------------
+-- 种子守卫表：每个种子组只在 seed_key 不存在时执行一次。
+-- 已执行组被人工删除或修改的行不会在重跑时复活或覆盖。
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `seed_state`
+(
+    `id`          bigint       NOT NULL COMMENT '种子组固定ID',
+    `seed_key`    varchar(128) NOT NULL COMMENT '种子组唯一标识',
+    `create_time` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_seed_state_key` (`seed_key`)
+) COMMENT = '示例种子执行状态表';

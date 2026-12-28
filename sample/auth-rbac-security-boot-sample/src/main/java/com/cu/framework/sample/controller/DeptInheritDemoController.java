@@ -14,7 +14,7 @@ import java.util.List;
  * 部门继承权限演示：菜单上只挂一条 {@code RELATIONDEPT__2}（总部）。
  * <p>
  * 类上的 {@link AuthMenu} 批量管辖本类全部端点。路径与授权行预先写在
- * {@code sql/seed-data.sql} 里并显式标为 auth_type=1——菜单注册器会把非根行默认标成
+ * {@code sql/sample.sql} 里并显式标为 auth_type=1——菜单注册器会把非根行默认标成
  * “基于父权限”，若交给它生成，这个端点会继承父菜单的 ROLE__1，演示就不成立了。
  *
  * @author kewen

@@ -5,8 +5,9 @@ import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.core.entity.CurrentUser;
 import com.cu.framework.auth.core.menu.MenuApiGeneratorProcessor;
 import com.cu.framework.boot.auth.core.config.AuthCoreConfig;
+import com.cu.framework.test.mysql.MySqlTestDatabase;
+import org.junit.jupiter.api.AfterAll;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
@@ -29,6 +30,13 @@ import org.junit.jupiter.api.Test;
  */
 public class StarterAssemblyTest {
 
+    private static final MySqlTestDatabase DATABASE = MySqlTestDatabase.create("auth_core_assembly");
+
+    @AfterAll
+    static void closeDatabase() {
+        DATABASE.close();
+    }
+
     /**
      * 只装配 core 的自动配置，身份与语句相关依赖用最小件补齐
      *
@@ -37,10 +45,7 @@ public class StarterAssemblyTest {
      * @return 刷新中的上下文调用，由调用方断言成败
      */
     private static AnnotationConfigApplicationContext context(boolean withUserHolder, boolean withMenuHandler) {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-        dataSource.setDriverClassName("org.h2.Driver");
-        dataSource.setUrl("jdbc:h2:mem:assembly_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
-        dataSource.setUsername("sa");
+        DataSource dataSource = DATABASE.dataSource();
 
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
         ctx.registerBean(DataSource.class, () -> dataSource);
@@ -140,4 +145,3 @@ public class StarterAssemblyTest {
         assertTrue(condition, message);
     }
 }
-

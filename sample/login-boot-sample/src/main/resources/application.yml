@@ -12,15 +12,21 @@ server:
 spring:
   application:
     name: login-sample
-  # demo 默认用 H2 内存库，本机没有 MySQL 也能起；换本地 MySQL 用 --spring.profiles.active=mysql
-  profiles:
-    active: h2
+  # 唯一数据库为 MySQL 8；外部脚本 scripts/db-init.sh --sample login 创建 Spring Session 会话表。
+  datasource:
+    url: ${KEWEN_SAMPLE_DB_URL:jdbc:mysql://127.0.0.1:3306/kf_sample_login?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${KEWEN_SAMPLE_DB_USERNAME:root}
+    password: ${KEWEN_SAMPLE_DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
   # ---- 以下为框架自带参数，不是本项目自定义的，因 starter 依赖而必须配 ----
-  # spring-session-jdbc 会把会话持久化到数据库，因此必须有 DataSource（在各 profile 段内）
+  # spring-session-jdbc 会把会话持久化到 MySQL，因此必须有 DataSource
   session:
     # 会话超时，starter 的 maximum-sessions 并发控制依赖它
     timeout: 2D
+    jdbc:
+      # 会话表由 relation/login-security/spring-session-mysql.sql 在外部初始化阶段创建
+      initialize-schema: never
 
 cu:
   auth:
@@ -131,17 +137,19 @@ cu:
           # scope 必须含 openid，否则 IDP 不发 id_token。
           # 这条用的仍是上面那个客户端凭据，因此 IDP 侧 application 表的 redirect_uris
           # 需要额外登记 http://localhost:8080/login/oauth2/code/demo-oidc。
-          - registration-id: demo-oidc
-            protocol-type: oidc
-            issuer-uri: http://localhost:9010
-            client-id: client_50d901b5844247df
-            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
-            scopes:
-              - openid
-              - profile
-              - email
-            client-name: 本地 IDP（OIDC 自动发现）
-            user-name-attribute-name: preferred_username
+          # 默认关闭：OIDC 会在启动期拉取 discovery，本地 IDP(9010) 未启动时应用起不来；
+          # 需要联调时取消下面整段注释。
+          # - registration-id: demo-oidc
+          #   protocol-type: oidc
+          #   issuer-uri: http://localhost:9010
+          #   client-id: client_50d901b5844247df
+          #   client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
+          #   scopes:
+          #     - openid
+          #     - profile
+          #     - email
+          #   client-name: 本地 IDP（OIDC 自动发现）
+          #   user-name-attribute-name: preferred_username
           # —— Identity Hub 联调专用（不影响上面的 demo-oauth2*/demo-oidc 配置）——
           # OAuth2 测试入口：手动配置 identity-hub 的兼容端点，启动期不发网络请求。
           # identity-hub 侧 application 表需登记：
@@ -164,19 +172,20 @@ cu:
           # identity-hub 侧 application 表需登记：
           #   client_id = identity-hub-oidc-demo
           #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oidc
-          - registration-id: identity-hub-oidc
-            protocol-type: oidc
-            issuer-uri: http://localhost:9001
-            client-id: identity-hub-oidc-demo
-            client-secret: identity-hub-oidc-secret
-            client-authentication-method: client_secret_basic
-            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scopes:
-              - openid
-              - profile
-              - email
-            client-name: Identity Hub（OIDC 测试）
-            user-name-attribute-name: preferred_username
+          # 默认关闭：需要先启动 identity-hub(9001)，否则启动期 discovery 失败。
+          # - registration-id: identity-hub-oidc
+          #   protocol-type: oidc
+          #   issuer-uri: http://localhost:9001
+          #   client-id: identity-hub-oidc-demo
+          #   client-secret: identity-hub-oidc-secret
+          #   client-authentication-method: client_secret_basic
+          #   redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+          #   scopes:
+          #     - openid
+          #     - profile
+          #     - email
+          #   client-name: Identity Hub（OIDC 测试）
+          #   user-name-attribute-name: preferred_username
 
       saml:
         # SP 侧 ACS（登录回调）地址模板
@@ -198,13 +207,15 @@ cu:
           # identity-hub 侧应用实例 key / ACS 已由 db/data.sql 种入：
           #   entityID = identity-hub-saml-sp
           #   ACS      = http://localhost:8080/login/saml2/sso/identity-hub-saml
-          - registration-id: identity-hub-saml
-            sp-entity-id: identity-hub-saml-sp
-            display-name: Identity Hub（SAML 测试）
-            metadata-resource: "http://localhost:9001/application/saml/metadata"
-            # SP 发起：http://localhost:8080/saml2/authenticate/identity-hub-saml
-            # ACS 回调：http://localhost:8080/login/saml2/sso/identity-hub-saml
-            # IdP 发起：http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp
+          # 默认关闭：启动期需从 identity-hub(9001) 拉取 IdP metadata；
+          # 需要联调时先启动 identity-hub，再取消下面整段注释。
+          # - registration-id: identity-hub-saml
+          #   sp-entity-id: identity-hub-saml-sp
+          #   display-name: Identity Hub（SAML 测试）
+          #   metadata-resource: "http://localhost:9001/application/saml/metadata"
+          #   # SP 发起：http://localhost:8080/saml2/authenticate/identity-hub-saml
+          #   # ACS 回调：http://localhost:8080/login/saml2/sso/identity-hub-saml
+          #   # IdP 发起：http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp
         # SP 签名密钥库：不配则 AuthnRequest / LogoutRequest 不签名。
         # demo 的 idp-metadata.xml 里 WantAuthnRequestsSigned=false，所以留空即可跑通
         sp-signing-keystore:
@@ -214,39 +225,3 @@ cu:
           key-password: changeit
 
   # login-page-url 已 @Deprecated 且当前未实现，故不列入
-
----
-# H2 内存数据源（MySQL 兼容模式）。H2 相关的一切只写在本段内。
-spring:
-  config:
-    activate:
-      on-profile: h2
-  datasource:
-    url: jdbc:h2:mem:login-sample;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  session:
-    jdbc:
-      # embedded = 嵌入式库（H2）启动时自动执行 spring-session jar 内的 schema-h2.sql 建会话表
-      initialize-schema: embedded
-
----
-# 本地 MySQL 数据源。本段不使用 p6spy：starter 未引入它，需要抓 SQL 时自行加依赖并改回
-# jdbc:p6spy 前缀 + com.p6spy.engine.spy.P6SpyDriver。
-# 本 profile 不执行任何建表脚本：会话表请自行执行 spring-session-jdbc jar 内的
-# org/springframework/session/jdbc/schema-mysql.sql；若 classpath 上没有 MySQL 驱动，
-# 需自行补 mysql:mysql-connector-java。
-spring:
-  config:
-    activate:
-      on-profile: mysql
-  datasource:
-    url: jdbc:mysql://localhost:3306/your_database
-    username: your_username
-    password: your_password
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  session:
-    jdbc:
-      # never = 启动不碰会话表，避免每次重启把已有会话清空
-      initialize-schema: never

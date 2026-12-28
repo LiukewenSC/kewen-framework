@@ -30,8 +30,8 @@
         <version>2.3.1</version>
     </dependency>
     <dependency>
-        <groupId>com.h2database</groupId>
-        <artifactId>h2</artifactId>
+        <groupId>com.mysql</groupId>
+        <artifactId>mysql-connector-j</artifactId>
         <scope>runtime</scope>
     </dependency>
 </dependencies>
@@ -74,9 +74,10 @@ public class AuthBeans {
 ```yaml
 spring:
   datasource:
-    url: jdbc:h2:mem:auth_demo;MODE=MySQL;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    url: jdbc:mysql://127.0.0.1:3306/your_database?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: your_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
 cu:
   auth:

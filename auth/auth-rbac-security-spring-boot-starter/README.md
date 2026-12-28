@@ -34,7 +34,7 @@
 **建表**：
 
 - 权限表：[relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)。
-- MySQL 会话表：[relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)；H2 用 `spring-session-jdbc` jar 内的 schema。
+- MySQL 会话表：[relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)。
 
 **准备登录用户**（仅本地演示，密码直接写 `{noop}` 前缀）：
 
@@ -58,7 +58,7 @@ spring:
     password: your_password
   session:
     jdbc:
-      initialize-schema: never   # 已手工执行会话表脚本；H2 用 embedded
+      initialize-schema: never   # 已手工执行会话表脚本；应用启动期不自动建表
 
 cu:
   security:

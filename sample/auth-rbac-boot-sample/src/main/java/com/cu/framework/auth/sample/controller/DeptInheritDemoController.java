@@ -15,7 +15,7 @@ import java.util.List;
  * 用来对照"总部的成员"与"总部子部门的成员"访问同一个端点的不同结果。
  * <p>
  * 类上的 {@link AuthMenu} 批量管辖本类全部端点。路径与授权行都预先写在
- * <code>sql/seed-data.sql</code> 里并给出固定 ID——菜单注册只会补种子里没有的路径，
+ * <code>sql/sample.sql</code> 里并给出固定 ID——菜单注册只会补种子里没有的路径，
  * 若让它现场生成雪花 ID，授权行就没有可引用的 api_id 了
  *
  * @author kewen

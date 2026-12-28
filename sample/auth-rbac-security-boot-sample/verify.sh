@@ -83,7 +83,7 @@ expect_total() {
 }
 
 echo "== auth-rbac-security-boot-sample 验证（目标：$BASE）=="
-if [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/login/options")" != "200" ]; then
+if [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/login/options")" != "200" ]; then
     echo "应用没在跑：先按 README 启动，BASE 可用环境变量覆盖"
     exit 2
 fi

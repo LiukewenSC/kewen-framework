@@ -2,141 +2,190 @@
 
 ## Purpose
 
-约束示例工程（sample）按 profile 选择数据库的行为：H2 内存库的可达范围、MySQL 兜底的正确性，以及建表脚本与种子数据的归属和加载顺序，使示例在不安装数据库时也能启动验证，同时保证切回 MySQL 不会破坏使用者已有的数据。
+约束示例工程的 MySQL 8 单数据库基线与外部幂等初始化：每个需要数据库的示例拥有独立数据库，应用启动期不执行任何 SQL，建表脚本只创建或更新对象，种子通过 seed_state 组守卫做到重复执行不重复、不复活已删除行，并由统一脚本与真实 MySQL 测试库校验。
 
 ## Requirements
 
-### Requirement: H2 配置的作用域限定在示例工程的 profile 内
+### Requirement: MySQL 是唯一支持的示例数据库
 
-示例工程选择数据库 MUST 由 Spring profile 决定。H2 的数据源、建表脚本与种子数据声明 MUST 只出现在该示例的 `h2` profile 段内，MUST NOT 出现在对任何 profile 都生效的公共配置段中。框架模块与非示例部署 MUST NOT 因本约定引入 H2。
+示例工程的运行时、测试、初始化与校验脚本 MUST 只使用 MySQL 8；MUST NOT 声明或配置 H2 依赖、H2 profile、H2 连接串、H2 console 或面向 H2 的 SQL 校验。示例使用的分页等数据库方言 MUST 指向 MySQL。不访问数据表的示例同样 MUST 以可连接的 MySQL 数据源启动。
 
-#### Scenario: H2 声明被包在 profile 段内
+#### Scenario: 仓库中不存在 H2 残留
 
-- **WHEN** 检查任一示例工程的配置文件
-- **THEN** 指向 H2 的数据源参数只出现在 `h2` profile 段中
-- **AND** 未被 profile 包裹的公共段中不存在 H2 连接串或 H2 专属脚本声明
+- **WHEN** 检查示例与框架测试的依赖、配置、脚本和现行文档
+- **THEN** 不存在 H2 依赖、H2 profile、`jdbc:h2:` 连接串、H2 console 或 H2 SQL 校验脚本
+- **AND** 示例的数据源驱动与分页方言均为 MySQL
 
-#### Scenario: 框架模块不感知 H2
+#### Scenario: 不建表的示例只要求 MySQL 数据源
 
-- **WHEN** 构建框架模块自身
-- **THEN** 框架模块不声明 H2 依赖
-- **AND** 框架模块的配置不含 H2 连接串
+- **WHEN** 启动 `tenant-boot-sample`
+- **THEN** 示例只依赖一个可连接的 MySQL 数据源
+- **AND** 启动过程不执行任何建表或种子脚本
 
-### Requirement: 示例工程默认启动不依赖本地 MySQL
+### Requirement: 每个需要数据库的示例拥有独立数据库
 
-每个示例工程 MUST 能在未安装、未连接任何本地 MySQL 的环境下以默认 profile 启动成功；需要数据表的示例 MUST 在启动过程中自动获得所需的表。
+需要数据表的 6 个示例（`auth-core`、`auth-rbac`、`auth-rbac-security`、`basic`、`login`、`storage`）MUST 各自使用独立数据库，MUST NOT 在同一数据库中共享种子或依赖其它示例先写入的数据；`basic` MUST 继续将其请求日志写入本示例库的 `sys_request_log`。`tenant` 不建表，但也 MUST 使用独立空库并纳入初始化与快速启动脚本。每个示例的数据库名称 MUST 可在统一配置中调整。
 
-#### Scenario: 无 MySQL 环境启动
+#### Scenario: 初始化一个示例不影响其它示例
 
-- **WHEN** 在一台没有可用 MySQL 的机器上以默认 profile 启动任一示例工程
-- **THEN** 应用启动完成并可响应其示例接口
-- **AND** 不因数据源缺失或驱动缺失而启动失败
+- **WHEN** 执行 `db-init --sample auth-rbac --reset --yes`
+- **THEN** 只删除并重建 `auth-rbac` 对应的数据库
+- **AND** 其它示例的数据库与数据保持不变
 
-#### Scenario: 需要建表的示例自动获得表
+#### Scenario: 共享框架表的示例仍互相隔离
 
-- **WHEN** 一个使用框架数据表的示例以默认 profile 启动完成
-- **THEN** 该示例所依赖的表已存在于其数据库中
-- **AND** 示例接口读写这些表时不报"表不存在"
+- **WHEN** `auth-rbac` 与 `auth-rbac-security` 各自初始化并写入同名的 `sys_*` 种子数据
+- **THEN** 两个示例分别在自己的数据库中执行同一份 `auth-rbac` 框架 DDL
+- **AND** 一方的种子增删改不影响另一方
 
-#### Scenario: 不需要数据表的示例不建表
+### Requirement: 应用启动期不执行任何数据库初始化
 
-- **WHEN** 一个业务代码不访问任何数据表的示例以默认 profile 启动
-- **THEN** 启动过程中不执行任何建表脚本
+示例应用 MUST NOT 在启动期执行任何 DDL 或种子 DML；MUST NOT 使用 `spring.sql.init` 自动执行脚本。使用 JDBC 会话的示例 MUST 将 `spring.session.jdbc.initialize-schema` 保持为 `never`，会话表由外部初始化脚本创建。
 
-### Requirement: 切回 MySQL 不破坏使用者已有数据
+#### Scenario: 连接未初始化的空库启动
 
-示例工程激活 `mysql` profile 时 MUST 只连接使用者指定的数据库，MUST NOT 在其中创建、重建或清空任何表；其连接配置 MUST 使用实际可被驱动加载的 URL 格式。
+- **WHEN** 示例连接一个尚未执行初始化脚本的 MySQL 库启动
+- **THEN** 应用不自行建表或写入种子
+- **AND** 缺少表时启动或首次访问失败，并可由文档指引先执行初始化脚本
 
-#### Scenario: 激活 mysql 后重启不丢数据
+#### Scenario: 会话表只由外部脚本创建
 
-- **WHEN** 使用者在同一个 MySQL 库上多次启动并关闭 `mysql` profile 的示例
-- **THEN** 库中已有的表与数据在重启后仍然存在
-- **AND** 启动过程不执行带删除语义的建表脚本
+- **WHEN** 使用 JDBC 会话的示例完成初始化并启动
+- **THEN** 会话表只由 `relation/login-security/spring-session-mysql.sql` 在初始化阶段创建
+- **AND** 应用启动期不重复创建或重建会话表
 
-#### Scenario: mysql profile 的 URL 可被驱动接受
+### Requirement: 外部幂等脚本独占初始化并可重复执行
 
-- **WHEN** 示例以 `mysql` profile 启动并连接一个可用的 MySQL
-- **THEN** 数据源 URL 使用其指定驱动能识别的前缀
-- **AND** 连接建立成功
+仓库 MUST 提供 `scripts/db-init.sh` 与 `.cmd` 包装脚本，按 `sample/config.properties`（可被本地覆盖与命令行参数覆盖）执行 `--sample <name>` 对应的独立库初始化：建库、执行框架 DDL、示例 schema 与示例 `sample.sql`；对 `tenant` 只创建独立空库，不执行任何 SQL。目标库已存在时 MUST 仍可安全重复执行，不重复插入种子、不重建已有表、不清空已有数据；仅显式 `--reset --yes` 才删除并重建该示例数据库。
 
-### Requirement: 框架建表脚本保持单一来源
+#### Scenario: 首次初始化独立示例库
 
-示例工程所需的框架数据表 MUST 全部来自仓库中框架级建表脚本的同一份内容，MUST NOT 在示例工程内复制一份表结构。
+- **WHEN** 对一个不存在的目标库执行 `db-init --sample auth-rbac`
+- **THEN** 脚本创建该示例独立数据库
+- **AND** 按框架 DDL、示例 schema、`sample.sql` 的顺序执行且全部成功
 
-#### Scenario: 框架表结构变更只需改一处
+#### Scenario: 重复执行不清库
 
-- **WHEN** 框架级建表脚本中某张表的定义被修改
-- **THEN** 所有依赖该表的示例在下一次启动时获得新定义
-- **AND** 无需同步修改任何示例工程内的脚本
+- **WHEN** 在已初始化且已有使用数据的示例库上再次执行 `db-init --sample auth-rbac`（不带 `--reset`）
+- **THEN** 表结构与使用中新增或修改的数据保持不变
+- **AND** 种子行数不增加、不出现主键或唯一键错误
 
-#### Scenario: 示例内不存在框架表的重复定义
+#### Scenario: 显式重置
 
-- **WHEN** 检查各示例工程自带的 SQL 内容
-- **THEN** 其中不包含框架级建表脚本已覆盖的表定义
+- **WHEN** 执行 `db-init --sample auth-rbac --reset --yes`
+- **THEN** 脚本删除该示例数据库并重建，再执行完整建表与种子
+- **AND** 不触碰其它示例数据库
 
-### Requirement: 示例专属结构与种子数据分文件且按序加载
+#### Scenario: tenant 只创建空库
 
-示例工程专有的建表语句 MUST 与其种子数据分开存放，且建表内容 MUST 在种子数据之前完成加载；使用者 MUST 能够只导入种子数据而不重建表。
+- **WHEN** 执行 `db-init --sample tenant`
+- **THEN** 脚本创建独立的 `tenant` 示例空数据库
+- **AND** 不执行任何建表或种子 SQL，重复执行不改变空库状态
 
-#### Scenario: 自动加载顺序正确
+### Requirement: 建表脚本只创建或更新对象，不包含删除语句
 
-- **WHEN** 一个带专有表与种子数据的示例以默认 profile 启动
-- **THEN** 其专有表在种子数据写入前已存在
-- **AND** 种子数据写入不报"表不存在"
+框架与示例的 `schema.sql` / 初始化 SQL MUST 使用 `CREATE TABLE IF NOT EXISTS`，视图 MUST 使用 `CREATE OR REPLACE VIEW`。初始化 SQL MUST NOT 包含 `DROP TABLE`、`DROP VIEW` 或清空业务表的语句；删除数据库只能由 `db-init --reset --yes` 执行。
 
-#### Scenario: 手动导入可只导数据
+#### Scenario: 重复执行建表脚本
 
-- **WHEN** 使用者在已有表结构的 MySQL 库上只想补入示例种子数据
-- **THEN** 可以只执行种子数据文件而不触发任何建表或删除
+- **WHEN** 对已建表的示例库再次执行框架 DDL 与示例 `schema.sql`
+- **THEN** 所有语句成功且不改变已有表结构与其中数据
+- **AND** 不出现删除表或视图的语句
 
-### Requirement: 会话表由会话存储机制独占创建
+#### Scenario: 视图重建不删除数据对象
 
-使用 JDBC 会话存储的示例，其会话表 MUST 由会话存储机制自身的初始化流程创建，MUST NOT 同时由示例的建表脚本创建同名表。
+- **WHEN** 再次执行包含 `view_menu_api_auth` 的 `auth-rbac` 脚本
+- **THEN** 视图通过 `CREATE OR REPLACE VIEW` 更新
+- **AND** 依赖该视图的表与数据保持不变
 
-#### Scenario: 默认启动后会话可写
+### Requirement: 种子按 seed_state 组守卫保持幂等
 
-- **WHEN** 一个使用 JDBC 会话存储的示例以默认 profile 启动并有用户登录
-- **THEN** 会话数据可写入会话表
-- **AND** 启动过程中没有第二处脚本重复创建同一张会话表
+含种子的示例（`auth-core`、`auth-rbac`、`auth-rbac-security`）MUST 在自身库的 schema 中拥有 `seed_state` 表；`sample.sql` MUST 以种子组为单位，仅在 `seed_state` 不存在对应 `seed_key` 时执行组内 `INSERT IGNORE` / `WHERE NOT EXISTS` 插入，并在组末写入该 `seed_key`。种子 MUST 使用固定主键，重复执行不产生重复行，且中途失败后重跑能补齐缺失行。
 
-#### Scenario: 切换 MySQL 时会话表来源唯一
+#### Scenario: 重复执行种子不翻倍
 
-- **WHEN** 同一个示例以 `mysql` profile 启动
-- **THEN** 会话表仍只有唯一的创建者，且遵循 MySQL 不自动重建的原则
+- **WHEN** 连续两次执行同一示例的 `sample.sql`
+- **THEN** 第二次执行时已记录 `seed_key` 的种子组全部跳过
+- **AND** 各表行数与主键集合保持不变
 
-### Requirement: 示例 SQL 变更须经双向兼容校验
+#### Scenario: 追加新种子组只写新组
 
-示例工程新增或修改的 SQL 文件 MUST 与框架级脚本一样，同时可被 MySQL 与 H2(MySQL 兼容模式) 执行，并 MUST 被仓库现有的 SQL 兼容性检查覆盖。
+- **WHEN** 在已初始化的库中为 `sample.sql` 追加使用新 `seed_key` 的种子组并重新执行初始化
+- **THEN** 新组数据被写入且 `seed_state` 新增对应键
+- **AND** 已存在的旧种子组保持不变
 
-#### Scenario: 新增示例脚本进入检查范围
+#### Scenario: 种子组中途失败后可补齐
 
-- **WHEN** 某示例工程新增一个 SQL 文件
-- **THEN** 执行仓库的 SQL 兼容性检查脚本时该文件被纳入检查
-- **AND** 检查全部通过后示例方可视为完成变更
+- **WHEN** 首次写入某一种子组时中途失败且 `seed_key` 尚未写入 `seed_state`
+- **THEN** 修正原因后重新执行初始化可补齐该组缺失行
+- **AND** 已成功写入的行不产生重复
 
-### Requirement: 以文件库承载数据的示例在重启后保留数据
+### Requirement: 已写入种子不被覆写或复活
 
-选择了可持久化数据文件的示例工程，其建表和种子脚本 MUST 可以被重复执行而不改变已有表结构、不重复写入种子行、不清空使用者在使用中改过的数据；其数据文件 MUST 位于该示例工程自己的目录内，并 MUST NOT 进入版本库。
+对 `seed_state` 已记录的种子组，重复执行初始化 MUST 跳过整组。使用方删除或修改该组的种子行后，再次执行 `db-init` MUST NOT 将删除的种子重新插入，MUST NOT 覆盖已被修改的种子字段；后续新增种子 MUST 使用新的 `seed_key`。
 
-#### Scenario: 重复启动不破坏已有内容
+#### Scenario: 删除的种子不复活
 
-- **WHEN** 使用者在同一个数据文件上多次启动并关闭该示例
-- **THEN** 已建立的表结构保持不变
-- **AND** 种子数据不产生重复行
-- **AND** 使用者在使用中新增或修改的数据在重启后仍然存在
+- **WHEN** 使用方删除某条已写入的种子行后重新执行 `db-init`
+- **THEN** 该种子行保持删除状态
+- **AND** 其它示例数据与使用方数据保持不变
 
-#### Scenario: 首次启动自动获得表结构
+#### Scenario: 修改的种子不被覆盖
 
-- **WHEN** 在一个还没有数据文件的位置首次启动该示例
-- **THEN** 启动完成后所需的表已存在且种子数据已写入
-- **AND** 不需要使用者手工执行任何脚本
+- **WHEN** 使用方修改某条已写入种子的字段后重新执行 `db-init`
+- **THEN** 该行保持修改后的值
+- **AND** 不因重新初始化恢复为种子原值
 
-#### Scenario: 重置有确定路径
+### Requirement: 快速启动与停止脚本统一编排示例进程
 
-- **WHEN** 使用者想把示例恢复到初始状态
-- **THEN** 通过文档中指明的一条操作即可回到首次启动的结果，且该操作只影响该示例自己的数据文件
+仓库 MUST 提供 `scripts/sample-run.sh/.cmd`、`scripts/sample-stop.sh/.cmd` 与共享库 `scripts/lib/common.sh`。`sample-run` MUST 支持全部 7 个示例，先调用 `db-init` 完成所选示例的初始化（`tenant` 只创建空库），再校验端口与 jar、启动对应示例并等待健康检查通过；MUST 支持 `--sample <name>`、`--reset --yes`、`--init-only`、`--detach`。`sample-stop` MUST 仅按本次记录的 PID 停止进程，MUST NOT 依赖端口扫描。
 
-#### Scenario: 数据文件不进入版本库
+#### Scenario: 一键初始化并启动
 
-- **WHEN** 检查仓库的版本库忽略配置
-- **THEN** 该示例的数据文件所在路径被忽略
+- **WHEN** 执行 `sample-run --sample auth-rbac`
+- **THEN** 脚本先调用对应示例的 `db-init`，再启动 `auth-rbac` 示例并等待健康检查通过
+- **AND** 目标库已初始化时不清库、不重复写入种子
+
+#### Scenario: 只初始化不启动
+
+- **WHEN** 执行 `sample-run --sample login --init-only`
+- **THEN** 脚本只完成 `login` 示例库初始化并退出
+- **AND** 不要求示例 jar 已构建，不启动 Java 进程
+
+#### Scenario: 后台启动后按 PID 停止
+
+- **WHEN** 以 `--detach` 启动示例后执行 `sample-stop --sample <name>`
+- **THEN** 脚本按本次启动记录的 PID 停止该示例进程
+- **AND** 不停止其它示例或其它 Java 进程
+
+#### Scenario: tenant 也由启动脚本启动
+
+- **WHEN** 执行 `sample-run --sample tenant`
+- **THEN** 脚本先创建空库再启动 `tenant` 示例并等待健康检查通过
+- **AND** 不执行任何建表或种子 SQL
+
+### Requirement: 测试与 SQL 校验使用真实 MySQL 测试库
+
+仓库 MUST NOT 保留面向 H2 的 SQL 兼容性校验。数据库相关测试与初始化校验 MUST 连接本机 MySQL（默认 `127.0.0.1:3306`、`root/root`，允许被配置覆盖），按测试场景或测试类创建名称可区分的独立数据库，执行该场景所需 DDL 与种子，测试或校验结束后删除；MUST NOT 回退到 H2 或静默跳过。初始化校验 MUST 在真实 MySQL 上覆盖重复执行幂等与“已删除种子不复活”。
+
+#### Scenario: 按场景创建隔离测试库
+
+- **WHEN** 数据库相关测试类开始执行
+- **THEN** 测试使用按模块/场景命名并带唯一后缀的独立 MySQL 数据库
+- **AND** 执行该场景所需 DDL 与种子后再运行测试，结束后删除该测试库
+
+#### Scenario: 真实 MySQL 幂等校验
+
+- **WHEN** 执行 SQL 校验脚本
+- **THEN** 在临时 MySQL 测试库中重复执行示例初始化并删除种子后再执行
+- **AND** 验证可重复执行、不重复插入、删除的种子不复活，校验完成后删除临时库
+
+### Requirement: 文档以 MySQL 脚本为唯一操作入口
+
+示例 README、脚本说明、starter 文档与接入技能说明 MUST 以 MySQL 初始化脚本和快速启动脚本作为默认启动路径，并说明独立数据库、`sample.sql`、重复执行规则与 `--reset --yes` 的重置影响；MUST NOT 指导使用 H2 profile、H2 console、H2 文件库或旧的 SQL 兼容性脚本。
+
+#### Scenario: 按文档可完成首次启动与重置
+
+- **WHEN** 阅读任一纳入快速启动的示例 README 并按其命令执行
+- **THEN** 文档给出的初始化、启动、验证与重置命令与仓库脚本和配置一致
+- **AND** 不包含 H2 控制台、H2 数据文件或 H2 profile 的操作指引

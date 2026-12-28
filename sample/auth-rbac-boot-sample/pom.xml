@@ -36,13 +36,6 @@
             <artifactId>mysql-connector-j</artifactId>
         </dependency>
 
-        <!-- h2 profile 用的内存库，MySQL 兼容模式；版本由 spring-boot-dependencies 管理 -->
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-
         <!-- junit 测试相关，可以不用-->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -54,7 +47,12 @@
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
-
+        <dependency>
+            <groupId>com.cu.framework</groupId>
+            <artifactId>cu-test-support</artifactId>
+            <version>0.2.1</version>
+            <scope>test</scope>
+        </dependency>
 
         <dependency>
             <groupId>p6spy</groupId>
@@ -76,7 +74,7 @@
                     <include>*.sql</include>
                 </includes>
             </resource>
-            <!-- 本模块自有的示例表建表与种子数据，spring.sql.init 按名字引用 -->
+            <!-- 本模块自有的示例表建表与种子数据，供外部初始化脚本与测试使用 -->
             <resource>
                 <directory>${project.basedir}/sql</directory>
                 <targetPath>sql</targetPath>

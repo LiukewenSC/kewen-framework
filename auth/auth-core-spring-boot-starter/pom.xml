@@ -34,8 +34,8 @@
         </dependency>
 
         <!-- 装配契约测试用：断言拒绝响应通道随 starter 生效、可被使用方替换、非 web 不装配。
-             只加 test 作用域的 starter-test 与 h2；spring-webmvc 由 auth-core 以 compile 作用域传递进来，
-             这里绝不能再声明一遍 test 作用域——直接声明会覆盖传递作用域，
+             只加 test 作用域的 starter-test、MySQL 驱动与仓库测试支持；spring-webmvc 由 auth-core 以
+             compile 作用域传递进来，这里绝不能再声明一遍 test 作用域——直接声明会覆盖传递作用域，
              主源码里的 AuthWebConfig 会编译不过 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -43,8 +43,14 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.cu.framework</groupId>
+            <artifactId>cu-test-support</artifactId>
+            <version>0.2.1</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

@@ -12,7 +12,7 @@
 
 ## 5 分钟接入
 
-**依赖**：`tenant-spring-boot-starter` + `basic-spring-boot-starter`。`basic-spring-boot-starter` 会传递 MyBatis-Plus 与 DataSource 要求，所以即使不使用数据库也要给一个可连接的数据源。
+**依赖**：`tenant-spring-boot-starter` + `basic-spring-boot-starter`。`basic-spring-boot-starter` 会传递 MyBatis-Plus 与 DataSource 要求，所以即使不使用数据库表也要给一个可连接的 MySQL 空库（`sample-run --sample tenant` 会自动创建该空库）。
 
 ```xml
 <dependencies>
@@ -25,21 +25,22 @@
         <artifactId>tenant-spring-boot-starter</artifactId>
     </dependency>
     <dependency>
-        <groupId>com.h2database</groupId>
-        <artifactId>h2</artifactId>
+        <groupId>com.mysql</groupId>
+        <artifactId>mysql-connector-j</artifactId>
         <scope>runtime</scope>
     </dependency>
 </dependencies>
 ```
 
-**最小配置**：
+**最小配置**（租户本身不建表，只需要可连接的空 MySQL 库）：
 
 ```yaml
 spring:
   datasource:
-    url: jdbc:h2:mem:tenant_demo;MODE=MySQL;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    url: jdbc:mysql://127.0.0.1:3306/tenant_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: your_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
 
 cu:
   tenant:
@@ -74,7 +75,7 @@ curl -H "tenantId: 123" http://localhost:8080/hello
 - 请求头名固定为 `tenantId`，值会按 `Long` 解析；请求头为空时不设置上下文，解析完成后 `finally` 清除。
 - 请求头不是数字时会抛 `NumberFormatException`，按 500 处理。
 - Feign 拦截器只在 `TenantContext` 有值时添加请求头；异步线程使用 `InheritableThreadLocal`，在创建子线程时继承当时的值。
-- 本 starter 不访问任何数据表，没有建表前置。
+- 本 starter 不访问任何数据表，没有建表前置；如与 `basic-spring-boot-starter` 一起使用，因其传递 MyBatis-Plus/DataSource 要求，仍需一个可连接的 MySQL 空库。
 
 ## 相关文档
 

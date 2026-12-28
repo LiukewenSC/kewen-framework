@@ -76,7 +76,7 @@ spring:
     password: your_password
 ```
 
-**验证**：启动后 `GET /rbac/user/page` 返回分页用户；`GET /menu/api/tree` 返回菜单树。用户权限来自 `sys_user*` / `sys_role` / `sys_dept` 与权限表，具体数据需要自己准备；也可以直接用 [sample/auth-rbac-boot-sample](../../sample/auth-rbac-boot-sample/README.md) 的 H2 种子数据。
+**验证**：启动后 `GET /rbac/user/page` 返回分页用户；`GET /menu/api/tree` 返回菜单树。用户权限来自 `sys_user*` / `sys_role` / `sys_dept` 与权限表，具体数据需要自己准备；也可以直接用 [sample/auth-rbac-boot-sample](../../sample/auth-rbac-boot-sample/README.md) 的 MySQL 示例库与 `sample.sql` 种子数据。
 
 ## 自动装配
 

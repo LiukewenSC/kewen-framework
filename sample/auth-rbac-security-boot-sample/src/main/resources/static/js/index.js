@@ -10,7 +10,7 @@
 
     /**
      * 身份 × 端点真值表。期望值只由种子里的角色、部门与授权行决定，
-     * 与 sql/seed-data.sql、verify.sh、README 三处保持同一批用例。
+     * 与 sql/sample.sql、verify.sh、README 三处保持同一批用例。
      */
     var ROWS = [
         {

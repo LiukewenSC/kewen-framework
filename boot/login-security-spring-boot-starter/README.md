@@ -25,8 +25,8 @@
         <artifactId>spring-boot-starter-jdbc</artifactId>
     </dependency>
     <dependency>
-        <groupId>com.h2database</groupId>
-        <artifactId>h2</artifactId>
+        <groupId>com.mysql</groupId>
+        <artifactId>mysql-connector-j</artifactId>
         <scope>runtime</scope>
     </dependency>
 </dependencies>
@@ -41,12 +41,13 @@
 ```yaml
 spring:
   datasource:
-    url: jdbc:h2:mem:login_demo;MODE=MySQL;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    url: jdbc:mysql://127.0.0.1:3306/login_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: your_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
   session:
     jdbc:
-      initialize-schema: embedded   # H2；MySQL 用 never 并先执行会话表脚本
+      initialize-schema: never   # 先执行 relation/login-security/spring-session-mysql.sql 创建会话表
 ```
 
 **启动与验证**：
@@ -63,7 +64,7 @@ curl http://localhost:8080/login/options
 - `/login/options` 未认证可访问，返回账密提交信息与单点登录入口清单。
 - 本 starter 没有默认的“当前用户”接口；业务侧用 `SecurityUserContext.getCurrentUser()`，或引入 `auth-rbac-security-spring-boot-starter` 获得 `/currentUser`。
 
-完整示例见 [sample/login-boot-sample](../../sample/login-boot-sample/README.md)：默认 H2、端口 8080，带登录页、账密登录与三协议入口。
+完整示例见 [sample/login-boot-sample](../../sample/login-boot-sample/README.md)：独立 MySQL 示例库、端口 8080，带登录页、账密登录与三协议入口。
 
 ## 三协议总览
 

@@ -8,12 +8,17 @@ server:
 spring:
   application:
     name: auth-core-boot-sample
-  # 默认用项目 data/ 目录下的 H2 文件库，本机不需要装任何数据库；
-  # 换本地 MySQL 用 --spring.profiles.active=mysql
-  profiles:
-    active: h2
+  # 唯一数据库为 MySQL 8；外部脚本 scripts/db-init.sh --sample auth-core 负责建表与种子。
+  datasource:
+    url: ${KEWEN_SAMPLE_DB_URL:jdbc:mysql://127.0.0.1:3306/kf_sample_auth_core?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${KEWEN_SAMPLE_DB_USERNAME:root}
+    password: ${KEWEN_SAMPLE_DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 5
+      pool-name: HikariCP-MySQL
 
-# ---- 与数据库无关的配置，留在公共段 ----
+# ---- 与数据库无关的配置 ----
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
@@ -38,48 +43,3 @@ cu:
       operate-column: action
       authority-column: auth_str
       description-column: auth_desc
-
----
-# H2 文件数据源。H2 相关的一切只写在本段内。
-# 数据文件在启动目录的 data/ 下，从模块目录启动即 sample/auth-core-boot-sample/data/，已加进 .gitignore
-spring:
-  config:
-    activate:
-      on-profile: h2
-  datasource:
-    url: jdbc:h2:file:./data/auth_core_sample;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-    hikari:
-      maximum-pool-size: 5
-      pool-name: HikariCP-H2-File
-  # 脚本都在本模块 sql/ 下（由本模块 pom 的 <resources> 挂到 classpath:sql/）。
-  # schema 与 seed 全部幂等：建表用 IF NOT EXISTS、种子用 WHERE NOT EXISTS，
-  # 所以 mode 可以一直是 always——首启自动建好表，之后重启既不丢手工改过的授权，也不会重复灌种子
-  sql:
-    init:
-      mode: always
-      encoding: UTF-8
-      schema-locations: classpath:sql/schema.sql
-      data-locations: classpath:sql/seed-data.sql
-  # H2 Web 控制台：http://localhost:8082/coredemo/h2-console （JDBC URL 填上方 datasource.url）
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-
----
-# 本地 MySQL 数据源。本段不执行任何建表与种子脚本，需要自行按 README 执行本模块 sql/ 下两个脚本
-spring:
-  config:
-    activate:
-      on-profile: mysql
-  datasource:
-    url: jdbc:mysql://localhost:3306/your_database
-    username: your_username
-    password: your_password
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  sql:
-    init:
-      mode: never

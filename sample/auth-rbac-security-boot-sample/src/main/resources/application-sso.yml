@@ -1,5 +1,5 @@
 # 可选：单点登录配置。只有显式激活 sso profile 时才生效：
-#   java -jar ... --spring.profiles.active=h2,sso
+#   java -jar ... --spring.profiles.active=sso
 #
 # 依赖本地 IDP（默认 http://localhost:9010）。IDP 不在线时：
 #   - OIDC 客户端会在启动期拉取 {issuer-uri}/.well-known/openid-configuration，整个应用起不来；

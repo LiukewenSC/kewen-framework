@@ -105,7 +105,7 @@ OAuth2/OIDC 的本地授权基址与回调模板可配置；SAML 的 ACS 与 SLO
 ## 会话与认证主体
 
 - 会话解析器优先读 `Authorization` 请求头，其次回退 Cookie；Token 会话的请求头固定为 `Authorization`，没有配置项。
-- 持久化使用 `spring-session-jdbc`：H2 用 jar 内 schema，MySQL 用 [relation/login-security/spring-session-mysql.sql](../../../relation/login-security/spring-session-mysql.sql) 并设置 `initialize-schema: never`。
+- 持久化使用 `spring-session-jdbc`：MySQL 用 [relation/login-security/spring-session-mysql.sql](../../../relation/login-security/spring-session-mysql.sql) 创建会话表，并设置 `initialize-schema: never`。
 - 并发控制：`cu.security.session.maximum-sessions` 与 `max-sessions-prevents-login`；超限时按配置挤掉最早会话或阻止新登录。
 - 当前用户通过 `SecurityUserContext.getCurrentUser()` 获取；未登录或主体不是统一认证实体时抛 `NoLoginException`。
 
@@ -151,7 +151,7 @@ OAuth2/OIDC 的本地授权基址与回调模板可配置；SAML 的 ACS 与 SLO
 
 ## 快速自测
 
-1. 启动 [sample/login-boot-sample](../../../sample/login-boot-sample/README.md)（H2，端口 8080）。
+1. 按 [sample/login-boot-sample](../../../sample/login-boot-sample/README.md) 的 `sample-run` 脚本初始化独立 MySQL 示例库并启动（端口 8080）。
 2. `curl http://localhost:8080/login/options`，核对账密字段与 SSO 入口条数。
 3. 用 `admin/admin123` 走一次账密登录，确认返回 JSON 且带回 Cookie。
 4. 配 `result-url: /login.html` 后点一个 SSO 入口，确认成功/失败都 302 回登录页并带 `loginState`。

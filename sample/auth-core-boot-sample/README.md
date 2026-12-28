@@ -91,20 +91,20 @@ cu.auth.auth-data-table:
 七项全部覆盖。框架只要有任何一处硬编码了表名或列名，本工程立刻起不来——这本身就是验证。
 业务主键与数据ID都是整型；框架代码不假设类型（泛型能力留给外部项目），但本示例只用整型形态。
 
-## 启动、数据文件与重置
+## 启动、数据与重置
+
+在仓库根目录执行：
 
 ```bash
-cd sample/auth-core-boot-sample      # 必须从模块目录启动，数据与日志路径都是相对的
-mvn -q package -DskipTests
-java -jar target/auth-core-boot-sample-0.2.1-exec.jar
+mvn -q -DskipTests package
+bash scripts/sample-run.sh --sample auth-core          # 幂等初始化独立 MySQL 库并启动，端口 8082
+# 需要清空重建时：
+bash scripts/sample-run.sh --sample auth-core --reset --yes
+# 停止：
+bash scripts/sample-stop.sh --sample auth-core
 ```
 
-> **启动目录必须是本模块目录。** Spring Boot 会同时读取工作目录下的 `application.yml`，且文件配置优先于 classpath。
-> 如果从仓库根目录启动，根目录的 `application.yml` 会把 `cu.auth.auth-data-table.table-name` 覆盖成 `sys_auth_data`，
-> 而本示例的 H2 库只有 `demo_auth_data`：菜单鉴权与权限回显正常，但所有 `@AuthDataRange` / `@AuthDataOperation`
-> 接口都会以 HTTP 500 报 `Table "sys_auth_data" not found`。
-> IDEA 运行配置里要把 **Working directory** 设为 `sample/auth-core-boot-sample`（或 `$MODULE_WORKING_DIR$`）；
-> 命令行启动就是上面那条 `cd`。
+> 应用启动期不执行建表或种子 SQL，数据由 `scripts/db-init.sh --sample auth-core` 准备。若从 IDE 直接启动 `AuthCoreBootSampleApp`，请先把 Working directory 设为 `sample/auth-core-boot-sample`（或 `$MODULE_WORKING_DIR$`），并确保本机 MySQL 与 `application.yml` 数据源一致；使用根目录脚本启动时由 `sample/config.properties` 统一传参。
 
 ### 浏览器权限透视台
 
@@ -124,16 +124,10 @@ java -jar target/auth-core-boot-sample-0.2.1-exec.jar
 页面主表用 P 编号，`覆盖原编号` 列指向第 6 节的场景编号；`期望` 来自页面内的身份真值表，`结果` 校验判权结论。有副作用、启动期与其余规格断言仍以 `verify.sh`/测试为准。
 
 - 服务：`http://localhost:8082/coredemo`（`server.servlet.context-path=/coredemo`，是 B5 场景的载体）
-- 数据库：`jdbc:h2:file:./data/auth_core_sample;MODE=MySQL;...`，即 `sample/auth-core-boot-sample/data/`
-- 建表与种子：`sql/schema.sql` + `sql/seed-data.sql`，`spring.sql.init.mode=always`。
-  脚本全部幂等（建表 `IF NOT EXISTS`、种子 `WHERE NOT EXISTS`），
-  所以**重启不丢你手工授的权限，也不会重复灌种子**——已实测三次重启，行数一致、人工改的菜单行仍在。
-- 重置到初始状态：停掉应用，删掉 `data/` 下的 `.mv.db` 文件，再启动。
-- 直接看数据：`http://localhost:8082/coredemo/h2-console`，JDBC URL 填上面那串。
-  注意 H2 文件库同一时刻只允许一个进程持有，控制台要在应用停着的时候用，
-  或者用 `AUTO_SERVER=TRUE` 连接。
-- 换 MySQL：`--spring.profiles.active=mysql`，该 profile **不执行任何脚本**，
-  需自行按顺序执行本工程 `sql/` 下两个脚本。
+- 数据库：本机 MySQL 独立库 `kf_sample_auth_core`（见 `sample/config.properties` 与 `sample-run` 生成的启动参数）。
+- 建表与种子：`sql/schema.sql` + `sql/sample.sql`，由 `scripts/db-init.sh --sample auth-core` 外部初始化，应用启动期不执行 SQL。SQL 只面向 MySQL 8，幂等执行：建表 `IF NOT EXISTS`，种子整份归入 `seed_state` 种子组 `auth-core-demo-v1`（`INSERT IGNORE` + 组守卫），重复执行不重复写入、不覆盖人工修改、不复活人工删除的种子。
+- 所以**重启不丢你手工授的权限，也不会重复灌种子**；干净重建用 `scripts/db-init.sh --sample auth-core --reset --yes`。
+- 直接看数据：使用本机 MySQL 客户端连接对应示例库查看 `demo_*` 表。
 
 ## 三条观察通道
 
@@ -230,7 +224,7 @@ java -jar target/auth-core-boot-sample-0.2.1-exec.jar
 | 编号 | 内容 | 载体 | 已验证到 |
 | --- | --- | --- | --- |
 | E1 | 权限表表名与六个列名全部可重命名 | 本工程默认就是这么配的（见 3.3） | 脚本 `E1`（任何一条 C/D 场景通过即证明） |
-| E2 | 数据落在项目 `data/` 下，可用 H2 客户端直接打开 | `data/auth_core_sample.mv.db` | 人工 |
+| E2 | 数据落在独立 MySQL 示例库 `kf_sample_auth_core`，可用 MySQL 客户端直接查看 | `scripts/sample-run.sh --sample auth-core` + MySQL 客户端 | 脚本/人工 |
 | E3 | 重启后人工授权、人工改的菜单行仍在，种子不重复 | 三次重启实测行数一致 | 脚本 `--stage=restart` |
 
 ### 页面判权行与原编号的映射
@@ -288,7 +282,7 @@ BASE=http://localhost:8082/coredemo bash verify.sh   # 换地址
 | "菜单鉴权身份不可由请求改写"（SET 白名单） | 该场景依赖菜单**更新端点**，而更新端点属于权限模型层；core 只交 `list/saveBatch` | auth-rbac 的 `MenuApiUpdatableColumnsTest` 与 rbac 示例 |
 | 菜单层级继承、角色/部门/用户体系、菜单管理界面 | 都是权限模型层的职责，不是接缝层 | auth-rbac 示例 |
 | 登录、会话、记住我 | 属于 login 层 | `login-boot-sample` |
-| MySQL 上的实际执行 | 本机无 MySQL 实例，未实测；脚本只写 MySQL 与 H2 双方接受的语法，并由 `scripts/check-sql-compat.sh` 用 H2 实测 | 需要使用者在 MySQL 上跑一遍 |
+| MySQL 初始化校验 | 已由 `scripts/check-sql-mysql.sh` 与本示例 `verify.sh` 在本机 MySQL 上验证 | 本示例 `verify.sh` / SQL 校验脚本 |
 
 ## 本轮发现并修掉的框架问题
 

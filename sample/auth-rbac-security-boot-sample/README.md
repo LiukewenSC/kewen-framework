@@ -14,20 +14,23 @@ auth-rbac-security-spring-boot-starter
 
 本示例刻意**不声明** `SecurityUserDetailsService`、`AuthCurrentUserContextHolder` 或 `PasswordEncoder`：这三个 Bean 一旦由示例提供，starter 的默认实现就会按 `@ConditionalOnMissingBean` 让位，登录身份便不再参与判权。
 
-## 零配置启动
+## 快速启动
+
+在仓库根目录执行：
 
 ```bash
-cd sample/auth-rbac-security-boot-sample
 mvn -q -DskipTests package
-java -jar target/auth-rbac-security-boot-sample-0.2.1-exec.jar
+bash scripts/sample-run.sh --sample auth-rbac-security                 # 幂等初始化独立 MySQL 库并启动
+bash scripts/sample-run.sh --sample auth-rbac-security --reset --yes   # 清空重建后启动
+bash scripts/sample-stop.sh --sample auth-rbac-security                # 停止
+# Windows: scripts\sample-run.cmd --sample auth-rbac-security
 ```
 
-打开 <http://localhost:8083/login.html>。
+打开 <http://localhost:8083/login.html>（默认数据库 `127.0.0.1:3306/kf_sample_auth_rbac_security`，配置在 `sample/config.properties`）。不需要本地 IDP。
 
-- 默认 `h2` profile：内存库，启动时自动执行框架建表脚本、示例业务表与种子；不需要 MySQL，也不需要本地 IDP。
+- 本示例只使用 MySQL 8，不依赖任何嵌入式数据库；应用启动期不执行建表或种子 SQL。
 - 端口 **8083**（8080/8081/8082 已被其它示例占用）。
-- 请用打包后的 exec jar 启动。与 `auth-rbac-boot-sample` 一样，`mvn spring-boot:run` 在当前工程可能遇到权限实体的类路径扫描问题；`java -jar` 是验证过的方式。
-- H2 console 默认没有开启：安全链会拦下 `/h2-console`，开启还需要额外放行并关闭 frame options，示例不把这段配置塞进来。
+- 请用打包后的 exec jar 启动（脚本已使用 `*-exec.jar`）。与 `auth-rbac-boot-sample` 一样，`mvn spring-boot:run` 在当前工程可能遇到权限实体的类路径扫描问题；`java -jar` 是验证过的方式。
 
 ## 演示账号
 
@@ -44,7 +47,7 @@ java -jar target/auth-rbac-security-boot-sample-0.2.1-exec.jar
 
 ## 判权矩阵
 
-期望值来自 `sql/seed-data.sql`；`verify.sh` 与验证台页面内置同一张表。
+期望值来自 `sql/sample.sql`；`verify.sh` 与验证台页面内置同一张表。
 
 | # | 调用 | admin | admin2 | subordinate | outsider | 判定的层 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -79,7 +82,7 @@ java -jar target/auth-rbac-security-boot-sample-0.2.1-exec.jar
 | --- | --- |
 | `/login.html` | 登录页：账密表单 + 按配置动态渲染的单点登录入口 |
 | `/` 或 `/index.html` | 验证台：当前身份、期望/实际/结果、一键测试、身份切换 |
-| `GET /api/login/options` | 未认证可访问的登录方式清单 |
+| `GET /login/options` | 未认证可访问的登录方式清单 |
 | `POST /login` | JSON 账密登录（`Content-Type` 必须是精确的 `application/json`） |
 | `GET /currentUser` | starter 的当前用户端点，页面判定登录态的唯一来源 |
 | `GET /test/dataRange` | 数据范围列表（`testrange` 槽位） |
@@ -123,7 +126,11 @@ curl -s -b target/admin.cookie 'http://localhost:8083/test/pageDataRange?page=1&
 需要联调时使用独立配置档：
 
 ```bash
-java -jar target/auth-rbac-security-boot-sample-0.2.1-exec.jar --spring.profiles.active=h2,sso
+bash scripts/sample-run.sh --sample auth-rbac-security --reset --yes --detach
+java -jar sample/auth-rbac-security-boot-sample/target/auth-rbac-security-boot-sample-0.2.1-exec.jar \
+  --spring.profiles.active=sso \
+  --spring.datasource.url='jdbc:mysql://127.0.0.1:3306/kf_sample_auth_rbac_security?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false' \
+  --spring.datasource.username=root --spring.datasource.password=root
 ```
 
 - 配置在 [application-sso.yml](src/main/resources/application-sso.yml)，需要本地 IDP（默认 `http://localhost:9010`）在线。
@@ -133,32 +140,18 @@ java -jar target/auth-rbac-security-boot-sample-0.2.1-exec.jar --spring.profiles
 - 三类协议认证成功后都由同一个 `SecurityUserDetailsService` 按用户名落到本地 RBAC 账号：**SSO 只证明是谁，权限仍来自本系统**。本地已实测 OAuth2 完整往返（IDP 登录 -> 授权 -> 回调 -> `/currentUser` 为本地 `admin` 且权限为 RBAC 装载结果）。
 - `verify.sh` 不覆盖 SSO；它需要外部 IDP 参与。
 
-## 数据与 profile
+## 数据与初始化
 
-### h2（默认）
+本示例使用独立 MySQL 数据库（默认 `kf_sample_auth_rbac_security`），由 `scripts/db-init.sh --sample auth-rbac-security` 外部初始化，应用启动期不执行任何 SQL。执行顺序：
 
-启动时自动执行：
+1. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)（框架 10 表 + 视图）
+2. [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)（会话表）
+3. [sql/schema.sql](sql/schema.sql)（示例业务表 `security_sample_business`、`security_sample_meeting_room` 与 `seed_state`）
+4. [sql/sample.sql](sql/sample.sql)（幂等种子）
 
-1. `classpath:sql/auth-rbac.sql`（框架 10 表 + 视图，来自 `relation/auth-rbac/`）
-2. `classpath:sql/schema.sql`（示例业务表 `security_sample_business`）
-3. `classpath:sql/seed-data.sql`（幂等种子）
+SQL 只面向 MySQL 8，表使用 `CREATE TABLE IF NOT EXISTS`，种子整份归入 `seed_state` 种子组 `auth-rbac-security-demo-v1`，以 `INSERT IGNORE` + 组守卫写入固定主键（`admin2` 的主键固定为 2）。`spring.session.jdbc.initialize-schema` 固定为 `never`，会话表由外部脚本唯一创建。
 
-会话表由 `spring.session.jdbc.initialize-schema=embedded` 创建。内存库重启即回到种子状态。
-
-### mysql
-
-`mysql` profile **不执行任何脚本**。首次使用按顺序手工执行：
-
-1. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)
-2. [sql/schema.sql](sql/schema.sql)
-3. [sql/seed-data.sql](sql/seed-data.sql)
-4. 会话表：[relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)
-
-并把 `spring.session.jdbc.initialize-schema` 保持为 `never`。本示例的 pom 不含 MySQL 驱动，需要在本地自行补 `mysql:mysql-connector-java`。
-
-### 种子为什么是幂等的
-
-`scripts/check-sql-compat.sh` 会把 `relation/*` 与 `sample/*/sql/*.sql` 全部灌进同一个 H2 库并跑两遍。新示例的种子全部用 `INSERT ... SELECT ... WHERE NOT EXISTS` 守卫，按自然键跳过已存在的行；与 `auth-rbac-boot-sample` 的种子在同一库里顺序执行也不会撞主键或唯一键。
+重复执行 `db-init` 不重复插入，也不覆盖人工修改或复活人工删除的种子行；干净重建使用 `db-init --sample auth-rbac-security --reset --yes`。SQL 校验由 `scripts/check-sql-mysql.sh` 在真实 MySQL 临时库上完成。
 
 ## 覆盖边界
 
@@ -166,7 +159,6 @@ java -jar target/auth-rbac-security-boot-sample-0.2.1-exec.jar --spring.profiles
 | --- | --- |
 | 会议室业务（编辑 / 预约 / 主权限管理） | [auth-rbac-boot-sample](../auth-rbac-boot-sample/README.md) |
 | 单点登录的完整联调 | 需要本地 IDP；本示例只提供可选配置与已验证的 OAuth2 往返 |
-| H2 console | 不开启；需要时自行放行 `/h2-console/**` 并处理 frame options |
 | 副作用证据 / 启动期声明校验 | 框架单测与 auth-core 示例 |
 | 无凭证账号登录 | 不作为演示账号：`RbacSecurityUserDetailsService` 对无凭证用户不设置 `enabled`，`SecurityUser.isEnabled()` 拆箱会 NPE。已记录为框架待修项，不在本示例修 |
 | `/currentUser` 的 `loginTime` | 装载器不写该字段，值为 null；页面不展示 |

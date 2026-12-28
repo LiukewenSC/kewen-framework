@@ -24,8 +24,8 @@
         <artifactId>storage-spring-boot-starter</artifactId>
     </dependency>
     <dependency>
-        <groupId>com.h2database</groupId>
-        <artifactId>h2</artifactId>
+        <groupId>com.mysql</groupId>
+        <artifactId>mysql-connector-j</artifactId>
         <scope>runtime</scope>
     </dependency>
 </dependencies>
@@ -48,7 +48,7 @@ cu:
 
 **验证**：先用真实七牛密钥配置，调用 `POST /storage/genUploadToken` 生成上传凭证；上传成功后用 `GET /storage/getDownloadUrl?fileId=...` 取下载地址。没有七牛账号时只能验证应用启动与端点路由，上传/下载会因密钥无效失败。
 
-完整示例见 [sample/storage-boot-sample](../../sample/storage-boot-sample/README.md)，默认 H2、端口 8080；七牛密钥是占位值，上传前需替换。
+完整示例见 [sample/storage-boot-sample](../../sample/storage-boot-sample/README.md)，使用独立 MySQL 示例库、端口 8080；七牛密钥是占位值，上传前需替换。
 
 ## 自动装配
 

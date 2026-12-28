@@ -2,41 +2,31 @@
 
 ## 演示什么
 
-默认 RBAC 实现的完整示例：用户-部门-角色-菜单权限、数据范围、行级数据操作权限与部门继承，都用会议室管理这个案例串起来。默认 H2 内存库，端口 8081。
+默认 RBAC 实现的完整示例：用户-部门-角色-菜单权限、数据范围、行级数据操作权限与部门继承，都用会议室管理这个案例串起来。使用独立 MySQL 8 示例库，端口 8081。
 
 本示例**没有接入 Spring Security**：身份由请求头 `X-Demo-User` 声明，不带时回落到 `admin`。权限仍然按 `sys_user` / `sys_role` / `sys_dept` 实时装载，因此换身份就能看到不同的判权结果。
 
-## 零配置启动
+## 快速启动
+
+在仓库根目录执行：
 
 ```bash
-cd sample/auth-rbac-boot-sample
 mvn -q -DskipTests package
-java -jar target/auth-rbac-boot-sample-0.2.1-exec.jar
+bash scripts/sample-run.sh --sample auth-rbac                 # 幂等初始化 MySQL 示例库并启动
+bash scripts/sample-run.sh --sample auth-rbac --reset --yes   # 清空重建示例库后启动
+bash scripts/sample-stop.sh --sample auth-rbac                # 停止
+# Windows: scripts\sample-run.cmd --sample auth-rbac
 ```
 
-> 请用打包后的 exec jar 启动。当前工程用 `mvn spring-boot:run` 时，权限实体的类路径扫描可能不完整，表现为 `权限标记错误: ROLE`；`java -jar` 是验证过的方式。
+> 请用打包后的 exec jar 启动（脚本已使用 `*-exec.jar`）。直接 `mvn spring-boot:run` 时权限实体的类路径扫描可能不完整，表现为 `权限标记错误: ROLE`。
 
-默认 `h2` profile，启动时自动执行 `relation/auth-rbac/auth-rbac.sql` 与本模块的 `sql/schema.sql`、`sql/seed-data.sql`。H2 控制台：<http://localhost:8081/h2-console>，JDBC URL 用 `application.yml` 里的 `jdbc:h2:mem:auth_sample;...`。
+数据库默认 `127.0.0.1:3306/root/root`、库名 `kf_sample_auth_rbac`（可在 `sample/config.properties` 覆盖）。初始化顺序：
 
-接自己的 MySQL 时用 `--spring.profiles.active=mysql`，先手工按顺序执行：
-
-1. `relation/auth-rbac/auth-rbac.sql`
+1. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)
 2. 本模块 `sql/schema.sql`
-3. 本模块 `sql/seed-data.sql`
+3. 本模块 `sql/sample.sql`
 
-MySQL 会话表执行 [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)，并把 `spring.session.jdbc.initialize-schema` 设为 `never`；H2 用 `embedded` 自动建表。
-
-脚本执行完后，用 `mysql` profile 启动同一个 exec jar；数据源用命令行覆盖：
-
-```bash
-java -jar target/auth-rbac-boot-sample-0.2.1-exec.jar \
-  --spring.profiles.active=mysql \
-  --spring.datasource.url='jdbc:mysql://localhost:3306/your_database?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai' \
-  --spring.datasource.username=your_username \
-  --spring.datasource.password=your_password
-```
-
-MySQL 侧已验证到“建库 → 四个脚本 → 启动 → `/meetingRoom/page` 与 `/deptInherit/rooms` 返回符合预期”；示例不负责创建数据库。
+本示例未启用登录会话，初始化清单不包含会话表；如后续启用 JDBC 会话，执行 [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql) 并保持 `spring.session.jdbc.initialize-schema: never`。应用启动期不执行任何 SQL。`scripts/check-sql-mysql.sh` 会在真实 MySQL 临时库上校验上述脚本可重复执行且删除的种子不复活。
 
 ## 身份怎么来
 
@@ -55,14 +45,15 @@ curl -H "X-Demo-User: admin" http://localhost:8081/meetingRoom/page
 
 ## 数据与种子
 
+本示例使用独立 MySQL 数据库（默认 `kf_sample_auth_rbac`），由 `scripts/db-init.sh --sample auth-rbac` 外部初始化，应用启动期不执行 SQL。SQL 只面向 MySQL 8，可重复执行：
+
 | 脚本 | 内容 |
 | --- | --- |
-| [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) | 权限框架 10 张表 + `view_menu_api_auth` 视图 |
-| [relation/basic-support/basic-support.sql](../../relation/basic-support/basic-support.sql) | 文件存储与请求日志表，本示例可选 |
-| `sql/schema.sql` | 示例业务表 `meeting_room`、`testauth_annotation_business` |
-| `sql/seed-data.sql` | 上述两表与框架 10 张表的种子数据 |
+| [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) | 权限框架 10 张表 + `view_menu_api_auth` 视图（`CREATE TABLE IF NOT EXISTS` / `CREATE OR REPLACE VIEW`） |
+| `sql/schema.sql` | 示例业务表 `meeting_room`、`testauth_annotation_business` 与种子守卫表 `seed_state` |
+| `sql/sample.sql` | 上述两表与框架表的幂等种子，整份归入 `seed_state` 种子组 `auth-rbac-demo-v1` |
 
-种子数据包含部门树 `1 根部门 -> 2 总部 -> 3 研发部`、独立根 `4 外部合作部`，4 个角色，5 个用户，以及 1 间会议室（id=1）的编辑/预约权限。
+种子通过 `INSERT IGNORE` + `seed_state` 组守卫写入固定主键：包含部门树 `1 根部门 -> 2 总部 -> 3 研发部`、独立根 `4 外部合作部`，4 个角色，5 个用户，以及 1 间会议室（id=1）的编辑/预约权限。重复执行 `db-init` 不会重复插入、不会覆盖人工修改，也不会复活人工删除的种子行；需要干净重建时使用 `db-init --sample auth-rbac --reset --yes`。
 
 ## 使用案例
 
@@ -171,8 +162,8 @@ WHERE path = '/your/api/path';
 
 - 不演示登录 / SSO；身份是请求头，登录示例见 [login-boot-sample](../login-boot-sample/README.md)。
 - 不演示创建/删除会议室；示例只保留编辑、预约与数据范围。
-- 不覆盖 MySQL 上的实际执行；脚本用 H2 实测，MySQL 需自行跑一遍。
 - 不覆盖前端页面；示例只提供 JSON 接口。
+- SQL 校验覆盖真实 MySQL 上的初始化与幂等行为；本示例 `auth-rbac` 映射的接口验证需按上述命令启动后手工调用。
 
 ## 相关文档
 

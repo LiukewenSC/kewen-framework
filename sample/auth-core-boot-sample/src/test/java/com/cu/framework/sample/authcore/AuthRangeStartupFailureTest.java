@@ -6,6 +6,7 @@ import com.cu.framework.auth.core.data.range.AuthRangeCache;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.core.entity.CurrentUser;
 import com.cu.framework.boot.auth.core.config.AuthCoreConfig;
+import com.cu.framework.test.mysql.MySqlTestDatabase;
 import org.apache.ibatis.annotations.CacheNamespace;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
@@ -14,8 +15,8 @@ import org.apache.ibatis.session.SqlSessionFactory;
 import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.junit.jupiter.api.AfterAll;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -39,6 +40,13 @@ import org.junit.jupiter.api.Test;
  */
 public class AuthRangeStartupFailureTest {
 
+    private static final MySqlTestDatabase DATABASE = MySqlTestDatabase.create("auth_core_startup_failure");
+
+    @AfterAll
+    static void closeDatabase() {
+        DATABASE.close();
+    }
+
     /**
      * 装出一个只含指定映射接口的 SqlSessionFactory，并带着 core 的自动配置刷新上下文
      *
@@ -47,10 +55,7 @@ public class AuthRangeStartupFailureTest {
      * @return 刷新结果，失败时返回根异常文本
      */
     private static String refreshWithContext(Class<?> mapperInterface, Class<?>... extraBeanTypes) {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-        dataSource.setDriverClassName("org.h2.Driver");
-        dataSource.setUrl("jdbc:h2:mem:startup_failure_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
-        dataSource.setUsername("sa");
+        DataSource dataSource = DATABASE.dataSource();
 
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
         ctx.registerBean(DataSource.class, () -> dataSource);
@@ -91,10 +96,10 @@ public class AuthRangeStartupFailureTest {
         try {
             org.apache.ibatis.session.Configuration configuration = new org.apache.ibatis.session.Configuration();
             configuration.setEnvironment(new Environment("test", new JdbcTransactionFactory(),
-                    new DriverManagerDataSource("jdbc:h2:mem:startup_failure_test;MODE=MySQL", "sa", "")));
+                    DATABASE.dataSource()));
             configuration.addMapper(mapperInterface);
             SqlSessionFactoryBean bean = new SqlSessionFactoryBean();
-            bean.setDataSource(new DriverManagerDataSource("jdbc:h2:mem:startup_failure_test;MODE=MySQL", "sa", ""));
+            bean.setDataSource(DATABASE.dataSource());
             bean.setConfiguration(configuration);
             return bean.getObject();
         } catch (Exception e) {
@@ -198,10 +203,7 @@ public class AuthRangeStartupFailureTest {
     @Test
     public void legacyPlacementFailsStartup() {
         // 只带一个旧位置残留的声明，其余都合法，好让失败原因唯一指向它
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-        dataSource.setDriverClassName("org.h2.Driver");
-        dataSource.setUrl("jdbc:h2:mem:legacy_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
-        dataSource.setUsername("sa");
+        DataSource dataSource = DATABASE.dataSource();
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
         ctx.registerBean(DataSource.class, () -> dataSource);
         ctx.registerBean(JdbcTemplate.class, () -> new JdbcTemplate(dataSource));
@@ -240,10 +242,7 @@ public class AuthRangeStartupFailureTest {
      */
     @Test
     public void cacheIsPopulatedForDeclaredStatements() throws Exception {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource();
-        dataSource.setDriverClassName("org.h2.Driver");
-        dataSource.setUrl("jdbc:h2:mem:cache_test;MODE=MySQL;DB_CLOSE_DELAY=-1");
-        dataSource.setUsername("sa");
+        DataSource dataSource = DATABASE.dataSource();
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
         ctx.registerBean(DataSource.class, () -> dataSource);
         ctx.registerBean(JdbcTemplate.class, () -> new JdbcTemplate(dataSource));

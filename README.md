@@ -96,20 +96,19 @@ kewen-framework/
 
 ## 5 分钟跑起来
 
-### 路径一：H2 示例，零外部依赖
+### 路径一：MySQL 示例与快速启动
 
-先看 RBAC 与会议室权限案例：
+前置：本机 MySQL 8 运行在 `127.0.0.1:3306`，可用 `root/root` 连接（不同环境修改 `sample/config.properties` 或传入命令行参数）。每个示例使用独立数据库，初始化与启停统一由脚本完成：
 
 ```bash
 git clone https://gitee.com/LiuKewenSc/kewen-framework.git
 cd kewen-framework
-mvn clean install -DskipTests
+mvn -q -DskipTests package
 
-cd sample/auth-rbac-boot-sample
-java -jar target/auth-rbac-boot-sample-0.2.1-exec.jar
+# 初始化独立 MySQL 示例库并启动 RBAC / 会议室示例（端口 8081）
+bash scripts/sample-run.sh --sample auth-rbac
+# Windows: scripts\sample-run.cmd --sample auth-rbac
 ```
-
-> 该示例请用打包后的 exec jar 启动；`mvn spring-boot:run` 在当前工程下可能扫描不到权限实体，表现为 `权限标记错误: ROLE`。
 
 另开一个终端：
 
@@ -117,18 +116,18 @@ java -jar target/auth-rbac-boot-sample-0.2.1-exec.jar
 curl -H "X-Demo-User: admin" "http://localhost:8081/meetingRoom/page?page=1&size=10"
 ```
 
-- 默认 H2 内存库，端口 8081；H2 控制台 <http://localhost:8081/h2-console>。
+- 数据库默认库名 `kf_sample_auth_rbac`；`scripts/sample-run.sh` 每次先调用 `db-init.sh` 幂等初始化，不清库、不重复种子；`--reset --yes` 才删库重建；`scripts/sample-stop.sh --sample auth-rbac` 停止。
 - 身份由 `X-Demo-User` 声明，不带时回落到 `admin`；换 `admin2` / `subordinate` / `outsider` 可以观察部门继承的差异。
-- RBAC 示例没有登录页；账密与 SSO 看 `sample/login-boot-sample`，登录态 + RBAC 融合看 `sample/auth-rbac-security-boot-sample`。
+- 启动脚本支持全部 7 个示例：`auth-core`(8082)、`auth-rbac`(8081)、`auth-rbac-security`(8083)、`basic`/`login`/`storage`/`tenant`(8080)。前 6 个会初始化各自的独立 MySQL 库与所需 SQL（`basic` 请求日志落 `sys_request_log`）；`tenant` 只创建空库、不建表，同样由脚本启动。
+- 全部示例只使用 MySQL 8；应用启动期不执行任何建表或种子 SQL。详细命令与 `config.properties` 见 [scripts/README.md](scripts/README.md)。
 
-登录与单点登录示例：
+登录示例：
 
 ```bash
-cd sample/login-boot-sample
-mvn spring-boot:run
+bash scripts/sample-run.sh --sample login
 ```
 
-打开 <http://localhost:8080/login.html>，账密账号 `admin/admin123`、`demo/demo123`。默认配置含一个 OIDC 客户端，启动时会访问本地 IDP（端口 9010）；没有 IDP 时先注释掉 `demo-oidc` 条目。多数示例都用 8080，不要同时启动多个。
+打开 <http://localhost:8080/login.html>，账密账号 `admin/admin123`、`demo/demo123`。需要本地 IDP（9010）或 identity-hub（9001）的 OIDC / SAML 客户端默认已注释关闭，没有外部身份源也能启动。多数示例都用 8080，不要同时启动多个。
 
 ### 路径二：接入自己的 MySQL 项目
 
@@ -223,7 +222,7 @@ mvn spring-boot:run
 2. 修改后至少跑一遍（构建需 JDK 21，与根 POM 的 `maven.compiler.release=21` 一致）：
    ```bash
    mvn clean install -DskipTests
-   bash scripts/check-sql-compat.sh
+   bash scripts/check-sql-mysql.sh    # 需要本机 MySQL 8（默认 127.0.0.1:3306 root/root）
    bash scripts/check-config-docs.sh   # 先 mvn -q -DskipTests compile
    bash scripts/check-pom-version-sync.sh
    ```

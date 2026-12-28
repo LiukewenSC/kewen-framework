@@ -2,23 +2,30 @@
 
 ## 演示什么
 
-`login-security-spring-boot-starter` 的完整登录页示例：账密 JSON 登录、OAuth2 / OIDC / SAML 单点登录入口发现、登录结果回跳与会话保持。默认 H2 内存库，端口 8080。
+`login-security-spring-boot-starter` 的完整登录页示例：账密 JSON 登录、OAuth2 / OIDC / SAML 单点登录入口发现、登录结果回跳与会话保持。使用独立 MySQL 8 示例库保存 Spring Session，端口 8080。
 
 示例用户是内存实现，不入库：
 
 - `admin / admin123`（`ROLE_ADMIN`、`ROLE_USER`）
 - `demo / demo123`（`ROLE_USER`）
 
-## 零配置启动
+## 快速启动
+
+在仓库根目录执行：
 
 ```bash
-cd sample/login-boot-sample
-mvn spring-boot:run
+mvn -q -DskipTests package
+bash scripts/sample-run.sh --sample login                 # 幂等初始化 kf_sample_login 并启动
+bash scripts/sample-run.sh --sample login --reset --yes   # 清空重建后启动
+bash scripts/sample-stop.sh --sample login                # 停止
+# Windows: scripts\sample-run.cmd --sample login
 ```
 
 打开 <http://localhost:8080/login.html>。
 
-> 默认配置里有一条 `protocol-type: oidc` 客户端，应用启动时会访问 `http://localhost:9010/.well-known/openid-configuration`。本地 IDP（端口 9010）不在线时应用起不来；只跑账密登录时，先把 `demo-oidc` 那条客户端注释掉，OAuth2 / SAML 不会在启动期发网络请求。
+数据库默认 `127.0.0.1:3306/root/root`、库名 `kf_sample_login`（配置在 `sample/config.properties`）。初始化只执行 [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql) 创建会话表；应用配置固定 `spring.session.jdbc.initialize-schema: never`，启动期不执行任何 SQL。
+
+> 需要外部 IDP（9010）或 identity-hub（9001）的 OIDC 客户端与 `identity-hub-saml` 默认已注释关闭，因此没有外部身份源也能启动；需要联调时在 `application.yml` 中取消对应整段注释并先启动相应服务。
 
 ## 打开什么
 
@@ -102,7 +109,7 @@ curl -X POST http://localhost:8080/logout --cookie cookie.txt
 - `Content-Type` 必须是精确的 `application/json`；带 charset 参数会被当成表单，登录失败。
 - 登录成功后 `/api/me` 返回用户名、展示名与权限列表。
 - `result-url: /login.html` 时，单点登录成功/失败都 302 回登录页并带 `loginState=success|failure`。
-- 单点登录按钮来自配置，不在页面里写死；没有配置身份源时显示“当前没有配置单点登录身份源”。
+- 单点登录按钮来自配置，不在页面里写死；默认只保留不触发启动期网络请求的入口（OAuth2 手动端点和本地 classpath 元数据的 `demo-saml`）。
 
 ## 不覆盖什么
 

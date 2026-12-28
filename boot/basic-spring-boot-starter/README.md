@@ -20,22 +20,23 @@
     <artifactId>basic-spring-boot-starter</artifactId>
 </dependency>
 <dependency>
-    <groupId>com.h2database</groupId>
-    <artifactId>h2</artifactId>
+    <groupId>com.mysql</groupId>
+    <artifactId>mysql-connector-j</artifactId>
     <scope>runtime</scope>
 </dependency>
 ```
 
 **建表**：默认不落请求日志，可以先不建表。启用 `cu.request.persistent.database=true` 或文件存储时，执行 [relation/basic-support/basic-support.sql](../../relation/basic-support/basic-support.sql)（`sys_request_log`、`file_detail`、`file_part_detail`、`sys_storage_file`）。
 
-**最小配置**：H2 本地演示只需要数据源。
+**最小配置**：MySQL 8 本地演示只需要数据源（首次使用先按脚本建表）。
 
 ```yaml
 spring:
   datasource:
-    url: jdbc:h2:mem:demo;MODE=MySQL;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    url: jdbc:mysql://127.0.0.1:3306/your_database?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
+    username: root
+    password: your_password
+    driver-class-name: com.mysql.cj.jdbc.Driver
 ```
 
 **启动**：普通 Spring Boot 应用即可。starter 会注册请求追踪、请求日志、统一异常与响应 advice、MyBatis-Plus 分页；`GET /request/visitStatistic` 是 `basic-support` 带来的访问统计端点。

@@ -47,5 +47,7 @@ cloud-alibaba/nacos-server/nacos-server-2.1.1/nacos/data/
 
 # 排除kewen的配置文件
 **/*-kewen.yml
-data/auth_core_sample.*.db
-**/data/auth_core_sample.*.db
+# 示例本地配置与运行产物
+sample/config-dev.properties
+sample/run/
+sample/logs/
