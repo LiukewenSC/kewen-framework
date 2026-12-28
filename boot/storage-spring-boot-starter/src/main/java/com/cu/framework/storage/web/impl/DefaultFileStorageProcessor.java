@@ -1,5 +1,7 @@
 package com.cu.framework.storage.web.impl;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.storage.core.StorageTemplate;
 import com.cu.framework.storage.core.model.FileInfo;
 import com.cu.framework.storage.core.model.PreUploadTokenBO;
@@ -9,7 +11,6 @@ import com.cu.framework.storage.web.model.PreUploadTokenResp;
 import com.cu.framework.storage.web.model.UploadCallbackReq;
 import com.cu.framework.storage.web.mp.entity.SysStorageFile;
 import com.cu.framework.storage.web.mp.service.SysStorageFileMpService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.CollectionUtils;
 
 import java.io.InputStream;
@@ -21,14 +22,13 @@ import java.util.stream.Collectors;
  * @author kewen
  * @since 2023-06-20
  */
+@RequiredArgsConstructor
 public class DefaultFileStorageProcessor implements FileStorageProcessor {
 
 
-    @Autowired
-    StorageTemplate storageTemplate;
+    private final StorageTemplate storageTemplate;
 
-    @Autowired
-    SysStorageFileMpService storageFileMpService;
+    private final SysStorageFileMpService storageFileMpService;
     
     @Override
     public PreUploadTokenResp genUploadToken(String relativeDirectory, String fileName) {

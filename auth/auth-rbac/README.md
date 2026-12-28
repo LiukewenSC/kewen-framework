@@ -35,17 +35,18 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| `/rbac/user/list`、`/rbac/user/page` | 用户列表与分页（保持原始轻量实体响应，不查询关联摘要） |
+| `/rbac/user/list`、`/rbac/user/page` | 用户列表与分页（保持原始轻量响应字段，由独立接口响应模型输出，不查询关联摘要） |
 | `/rbac/user/detail/list`、`/rbac/user/detail/page` | 用户详情列表与分页（附带所属部门与角色摘要） |
 | `/rbac/user/add`、`update`、`delete` | 新增（必须携带主要部门与可选兼任部门）、修改基础资料、删除（清理关联） |
 | `/rbac/user/dept/list` | 查询用户所属部门（主要部门排在首位） |
 | `/rbac/user/dept/save` | 全量保存用户部门归属：一个主要部门 + 可选兼任部门 |
-| `/rbac/role/list`、`/rbac/role/page` | 角色列表与分页（保持原始轻量实体响应，不查询关联用户数） |
+| `/rbac/user/resetPassword` | 管理员重置用户密码：可指定 6–64 位密码，留空由后台生成 12 位随机密码并仅本次回传明文 |
+| `/rbac/role/list`、`/rbac/role/page` | 角色列表与分页（保持原始轻量响应字段，由独立接口响应模型输出，不查询关联用户数） |
 | `/rbac/role/detail/list`、`/rbac/role/detail/page` | 角色详情列表与分页（附带关联用户数） |
 | `/rbac/role/add`、`update`、`delete` | 新增、修改、删除（清理用户关联） |
 | `/rbac/role/user/list` | 查询角色关联用户（含部门摘要） |
 | `/rbac/role/user/save` | 全量保存角色关联用户 |
-| `/rbac/dept/list`、`/rbac/dept/page` | 部门列表与分页（保持原始轻量实体响应，不查询直属成员数） |
+| `/rbac/dept/list`、`/rbac/dept/page` | 部门列表与分页（保持原始轻量响应字段，由独立接口响应模型输出，不查询直属成员数） |
 | `/rbac/dept/detail/list`、`/rbac/dept/detail/page` | 部门详情列表与分页（附带直属成员数） |
 | `/rbac/dept/add`、`update`、`delete` | 新增、修改（上级校验、禁止成环、仅允许一个根部门）、删除（有子部门或成员时拒绝） |
 | `/rbac/dept/user/list` | 查询部门直属成员（含部门摘要） |
@@ -57,11 +58,15 @@
 
 `GET /currentUser` 由 `auth-rbac-security-spring-boot-starter` 的 `RbacCurrentUserEndpoint` 提供，不在本模块。
 
+管理端点的请求体与响应体均使用 `model.req` / `model.resp` 下的独立接口模型，不直接接收或返回 MyBatis-Plus 实体，也不通过继承实体透传持久化字段；列表/分页接口的既有响应字段保持不变。
+
 ## 数据表
 
 依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) 的 10 张表；表关系、权限串编码与部门继承语义见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md)。
 
 用户-部门与角色-用户关联通过 `RbacOrganizationService` 维护：如果用户有部门归属，则必须至少关联一个部门，且有且只有一个主要部门（`is_primary=1`）；两类关联保存均为事务内去重全量替换。删除用户或角色会清理对应关联行；删除部门前校验子部门与直属成员，修改部门上级时禁止自引用与成环。
+
+重置密码同样由 `RbacOrganizationService` 处理：`POST /rbac/user/resetPassword` 请求体为 `{ userId, password? }`，`password` 为空或空白时由后台生成 12 位无易混字符随机密码；指定密码要求 6–64 位。密码经 `PasswordEncoder` 编码后按 `userId` upsert `sys_user_credential`（无凭证则新建并 `enabled=1`，已有凭证仅更新密码，不修改 `enabled` 与锁定截止时间）。响应 `data.generated` 标识是否后台生成，`data.password` 仅在后台生成时回传一次性明文，指定密码时不回传明文或哈希。该端点启动后自动登记为 `/rbac/user` 的子节点并继承父菜单权限；重置密码不强制失效目标用户已有会话，旧 token 在自然过期前仍可使用。
 
 ## 替换点
 

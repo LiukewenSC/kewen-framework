@@ -1,5 +1,7 @@
 package com.cu.framework.authentication.saml;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.authentication.config.HttpSecurityCustomizer;
 import com.cu.framework.authentication.config.SamlConfiguredCondition;
 import com.cu.framework.authentication.response.SecurityAuthenticationExceptionResolverHandler;
@@ -8,7 +10,6 @@ import com.cu.framework.authentication.saml.properties.SamlProperties;
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
@@ -49,24 +50,21 @@ import java.util.stream.Collectors;
 @AutoConfiguration
 @Conditional(SamlConfiguredCondition.class)
 @EnableConfigurationProperties({SamlProperties.class})
+@RequiredArgsConstructor
 public class SamlConfig implements HttpSecurityCustomizer{
 
     private static final Logger log = LoggerFactory.getLogger(SamlConfig.class);
 
     /** SAML 配置属性（前缀 cu.security.login.saml） */
-    @Autowired
-    private SamlProperties samlProperties;
+    private final SamlProperties samlProperties;
 
     /** SAML 登录成功处理器，配置到 saml2Login 的 successHandler */
-    @Autowired
-    SecurityAuthenticationSuccessHandler successHandler;
+    private final SecurityAuthenticationSuccessHandler successHandler;
     /** 认证异常处理器，配置到 saml2Login 的 failureHandler */
-    @Autowired
-    SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
+    private final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
 
     /** 本系统账号来源，用于把断言里的 NameID 换成本系统的用户与权限 */
-    @Autowired
-    SecurityUserDetailsService securityUserDetailsService;
+    private final SecurityUserDetailsService securityUserDetailsService;
 
     /**
      * 添加 SAML2 登录配置到 HttpSecurity

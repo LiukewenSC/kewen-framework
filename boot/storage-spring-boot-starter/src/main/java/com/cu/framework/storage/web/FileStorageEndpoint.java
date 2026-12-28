@@ -1,15 +1,21 @@
 package com.cu.framework.storage.web;
 
-import com.alibaba.fastjson2.JSONObject;
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.storage.core.model.FileInfo;
+import com.cu.framework.storage.web.model.FileInfoResp;
 import com.cu.framework.storage.web.model.PreUploadTokenReq;
 import com.cu.framework.storage.web.model.PreUploadTokenResp;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -25,11 +31,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/storage")
 @Slf4j
+@RequiredArgsConstructor
 public class FileStorageEndpoint {
 
 
-    @Autowired
-    FileStorageProcessor fileStorageProcessor;
+    private final FileStorageProcessor fileStorageProcessor;
 
 
     /**
@@ -38,8 +44,8 @@ public class FileStorageEndpoint {
      * @return
      */
     @PostMapping("/genUploadToken")
-    public Result getUploadToken(@RequestBody @Validated PreUploadTokenReq req){
-        log.info("上传文件获取token {}", JSONObject.toJSONString(req));
+    public Result<PreUploadTokenResp> getUploadToken(@RequestBody @Validated PreUploadTokenReq req){
+        log.info("上传文件获取token fileName={}", req.getFileName());
         String yyyyMMdd = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
 
         PreUploadTokenResp resp = fileStorageProcessor.genUploadToken(yyyyMMdd, req.getFileName());
@@ -54,7 +60,7 @@ public class FileStorageEndpoint {
      * @return
      */
     @PostMapping("/upload")
-    public Result<FileInfo> upload(@RequestParam("relativeDirectory") String relativeDirectory,MultipartFile file) {
+    public Result<FileInfoResp> upload(@RequestParam("relativeDirectory") String relativeDirectory,MultipartFile file) {
         try {
             //原始文件名
             String originalFilename = file.getOriginalFilename();
@@ -66,7 +72,7 @@ public class FileStorageEndpoint {
 
             FileInfo fileInfo = fileStorageProcessor.upload(relativeDirectory,originalFilename, contentType, inputStream);
 
-            return Result.success(fileInfo);
+            return Result.success(FileInfoResp.from(fileInfo));
         } catch (IOException e) {
             throw new BizException(e);
         }
@@ -78,9 +84,9 @@ public class FileStorageEndpoint {
      * @return 包含文件下载链接等信息的成功结果
      */
     @GetMapping("/getDownloadUrl")
-    public Result<FileInfo> getDownloadUrl(@RequestParam("fileId") Long fileId) {
+    public Result<FileInfoResp> getDownloadUrl(@RequestParam("fileId") Long fileId) {
         FileInfo result = fileStorageProcessor.getDownloadInfo(fileId);
-        return Result.success(result);
+        return Result.success(FileInfoResp.from(result));
     }
 
     /**
@@ -89,9 +95,10 @@ public class FileStorageEndpoint {
      * @return 包含各文件下载链接等信息的成功结果
      */
     @GetMapping("/listDownloadUrl")
-    public Result<List<FileInfo>> listDownloadUrl(List<Long> fileIds) {
+    public Result<List<FileInfoResp>> listDownloadUrl(List<Long> fileIds) {
         List<FileInfo> result = fileStorageProcessor.listDownloadInfo(fileIds);
-        return Result.success(result);
+        List<FileInfoResp> resps = result.stream().map(FileInfoResp::from).toList();
+        return Result.success(resps);
     }
 
 

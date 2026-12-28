@@ -1,6 +1,7 @@
 package com.cu.framework.authentication.model;
 
 import lombok.Data;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.springframework.security.core.AuthenticatedPrincipal;
 import org.springframework.security.core.GrantedAuthority;
@@ -25,6 +26,7 @@ public class SecurityUser implements UserDetails, AuthenticatedPrincipal, Serial
 
     @Serial
     private static final long serialVersionUID = 5276930894128725384L;
+    @ToString.Exclude
 
     private String token;
 
@@ -66,6 +68,7 @@ public class SecurityUser implements UserDetails, AuthenticatedPrincipal, Serial
     /**
      * 密码
      */
+    @ToString.Exclude
     private String password;
 
     /**
@@ -117,7 +120,7 @@ public class SecurityUser implements UserDetails, AuthenticatedPrincipal, Serial
      * @param localDateTime 到期时间点
      * @return 未到期返回 true
      */
-    private boolean isNonExpired(LocalDateTime localDateTime) {
+    private boolean nonExpired(LocalDateTime localDateTime) {
         return localDateTime == null || LocalDateTime.now().isBefore(localDateTime);
     }
 
@@ -139,7 +142,7 @@ public class SecurityUser implements UserDetails, AuthenticatedPrincipal, Serial
      */
     @Override
     public boolean isAccountNonLocked() {
-        return isNonExpired(this.accountLockedDeadline);
+        return nonExpired(this.accountLockedDeadline);
     }
 
     /**
@@ -147,7 +150,7 @@ public class SecurityUser implements UserDetails, AuthenticatedPrincipal, Serial
      */
     @Override
     public boolean isCredentialsNonExpired() {
-        return isNonExpired(this.passwordExpiredTime);
+        return nonExpired(this.passwordExpiredTime);
     }
 
     @Override

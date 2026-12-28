@@ -81,14 +81,16 @@ public class AuthRbacConfig {
             SysDeptMpService sysDeptMpService,
             SysUserDeptMpService sysUserDeptMpService,
             SysUserRoleMpService sysUserRoleMpService,
-            SysUserCredentialMpService sysUserCredentialMpService) {
+            SysUserCredentialMpService sysUserCredentialMpService,
+            PasswordEncoder passwordEncoder) {
         return new RbacOrganizationService(
                 sysUserMpService,
                 sysRoleMpService,
                 sysDeptMpService,
                 sysUserDeptMpService,
                 sysUserRoleMpService,
-                sysUserCredentialMpService);
+                sysUserCredentialMpService,
+                passwordEncoder);
     }
 
     /**

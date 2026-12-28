@@ -84,8 +84,8 @@ curl -H "X-Demo-User: admin" "http://localhost:8081/meetingRoom/page?page=1&size
 @PostMapping("/updateById")
 @Transactional(rollbackFor = Exception.class)
 @AuthDataOperation(businessFunction = BUSINESS_FUNCTION, operate = OPERATE_EDIT_INFO)
-public Result updateByIdMethod(@RequestBody MeetingRoomUpdateReq entity) {
-    meetingRoomService.updateById(entity);
+public Result<MeetingRoomUpdateReq> updateByIdMethod(@RequestBody MeetingRoomUpdateReq entity) {
+    meetingRoomService.updateById(BeanUtil.toBean(entity, MeetingRoom.class));
     authDataAdaptor.editDataAuths(BUSINESS_FUNCTION, entity.getId(),
             OPERATE_APPROVE, entity.getAuthObject());
     return Result.success(entity);

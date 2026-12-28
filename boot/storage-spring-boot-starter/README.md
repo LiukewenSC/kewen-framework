@@ -43,7 +43,7 @@ cu:
     bucket: your_bucket_name
     download-domain: your_download_domain
     region: region2          # region0/huadong、region1/huabei、region2/huanan、region3/beimei、region4/xinjiapo、auto
-    is-public: true
+    public-space-enabled: true   # 兼容别名 is-public 仍可用
 ```
 
 **验证**：先用真实七牛密钥配置，调用 `POST /storage/genUploadToken` 生成上传凭证；上传成功后用 `GET /storage/getDownloadUrl?fileId=...` 取下载地址。没有七牛账号时只能验证应用启动与端点路由，上传/下载会因密钥无效失败。
@@ -65,7 +65,8 @@ cu:
 | `cu.storage.secret-key` | — | 使用时必填 | 七牛 SecretKey |
 | `cu.storage.bucket` | — | 使用时必填 | 七牛存储桶名称 |
 | `cu.storage.root-path` | `""` | 否 | 对象 key 前缀；空串表示不加前缀 |
-| `cu.storage.is-public` | `true` | 否 | 公开空间；false 时生成的下载链接带有效期签名 |
+| `cu.storage.public-space-enabled` | `true` | 否 | 公开空间；false 时生成的下载链接带有效期签名 |
+| `cu.storage.is-public` | `true` | 否 | `public-space-enabled` 的兼容别名，仍可沿用 |
 | `cu.storage.download-domain` | — | 下载时必填 | 下载域名；生成下载链接时使用 |
 | `cu.storage.upload-callback-url` | — | 否 | 上传成功回调地址；为空时不设置 callbackUrl 策略 |
 | `cu.storage.region` | `region2` | 否 | 七牛区域；非法值启动失败 |

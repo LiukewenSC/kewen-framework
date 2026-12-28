@@ -50,12 +50,12 @@ public class RbacMenuApiService implements MenuApiService<Long> {
      * 根据父 ID 填充菜单权限类型：顶级菜单（父 ID 为 null 或 0）返回 OWNER(1)-基于自身权限，
      * 否则返回 PARENT(2)-基于父菜单权限
      * @param parentId 父菜单 ID
-     * @return 权限类型值，对应 MenuTypeConstant.AUTH_TYPE
+     * @return 权限类型值，对应 MenuTypeConstant.AuthType
      */
     public Integer fillAuthType(Long parentId){
         return (parentId==null || parentId == 0L)
-                ? MenuTypeConstant.AUTH_TYPE.OWNER.getCode()
-                : MenuTypeConstant.AUTH_TYPE.PARENT.getCode();
+                ? MenuTypeConstant.AuthType.OWNER.getCode()
+                : MenuTypeConstant.AuthType.PARENT.getCode();
     }
     @Override
     public Long getRootParentId() {

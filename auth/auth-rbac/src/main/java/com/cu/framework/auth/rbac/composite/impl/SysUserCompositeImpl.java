@@ -1,5 +1,7 @@
 package com.cu.framework.auth.rbac.composite.impl;
 
+
+import lombok.RequiredArgsConstructor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
@@ -14,7 +16,6 @@ import com.cu.framework.auth.rbac.mp.service.SysDeptMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserCredentialMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserMpService;
 import com.cu.framework.basic.exception.BizException;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;

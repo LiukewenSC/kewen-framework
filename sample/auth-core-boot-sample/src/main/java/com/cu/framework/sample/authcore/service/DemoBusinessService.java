@@ -1,11 +1,12 @@
 package com.cu.framework.sample.authcore.service;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.sample.authcore.mapper.AssetMapper;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
 import com.cu.framework.sample.authcore.mapper.WorkOrderMapper;
 import com.cu.framework.sample.authcore.model.DemoRequests.AssetEditReq;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,14 +25,12 @@ import java.util.Map;
  * @since 2026-10-20
  */
 @Service
+@RequiredArgsConstructor
 public class DemoBusinessService {
 
-    @Autowired
-    private WorkOrderMapper workOrderMapper;
-    @Autowired
-    private AssetMapper assetMapper;
-    @Autowired
-    private ExecutionLogMapper executionLogMapper;
+    private final WorkOrderMapper workOrderMapper;
+    private final AssetMapper assetMapper;
+    private final ExecutionLogMapper executionLogMapper;
 
     /**
      * ID 分散在一个散参、一个集合与一个数组里：三类位置的ID都要纳入判定，无一被忽略

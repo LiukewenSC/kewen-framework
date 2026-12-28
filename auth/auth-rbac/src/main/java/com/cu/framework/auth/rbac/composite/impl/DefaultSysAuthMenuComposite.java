@@ -1,6 +1,8 @@
 package com.cu.framework.auth.rbac.composite.impl;
 
 
+
+import lombok.RequiredArgsConstructor;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -20,16 +22,23 @@ import com.cu.framework.auth.rbac.mp.entity.SysMenuRoute;
 import com.cu.framework.auth.rbac.mp.service.SysAuthMenuMpService;
 import com.cu.framework.auth.rbac.mp.service.SysMenuApiMpService;
 import com.cu.framework.auth.rbac.mp.service.SysMenuRouteMpService;
+import com.cu.framework.basic.utils.BeanUtil;
 import com.cu.framework.basic.utils.TreeUtil;
 import com.cu.framework.basic.exception.BizException;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -50,7 +59,7 @@ public class DefaultSysAuthMenuComposite implements SysAuthMenuComposite {
 
     /** 是否缓存菜单与权限数据，读取配置 cu.auth.cache-auth，默认 false（每次直接查库） */
     @Value("${cu.auth.cache-auth:false}")
-    private boolean isCache = false;
+    private boolean cacheEnabled = false;
 
     /**
      * 允许经菜单更新接口修改的字段。请求路径是鉴权身份，只由代码声明与建库脚本决定，
@@ -186,9 +195,10 @@ public class DefaultSysAuthMenuComposite implements SysAuthMenuComposite {
      * @return 更新条件包装器
      */
     static LambdaUpdateWrapper<SysMenuApi> buildUpdatableWrapper(MenuApiSaveReq req) {
+        SysMenuApi values = BeanUtil.toBean(req, SysMenuApi.class);
         LambdaUpdateWrapper<SysMenuApi> wrapper = new LambdaUpdateWrapper<>();
         for (SFunction<SysMenuApi, ?> column : UPDATABLE_COLUMNS) {
-            Object value = column.apply(req);
+            Object value = column.apply(values);
             wrapper.set(value != null, column, value);
         }
         return wrapper.eq(SysMenuApi::getId, req.getId());
@@ -213,15 +223,19 @@ public class DefaultSysAuthMenuComposite implements SysAuthMenuComposite {
      * @param sysMenuApi
      * @return
      */
+    private boolean hasMenuAuth(Collection<FlatteningAuthority> authorities, MenuApiAndAuthResp menuResp){
+        return hasMenuAuth(authorities, BeanUtil.toBean(menuResp, SysMenuApi.class));
+    }
+
     private boolean hasMenuAuth(Collection<FlatteningAuthority> authorities, SysMenuApi sysMenuApi){
         //基于自己的权限
-        if (MenuTypeConstant.AUTH_TYPE.OWNER.getCode().equals(sysMenuApi.getAuthType())){
+        if (MenuTypeConstant.AuthType.OWNER.getCode().equals(sysMenuApi.getAuthType())){
             Long apiId = sysMenuApi.getId();
             return getSysMenuAuths().stream()
                     .filter(a -> a.getApiId().equals(apiId))
                     .map(a->new FlatteningAuthority(a.getAuthority(),a.getDescription()))
                     .anyMatch(authorities::contains);
-        } else if (MenuTypeConstant.AUTH_TYPE.PARENT.getCode().equals(sysMenuApi.getAuthType())){
+        } else if (MenuTypeConstant.AuthType.PARENT.getCode().equals(sysMenuApi.getAuthType())){
             //基于父菜单的权限
             Long parentId = sysMenuApi.getParentId();
             Optional<SysMenuApi> first = getApiMenus().stream().filter(m -> m.getId().equals(parentId)).findFirst();
@@ -241,7 +255,7 @@ public class DefaultSysAuthMenuComposite implements SysAuthMenuComposite {
      * @return
      */
     private List<SysMenuRoute> getMenuRoutes(){
-        if (!isCache){
+        if (!cacheEnabled){
             return sysMenuRouteMpService.list();
         }
         return authMenuStore.getRouteMenus(() -> sysMenuRouteMpService.list());
@@ -251,7 +265,7 @@ public class DefaultSysAuthMenuComposite implements SysAuthMenuComposite {
      * @return
      */
     private List<SysMenuApi> getApiMenus(){
-        if (!isCache){
+        if (!cacheEnabled){
             return sysMenuApiMpService.list();
         }
         return authMenuStore.getApiMenus(() -> sysMenuApiMpService.list());
@@ -261,7 +275,7 @@ public class DefaultSysAuthMenuComposite implements SysAuthMenuComposite {
      * @return
      */
     private List<SysAuthMenu> getSysMenuAuths(){
-        if (!isCache){
+        if (!cacheEnabled){
             return menuAuthService.list();
         }
         return authMenuStore.getAuthMenus(() -> menuAuthService.list());

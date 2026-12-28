@@ -1,5 +1,6 @@
 package com.cu.framework.auth.rbac.model.req;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.List;
@@ -14,9 +15,11 @@ import java.util.List;
 public class UserDeptSaveReq {
 
     /** 用户 ID */
+    @NotNull(message = "用户ID不能为空")
     private Long userId;
 
     /** 主要部门 ID，必填 */
+    @NotNull(message = "主要部门不能为空")
     private Long primaryDeptId;
 
     /** 兼任部门 ID 列表，可空 */

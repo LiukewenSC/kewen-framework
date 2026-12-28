@@ -68,7 +68,8 @@ public class MeetingRoomController {
 public interface MeetingRoomMpMapper extends BaseMapper<MeetingRoom> {
 
     @AuthDataRange(businessFunction = "meeting_room", operate = "edit_info")
-    @Select("select * from meeting_room order by id limit #{size} offset #{offset}")
+    @Select("select id, name, user_count, place, remark, is_video, is_projector, is_phone, create_time, update_time "
+            + "from meeting_room order by id limit #{size} offset #{offset}")
     List<MeetingRoom> selectEditAblePage(@Param("size") Integer size, @Param("offset") Integer offset);
 }
 ```
@@ -119,13 +120,13 @@ public interface MeetingRoomMpMapper extends BaseMapper<MeetingRoom> {
 @PostMapping("/updateById")
 @Transactional(rollbackFor = Exception.class)
 @AuthDataOperation(businessFunction = "meeting_room", operate = "edit_info")
-public Result updateByIdMethod(@RequestBody MeetingRoomUpdateReq entity) {
-    meetingRoomService.updateById(entity);
+public Result<MeetingRoomUpdateReq> updateByIdMethod(@RequestBody MeetingRoomUpdateReq entity) {
+    meetingRoomService.updateById(BeanUtil.toBean(entity, MeetingRoom.class));
     return Result.success(entity);
 }
 ```
 
-请求体实现 `DataIdCarrier`：
+请求体实现 `DataIdCarrier`（请求/响应模型是独立扁平模型，不继承或持有持久化实体）：
 
 ```java
 @Data

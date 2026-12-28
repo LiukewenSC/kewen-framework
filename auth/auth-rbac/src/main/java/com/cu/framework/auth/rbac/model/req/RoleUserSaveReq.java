@@ -1,5 +1,6 @@
 package com.cu.framework.auth.rbac.model.req;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.List;
 public class RoleUserSaveReq {
 
     /** 角色 ID */
+    @NotNull(message = "角色ID不能为空")
     private Long roleId;
 
     /** 关联用户 ID 列表，可为空集合 */

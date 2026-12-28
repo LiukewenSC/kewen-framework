@@ -55,7 +55,8 @@ public class LoginOptionsFactory {
     public LoginOptions create() {
         LoginOptions options = new LoginOptions();
 
-        LoginOptions.Password password = options.getPassword();
+        LoginOptions.Password password = new LoginOptions.Password();
+        options.setPassword(password);
         password.setLoginUrl(passwordProperties.getLoginUrl());
         password.setUsernameParameter(passwordProperties.getUsernameParameter());
         password.setPasswordParameter(passwordProperties.getPasswordParameter());

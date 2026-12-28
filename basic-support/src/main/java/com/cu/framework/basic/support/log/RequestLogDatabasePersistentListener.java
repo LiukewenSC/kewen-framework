@@ -9,7 +9,6 @@ import com.cu.framework.basic.support.mp.entity.SysRequestLog;
 import com.cu.framework.basic.support.mp.service.SysRequestLogMpService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationListener;
 import org.springframework.scheduling.annotation.Async;
 
@@ -23,11 +22,11 @@ public class RequestLogDatabasePersistentListener implements ApplicationListener
 
     private static final Logger log = LoggerFactory.getLogger(RequestLogDatabasePersistentListener.class);
 
-    /** 请求日志表的 MyBatis-Plus 服务，由外部通过 setter 注入 */
-    @Autowired
-    private SysRequestLogMpService requestLogMpService;
+    /** 请求日志表的 MyBatis-Plus 服务 */
+    private final SysRequestLogMpService requestLogMpService;
 
-    public RequestLogDatabasePersistentListener() {
+    public RequestLogDatabasePersistentListener(SysRequestLogMpService requestLogMpService) {
+        this.requestLogMpService = requestLogMpService;
         log.info("开启请求日志数据库持久化");
     }
 

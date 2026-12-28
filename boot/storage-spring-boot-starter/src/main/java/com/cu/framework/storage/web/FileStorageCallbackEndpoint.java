@@ -1,12 +1,18 @@
 package com.cu.framework.storage.web;
 
-import com.alibaba.fastjson.JSONObject;
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.storage.core.model.FileInfo;
+import com.cu.framework.storage.web.model.FileInfoResp;
 import com.cu.framework.storage.web.model.UploadCallbackReq;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
@@ -19,10 +25,10 @@ import java.util.Map;
 @RestController()
 @RequestMapping("/storage")
 @Slf4j
+@RequiredArgsConstructor
 public class FileStorageCallbackEndpoint {
 
-    @Autowired
-    FileStorageProcessor fileStorageProcessor;
+    private final FileStorageProcessor fileStorageProcessor;
 
     /**
      * 文件上传回调函数
@@ -30,10 +36,10 @@ public class FileStorageCallbackEndpoint {
      * @param req
      * @return
      */
-    @RequestMapping("/upload/callback")
-    public Result uploadCallback(@RequestBody UploadCallbackReq req) {
+    @PostMapping("/upload/callback")
+    public Result<UploadCallbackReq> uploadCallback(@RequestBody UploadCallbackReq req) {
 
-        log.info("上传文件回调req: " + JSONObject.toJSONString(req));
+        log.info("上传文件回调 req: fileId={}, key={}", req.getFileId(), req.getKey());
 
         fileStorageProcessor.uploadCallback(req);
 
@@ -46,9 +52,9 @@ public class FileStorageCallbackEndpoint {
      * @return 包含文件下载信息的成功结果
      */
     @GetMapping("/getFileById")
-    public Result getFileById(@RequestParam Long id){
+    public Result<FileInfoResp> getFileById(@RequestParam Long id){
         FileInfo downloadInfo = fileStorageProcessor.getDownloadInfo(id);
-        return Result.success(downloadInfo);
+        return Result.success(FileInfoResp.from(downloadInfo));
     }
 
     /**
@@ -58,9 +64,9 @@ public class FileStorageCallbackEndpoint {
      * @return
      */
     @PostMapping("/upload/callbackAsync")
-    public Result uploadCallbackAsync(@RequestBody Map<String, Object> req) {
+    public Result<Void> uploadCallbackAsync(@RequestBody Map<String, Object> req) {
 
-        log.info("上传文件回调异步req: " + JSONObject.toJSONString(req));
+        log.info("上传文件回调异步 req keys: {}", req.keySet());
 
         //fileStorageProcessor.uploadCallback(req);
 

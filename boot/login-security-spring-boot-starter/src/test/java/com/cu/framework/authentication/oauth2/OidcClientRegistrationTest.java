@@ -65,7 +65,7 @@ public class OidcClientRegistrationTest {
         HttpServer server = startDiscoveryServer();
         try {
             String issuerUri = "http://localhost:" + server.getAddress().getPort();
-            ClientRegistration registration = new Oauth2Config()
+            ClientRegistration registration = new Oauth2Config(null, null, null, null)
                     .createOidcClientRegistration(oidcClient(issuerUri, "preferred_username"));
 
             Assert.assertEquals("preferred_username",
@@ -83,7 +83,7 @@ public class OidcClientRegistrationTest {
         HttpServer server = startDiscoveryServer();
         try {
             String issuerUri = "http://localhost:" + server.getAddress().getPort();
-            ClientRegistration registration = new Oauth2Config()
+            ClientRegistration registration = new Oauth2Config(null, null, null, null)
                     .createOidcClientRegistration(oidcClient(issuerUri, null));
 
             Assert.assertEquals("sub",

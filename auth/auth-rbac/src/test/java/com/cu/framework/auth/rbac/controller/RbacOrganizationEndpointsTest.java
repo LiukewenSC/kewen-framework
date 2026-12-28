@@ -2,12 +2,20 @@ package com.cu.framework.auth.rbac.controller;
 
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
+import com.cu.framework.auth.core.menu.MenuApiEntity;
+import com.cu.framework.auth.core.menu.MenuApiGeneratorProcessor;
+import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
+import com.cu.framework.auth.rbac.model.MenuTypeConstant;
 import com.cu.framework.auth.rbac.model.req.UserAddReq;
+import com.cu.framework.auth.rbac.model.req.UserResetPasswordReq;
 import org.junit.Assert;
 import org.junit.Test;
+import org.springframework.util.ReflectionUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -90,6 +98,7 @@ public class RbacOrganizationEndpointsTest {
                 endpointMethods(RbacUserController.class).get("POST /rbac/user/dept/save"),
                 endpointMethods(RbacUserController.class).get("GET /rbac/user/detail/list"),
                 endpointMethods(RbacUserController.class).get("GET /rbac/user/detail/page"),
+                endpointMethods(RbacUserController.class).get("POST /rbac/user/resetPassword"),
                 endpointMethods(RbacRoleController.class).get("GET /rbac/role/user/list"),
                 endpointMethods(RbacRoleController.class).get("POST /rbac/role/user/save"),
                 endpointMethods(RbacRoleController.class).get("GET /rbac/role/detail/list"),
@@ -98,6 +107,40 @@ public class RbacOrganizationEndpointsTest {
                 endpointMethods(RbacDeptController.class).get("GET /rbac/dept/detail/list"),
                 endpointMethods(RbacDeptController.class).get("GET /rbac/dept/detail/page")
         });
+    }
+
+    @Test
+    public void resetPasswordEndpointUsesFixedPathAndInheritsRbacUserParent() throws Exception {
+        Method method = endpointMethods(RbacUserController.class).get("POST /rbac/user/resetPassword");
+        Assert.assertNotNull("应存在固定路径 POST /rbac/user/resetPassword", method);
+
+        Map<String, MenuApiEntity> rows = generateMenuRows(
+                new HandlerMethod(new RbacUserController(null, null),
+                        RbacUserController.class.getMethod("resetPassword", UserResetPasswordReq.class)),
+                "/rbac/user/resetPassword");
+        MenuApiEntity entity = rows.get("/rbac/user/resetPassword");
+        Assert.assertNotNull("应生成重置密码接口菜单项", entity);
+        Assert.assertEquals("用户相关>重置用户密码", entity.getName());
+        Assert.assertEquals("父路径应指向用户管理接口节点", "/rbac/user", entity.getParentPath());
+        Assert.assertEquals("作为非根子节点应以父权限为准",
+                MenuTypeConstant.AuthType.PARENT.getCode(),
+                new RbacMenuApiService(null).fillAuthType(1L));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, MenuApiEntity> generateMenuRows(HandlerMethod handlerMethod, String pattern) {
+        MenuApiGeneratorProcessor processor = new MenuApiGeneratorProcessor();
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = new LinkedHashMap<>();
+        handlerMethods.put(RequestMappingInfo.paths(pattern).build(), handlerMethod);
+        Field handlerMethodsField = ReflectionUtils.findField(MenuApiGeneratorProcessor.class, "handlerMethods");
+        ReflectionUtils.makeAccessible(handlerMethodsField);
+        ReflectionUtils.setField(handlerMethodsField, processor, handlerMethods);
+        Method process = ReflectionUtils.findMethod(MenuApiGeneratorProcessor.class, "process");
+        ReflectionUtils.makeAccessible(process);
+        ReflectionUtils.invokeMethod(process, processor);
+        Field menuApiMap = ReflectionUtils.findField(MenuApiGeneratorProcessor.class, "menuApiMap");
+        ReflectionUtils.makeAccessible(menuApiMap);
+        return (Map<String, MenuApiEntity>) ReflectionUtils.getField(menuApiMap, processor);
     }
 
     private void assertAuthMenu(Method[] methods) {

@@ -1,15 +1,18 @@
 package com.cu.framework.sample.authcore.web;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.basic.model.Result;
+import com.cu.framework.basic.utils.BeanUtil;
 import com.cu.framework.sample.authcore.entity.WorkOrder;
+import com.cu.framework.sample.authcore.model.WorkOrderResp;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
 import com.cu.framework.sample.authcore.mapper.WorkOrderMapper;
 import com.cu.framework.sample.authcore.model.DemoRequests.OrderBatchReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.OrderEditReq;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,12 +36,11 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/workOrder")
+@RequiredArgsConstructor
 public class WorkOrderController {
 
-    @Autowired
-    private WorkOrderMapper workOrderMapper;
-    @Autowired
-    private ExecutionLogMapper executionLogMapper;
+    private final WorkOrderMapper workOrderMapper;
+    private final ExecutionLogMapper executionLogMapper;
 
     /**
      * 声明了 unified 槽位、IN 匹配的列表
@@ -46,8 +48,8 @@ public class WorkOrderController {
      * @return 可见行
      */
     @GetMapping("/rangeList")
-    public Result<List<WorkOrder>> rangeList() {
-        return Result.success(workOrderMapper.listRangeIn());
+    public Result<List<WorkOrderResp>> rangeList() {
+        return Result.success(toResps(workOrderMapper.listRangeIn()));
     }
 
     /**
@@ -56,8 +58,8 @@ public class WorkOrderController {
      * @return 可见行
      */
     @GetMapping("/rangeListExists")
-    public Result<List<WorkOrder>> rangeListExists() {
-        return Result.success(workOrderMapper.listRangeExists());
+    public Result<List<WorkOrderResp>> rangeListExists() {
+        return Result.success(toResps(workOrderMapper.listRangeExists()));
     }
 
     /**
@@ -76,8 +78,8 @@ public class WorkOrderController {
      * @return 命中编辑授权的行
      */
     @GetMapping("/editable")
-    public Result<List<WorkOrder>> editable() {
-        return Result.success(workOrderMapper.listEditable());
+    public Result<List<WorkOrderResp>> editable() {
+        return Result.success(toResps(workOrderMapper.listEditable()));
     }
 
     /**
@@ -86,8 +88,8 @@ public class WorkOrderController {
      * @return 命中审批授权的行
      */
     @GetMapping("/approvable")
-    public Result<List<WorkOrder>> approvable() {
-        return Result.success(workOrderMapper.listApprovable());
+    public Result<List<WorkOrderResp>> approvable() {
+        return Result.success(toResps(workOrderMapper.listApprovable()));
     }
 
     /**
@@ -98,9 +100,9 @@ public class WorkOrderController {
     @GetMapping("/twoSlots")
     public Result<Map<String, Object>> twoSlots() {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("editable", workOrderMapper.listEditable());
-        body.put("approvable", workOrderMapper.listApprovable());
-        body.put("editableAgain", workOrderMapper.listEditable());
+        body.put("editable", toResps(workOrderMapper.listEditable()));
+        body.put("approvable", toResps(workOrderMapper.listApprovable()));
+        body.put("editableAgain", toResps(workOrderMapper.listEditable()));
         return Result.success(body);
     }
 
@@ -110,8 +112,8 @@ public class WorkOrderController {
      * @return 所有行
      */
     @GetMapping("/all")
-    public Result<List<WorkOrder>> all() {
-        return Result.success(workOrderMapper.listAll());
+    public Result<List<WorkOrderResp>> all() {
+        return Result.success(toResps(workOrderMapper.listAll()));
     }
 
     /**
@@ -120,8 +122,8 @@ public class WorkOrderController {
      * @return 带同客户子列表的行集
      */
     @GetMapping("/nested")
-    public Result<List<WorkOrder>> nested() {
-        return Result.success(workOrderMapper.listNested());
+    public Result<List<WorkOrderResp>> nested() {
+        return Result.success(toResps(workOrderMapper.listNested()));
     }
 
     /**
@@ -130,8 +132,8 @@ public class WorkOrderController {
      * @return 可见行
      */
     @GetMapping("/joinCu")
-    public Result<List<WorkOrder>> joinCu() {
-        return Result.success(workOrderMapper.listJoinCu());
+    public Result<List<WorkOrderResp>> joinCu() {
+        return Result.success(toResps(workOrderMapper.listJoinCu()));
     }
 
     /**
@@ -140,8 +142,8 @@ public class WorkOrderController {
      * @return 可见行
      */
     @GetMapping("/joinCb")
-    public Result<List<WorkOrder>> joinCb() {
-        return Result.success(workOrderMapper.listJoinCb());
+    public Result<List<WorkOrderResp>> joinCb() {
+        return Result.success(toResps(workOrderMapper.listJoinCb()));
     }
 
     /**
@@ -151,8 +153,8 @@ public class WorkOrderController {
      * @return 可见行
      */
     @GetMapping("/dynamic")
-    public Result<List<WorkOrder>> dynamic(@RequestParam(value = "status", required = false) String status) {
-        return Result.success(workOrderMapper.listDynamic(status));
+    public Result<List<WorkOrderResp>> dynamic(@RequestParam(value = "status", required = false) String status) {
+        return Result.success(toResps(workOrderMapper.listDynamic(status)));
     }
 
     /**
@@ -162,8 +164,8 @@ public class WorkOrderController {
      * @return 只有 withJoin=true 且权限命中时才有结果
      */
     @GetMapping("/dynamicMissingTable")
-    public Result<List<WorkOrder>> dynamicMissingTable(@RequestParam("withJoin") boolean withJoin) {
-        return Result.success(workOrderMapper.listDynamicMissingTable(withJoin));
+    public Result<List<WorkOrderResp>> dynamicMissingTable(@RequestParam("withJoin") boolean withJoin) {
+        return Result.success(toResps(workOrderMapper.listDynamicMissingTable(withJoin)));
     }
 
     /**
@@ -242,6 +244,10 @@ public class WorkOrderController {
      * @param ids 业务数据ID
      * @return 逗号分隔的ID串
      */
+    private static List<WorkOrderResp> toResps(List<WorkOrder> workOrders) {
+        return BeanUtil.toList(workOrders, WorkOrderResp.class);
+    }
+
     private static String join(List<Long> ids) {
         StringBuilder builder = new StringBuilder();
         if (ids != null) {

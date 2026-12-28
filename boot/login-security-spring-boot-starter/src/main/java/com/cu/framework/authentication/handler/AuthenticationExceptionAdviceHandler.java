@@ -46,7 +46,7 @@ public class AuthenticationExceptionAdviceHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(NoLoginException.class)
     public Result<Void> noLoginException(NoLoginException t, HttpServletRequest request){
-        ErrorLog.info(ErrorType.AUTHENTICATION, request, "未登录：" + t.getMessage());
+        ErrorLog.info(ErrorType.AUTHENTICATION, request, "未登录：{}", t.getMessage());
         return Result.failed(ErrorType.AUTHENTICATION, UNAUTHENTICATED_MESSAGE);
     }
 
@@ -56,7 +56,7 @@ public class AuthenticationExceptionAdviceHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(InsufficientAuthenticationException.class)
     public Result<Void> insufficientAuthenticationException(InsufficientAuthenticationException t, HttpServletRequest request){
-        ErrorLog.info(ErrorType.AUTHENTICATION, request, "未认证访问：" + t.getMessage());
+        ErrorLog.info(ErrorType.AUTHENTICATION, request, "未认证访问：{}", t.getMessage());
         return Result.failed(ErrorType.AUTHENTICATION, UNAUTHENTICATED_MESSAGE);
     }
 
@@ -67,7 +67,7 @@ public class AuthenticationExceptionAdviceHandler {
     @ExceptionHandler(AuthenticationException.class)
     public Result<Void> authenticationException(AuthenticationException t, HttpServletRequest request){
         ErrorLog.warn(ErrorType.AUTHENTICATION, request,
-                t.getClass().getSimpleName() + ": " + t.getMessage());
+                "{}: {}", t.getClass().getSimpleName(), t.getMessage());
         return Result.failed(ErrorType.AUTHENTICATION, authenticationMessage(t));
     }
 
@@ -78,7 +78,7 @@ public class AuthenticationExceptionAdviceHandler {
     @ExceptionHandler(AuthenticationServiceException.class)
     public Result<Void> authenticationServiceException(AuthenticationServiceException t, HttpServletRequest request){
         ErrorLog.warn(ErrorType.USAGE, request,
-                t.getClass().getSimpleName() + ": " + t.getMessage());
+                "{}: {}", t.getClass().getSimpleName(), t.getMessage());
         return Result.failed(ErrorType.USAGE, t.getMessage());
     }
 
@@ -88,7 +88,7 @@ public class AuthenticationExceptionAdviceHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(AccessDeniedException.class)
     public Result<Void> accessDeniedException(AccessDeniedException t, HttpServletRequest request){
-        ErrorLog.warn(ErrorType.AUTHORIZATION, request, "权限拒绝：" + t.getMessage());
+        ErrorLog.warn(ErrorType.AUTHORIZATION, request, "权限拒绝：{}", t.getMessage());
         return Result.failed(ErrorType.AUTHORIZATION, ACCESS_DENIED_MESSAGE);
     }
 

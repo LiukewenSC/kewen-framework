@@ -1,5 +1,7 @@
 package com.cu.framework.sample.authcore.web;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
@@ -8,7 +10,6 @@ import com.cu.framework.sample.authcore.model.DemoRequests.EmptyIdsReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.NullIdReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.OrderEditReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.RawIdReq;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,10 +31,10 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/probe")
+@RequiredArgsConstructor
 public class ProbeController {
 
-    @Autowired
-    private ExecutionLogMapper executionLogMapper;
+    private final ExecutionLogMapper executionLogMapper;
 
     /**
      * 方法受行级管辖，但实参里没有任何承载对象——属于用法错误，绝不能因为找不到判定对象而放行

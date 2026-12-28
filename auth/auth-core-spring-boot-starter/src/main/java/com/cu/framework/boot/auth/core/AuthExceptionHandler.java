@@ -24,7 +24,7 @@ public class AuthExceptionHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(AuthException.class)
     public Result<Void> authException(AuthException e, HttpServletRequest request){
-        ErrorLog.warn(ErrorType.AUTHORIZATION, request, "权限拒绝：" + e.getMessage());
+        ErrorLog.warn(ErrorType.AUTHORIZATION, request, "权限拒绝：{}", e.getMessage());
         return Result.failed(ErrorType.AUTHORIZATION, e.getMessage());
     }
 
@@ -35,7 +35,7 @@ public class AuthExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(AuthServiceException.class)
     public Result<Void> authServiceException(AuthServiceException e, HttpServletRequest request){
-        ErrorLog.warn(ErrorType.USAGE, request, "调用方式错误：" + e.getMessage());
+        ErrorLog.warn(ErrorType.USAGE, request, "调用方式错误：{}", e.getMessage());
         return Result.failed(ErrorType.USAGE, e.getMessage());
     }
 }

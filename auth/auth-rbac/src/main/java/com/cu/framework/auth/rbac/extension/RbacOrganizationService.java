@@ -1,10 +1,20 @@
 package com.cu.framework.auth.rbac.extension;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.cu.framework.auth.rbac.model.req.DeptAddReq;
+import com.cu.framework.auth.rbac.model.req.DeptUpdateReq;
+import com.cu.framework.auth.rbac.model.req.RoleAddReq;
+import com.cu.framework.auth.rbac.model.req.RoleUpdateReq;
 import com.cu.framework.auth.rbac.model.req.UserAddReq;
+import com.cu.framework.auth.rbac.model.req.UserUpdateReq;
+import com.cu.framework.auth.rbac.model.resp.DeptBasicResp;
 import com.cu.framework.auth.rbac.model.resp.DeptResp;
+import com.cu.framework.auth.rbac.model.resp.RoleBasicResp;
 import com.cu.framework.auth.rbac.model.resp.RoleResp;
+import com.cu.framework.auth.rbac.model.resp.UserBasicResp;
 import com.cu.framework.auth.rbac.model.resp.UserDeptResp;
+import com.cu.framework.auth.rbac.model.resp.UserResetPasswordResp;
 import com.cu.framework.auth.rbac.model.resp.UserResp;
 import com.cu.framework.auth.rbac.mp.entity.SysDept;
 import com.cu.framework.auth.rbac.mp.entity.SysRole;
@@ -20,8 +30,10 @@ import com.cu.framework.auth.rbac.mp.service.SysUserMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserRoleMpService;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.utils.BeanUtil;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -52,25 +64,43 @@ public class RbacOrganizationService {
     /** 非主要部门标识 */
     private static final int NON_PRIMARY = 0;
 
+    /** 指定密码最小长度 */
+    private static final int PASSWORD_MIN_LENGTH = 6;
+
+    /** 指定密码最大长度 */
+    private static final int PASSWORD_MAX_LENGTH = 64;
+
+    /** 后台生成密码长度 */
+    private static final int GENERATED_PASSWORD_LENGTH = 12;
+
+    /** 后台生成密码字符集：剔除 0/O/o/1/l/I/i 等易混淆字符 */
+    static final String GENERATED_PASSWORD_ALPHABET =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final SysUserMpService sysUserMpService;
     private final SysRoleMpService sysRoleMpService;
     private final SysDeptMpService sysDeptMpService;
     private final SysUserDeptMpService sysUserDeptMpService;
     private final SysUserRoleMpService sysUserRoleMpService;
     private final SysUserCredentialMpService sysUserCredentialMpService;
+    private final PasswordEncoder passwordEncoder;
 
     public RbacOrganizationService(SysUserMpService sysUserMpService,
                                    SysRoleMpService sysRoleMpService,
                                    SysDeptMpService sysDeptMpService,
                                    SysUserDeptMpService sysUserDeptMpService,
                                    SysUserRoleMpService sysUserRoleMpService,
-                                   SysUserCredentialMpService sysUserCredentialMpService) {
+                                   SysUserCredentialMpService sysUserCredentialMpService,
+                                   PasswordEncoder passwordEncoder) {
         this.sysUserMpService = sysUserMpService;
         this.sysRoleMpService = sysRoleMpService;
         this.sysDeptMpService = sysDeptMpService;
         this.sysUserDeptMpService = sysUserDeptMpService;
         this.sysUserRoleMpService = sysUserRoleMpService;
         this.sysUserCredentialMpService = sysUserCredentialMpService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // ---------------------------------------------------------------------
@@ -122,6 +152,78 @@ public class RbacOrganizationService {
         }
         replaceUserDepts(user.getId(), assignment);
         return true;
+    }
+
+    // ---------------------------------------------------------------------
+    // 用户凭证与密码重置
+    // ---------------------------------------------------------------------
+
+    /**
+     * 管理员重置用户密码：指定密码校验长度，空白密码由后台生成；
+     * 凭证不存在则新建（enabled=1），存在则仅更新密码字段
+     *
+     * @param userId   用户 ID
+     * @param password 可选的新密码，null 或空白时后台生成
+     * @return 是否后台生成及生成的一次性明文密码
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public UserResetPasswordResp resetPassword(Long userId, String password) {
+        requireUser(userId);
+        boolean generated = isBlankPassword(password);
+        String plainPassword = generated ? generatePassword() : validateSpecifiedPassword(password);
+        String encodedPassword = passwordEncoder.encode(plainPassword);
+        SysUserCredential existing = sysUserCredentialMpService.getOne(
+                new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, userId));
+        if (existing == null) {
+            SysUserCredential credential = new SysUserCredential()
+                    .setUserId(userId)
+                    .setPassword(encodedPassword)
+                    .setEnabled(Boolean.TRUE);
+            if (!sysUserCredentialMpService.save(credential)) {
+                throw new BizException("重置密码失败");
+            }
+        } else {
+            boolean updated = sysUserCredentialMpService.update(
+                    new LambdaUpdateWrapper<SysUserCredential>()
+                            .eq(SysUserCredential::getUserId, userId)
+                            .set(SysUserCredential::getPassword, encodedPassword));
+            if (!updated) {
+                throw new BizException("重置密码失败");
+            }
+        }
+        UserResetPasswordResp resp = new UserResetPasswordResp();
+        resp.setGenerated(generated);
+        resp.setPassword(generated ? plainPassword : null);
+        return resp;
+    }
+
+    /**
+     * 密码是否未指定：null 或 trim 后为空
+     */
+    static boolean isBlankPassword(String password) {
+        return password == null || password.trim().isEmpty();
+    }
+
+    /**
+     * 校验管理员指定的密码长度：6-64 位，原样返回不做 trim
+     */
+    static String validateSpecifiedPassword(String password) {
+        if (password.length() < PASSWORD_MIN_LENGTH || password.length() > PASSWORD_MAX_LENGTH) {
+            throw new BizException("密码长度需为 6-64 位");
+        }
+        return password;
+    }
+
+    /**
+     * 后台生成 12 位无易混淆字符的随机密码
+     */
+    static String generatePassword() {
+        StringBuilder builder = new StringBuilder(GENERATED_PASSWORD_LENGTH);
+        for (int i = 0; i < GENERATED_PASSWORD_LENGTH; i++) {
+            builder.append(GENERATED_PASSWORD_ALPHABET.charAt(
+                    SECURE_RANDOM.nextInt(GENERATED_PASSWORD_ALPHABET.length())));
+        }
+        return builder.toString();
     }
 
     // ---------------------------------------------------------------------
@@ -180,6 +282,61 @@ public class RbacOrganizationService {
     /**
      * 批量装配用户摘要（部门集合 + 角色集合），按传入顺序返回
      */
+    /**
+     * 批量装配用户轻量响应
+     */
+    public List<UserBasicResp> toUserBasicResps(List<SysUser> users) {
+        return BeanUtil.toList(users, UserBasicResp.class);
+    }
+
+    /**
+     * 批量装配角色轻量响应
+     */
+    public List<RoleBasicResp> toRoleBasicResps(List<SysRole> roles) {
+        return BeanUtil.toList(roles, RoleBasicResp.class);
+    }
+
+    /**
+     * 批量装配部门轻量响应
+     */
+    public List<DeptBasicResp> toDeptBasicResps(List<SysDept> depts) {
+        return BeanUtil.toList(depts, DeptBasicResp.class);
+    }
+
+    /**
+     * 修改用户基础资料
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateUser(UserUpdateReq req) {
+        if (req == null || req.getId() == null) {
+            throw new BizException("用户ID为空");
+        }
+        SysUser user = BeanUtil.toBean(req, SysUser.class);
+        return sysUserMpService.updateById(user);
+    }
+
+    /**
+     * 新增角色
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean addRole(RoleAddReq req) {
+        if (req == null) {
+            throw new BizException("角色信息不能为空");
+        }
+        return sysRoleMpService.save(BeanUtil.toBean(req, SysRole.class));
+    }
+
+    /**
+     * 修改角色
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateRole(RoleUpdateReq req) {
+        if (req == null || req.getId() == null) {
+            throw new BizException("角色ID为空");
+        }
+        return sysRoleMpService.updateById(BeanUtil.toBean(req, SysRole.class));
+    }
+
     public List<UserResp> toUserResps(List<SysUser> users) {
         if (users == null || users.isEmpty()) {
             return Collections.emptyList();
@@ -222,15 +379,15 @@ public class RbacOrganizationService {
             UserResp resp = BeanUtil.toBean(user, UserResp.class);
             List<SysUserDept> deptRows = finalDeptsByUser.getOrDefault(user.getId(), Collections.emptyList());
             resp.setDepts(buildUserDeptResps(deptRows, finalDeptMap::get));
-            List<SysRole> roles = new ArrayList<>();
+            List<RoleBasicResp> roles = new ArrayList<>();
             Set<Long> seenRoleIds = new HashSet<>();
             for (SysUserRole userRole : finalRolesByUser.getOrDefault(user.getId(), Collections.emptyList())) {
                 SysRole role = finalRoleMap.get(userRole.getRoleId());
                 if (role != null && seenRoleIds.add(role.getId())) {
-                    roles.add(role);
+                    roles.add(RoleBasicResp.from(role));
                 }
             }
-            roles.sort(Comparator.comparing(SysRole::getId, Comparator.nullsLast(Long::compareTo)));
+            roles.sort(Comparator.comparing(RoleBasicResp::getId, Comparator.nullsLast(Long::compareTo)));
             resp.setRoles(roles);
             result.add(resp);
         }
@@ -255,7 +412,7 @@ public class RbacOrganizationService {
                 new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getRoleId, roleIds)));
         List<RoleResp> result = new ArrayList<>(roles.size());
         for (SysRole role : roles) {
-            RoleResp resp = BeanUtil.toBean(role, RoleResp.class);
+            RoleResp resp = RoleResp.from(role);
             resp.setUserCount(userCounts.getOrDefault(role.getId(), 0));
             result.add(resp);
         }
@@ -280,7 +437,7 @@ public class RbacOrganizationService {
                 new LambdaQueryWrapper<SysUserDept>().in(SysUserDept::getDeptId, deptIds)));
         List<DeptResp> result = new ArrayList<>(depts.size());
         for (SysDept dept : depts) {
-            DeptResp resp = BeanUtil.toBean(dept, DeptResp.class);
+            DeptResp resp = DeptResp.from(dept);
             resp.setUserCount(userCounts.getOrDefault(dept.getId(), 0));
             result.add(resp);
         }
@@ -322,10 +479,11 @@ public class RbacOrganizationService {
      * 新增部门：上级为空按根部门（0）处理，非根校验上级存在
      */
     @Transactional(rollbackFor = Exception.class)
-    public boolean addDept(SysDept dept) {
-        if (dept == null) {
+    public boolean addDept(DeptAddReq req) {
+        if (req == null) {
             throw new BizException("部门信息不能为空");
         }
+        SysDept dept = BeanUtil.toBean(req, SysDept.class);
         Long parentId = dept.getParentId() == null ? 0L : dept.getParentId();
         validateDeptParentChange(null, parentId, this::findDept);
         ensureSingleRootAllowed(parentId, countOtherRootDepts(null));
@@ -337,10 +495,11 @@ public class RbacOrganizationService {
      * 修改部门：校验上级存在且不能为自己或自己的后代
      */
     @Transactional(rollbackFor = Exception.class)
-    public boolean updateDept(SysDept dept) {
-        if (dept == null || dept.getId() == null) {
+    public boolean updateDept(DeptUpdateReq req) {
+        if (req == null || req.getId() == null) {
             throw new BizException("部门ID为空");
         }
+        SysDept dept = BeanUtil.toBean(req, SysDept.class);
         SysDept existing = requireDept(dept.getId());
         Long parentId = dept.getParentId() == null ? existing.getParentId() : dept.getParentId();
         if (parentId == null) {

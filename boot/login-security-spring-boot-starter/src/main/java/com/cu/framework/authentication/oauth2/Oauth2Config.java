@@ -1,5 +1,7 @@
 package com.cu.framework.authentication.oauth2;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.authentication.config.HttpSecurityCustomizer;
 import com.cu.framework.authentication.config.Oauth2ConfiguredCondition;
 import com.cu.framework.authentication.response.SecurityAuthenticationExceptionResolverHandler;
@@ -8,7 +10,6 @@ import com.cu.framework.authentication.oauth2.Oauth2OidcProperties.Oauth2OidcReg
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +30,12 @@ import org.springframework.security.oauth2.client.web.HttpSessionOAuth2Authoriza
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -44,25 +50,22 @@ import java.util.stream.Collectors;
 @AutoConfiguration
 @Conditional(Oauth2ConfiguredCondition.class)
 @EnableConfigurationProperties(Oauth2OidcProperties.class)
+@RequiredArgsConstructor
 public class Oauth2Config implements HttpSecurityCustomizer {
 
     private static final Logger log = LoggerFactory.getLogger(Oauth2Config.class);
 
     /** OAuth2 登录成功处理器，配置到 oauth2Login 的 successHandler */
-    @Autowired
-    private SecurityAuthenticationSuccessHandler successHandler;
+    private final SecurityAuthenticationSuccessHandler successHandler;
 
     /** 认证异常处理器，配置到 oauth2Login 的 failureHandler */
-    @Autowired
-    private SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
+    private final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
 
     /** OAuth2/OIDC 配置属性（前缀 cu.security.login.oauth2） */
-    @Autowired
-    private Oauth2OidcProperties oauth2OidcProperties;
+    private final Oauth2OidcProperties oauth2OidcProperties;
 
     /** 本系统账号来源，用于把身份源认证的账号换成本系统的用户与权限 */
-    @Autowired
-    private SecurityUserDetailsService securityUserDetailsService;
+    private final SecurityUserDetailsService securityUserDetailsService;
 
     /**
      * 授权请求仓库 Bean，基于 HttpSession 保存 OAuth2AuthorizationRequest（含 state 等），供回调时校验
@@ -163,7 +166,7 @@ public class Oauth2Config implements HttpSecurityCustomizer {
                         case OIDC:
                             return createOidcClientRegistration(client);
                         default:
-                            log.warn("oauth protocol type error : "+client.getProtocolType());
+                            log.warn("oauth protocol type error : {}", client.getProtocolType());
                     }
                     return null;
                 }

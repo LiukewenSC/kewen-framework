@@ -1,5 +1,8 @@
 package com.cu.framework.basic.support.utils;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.net.NetworkInterface;
 import java.security.SecureRandom;
 import java.util.Enumeration;
@@ -25,6 +28,8 @@ import java.util.Enumeration;
  * @since 2024-01-01
  */
 public class SnowflakeIdGenerator {
+
+    private static final Logger log = LoggerFactory.getLogger(SnowflakeIdGenerator.class);
     
     /**
      * 时钟回拨处理策略
@@ -285,7 +290,7 @@ public class SnowflakeIdGenerator {
         
         // 记录日志（实际项目中应使用日志框架）
         if (actualWaitMs > 0) {
-            System.out.printf("[SnowflakeIdGenerator] Waited %d ms for clock to catch up%n", actualWaitMs);
+            log.debug("[SnowflakeIdGenerator] Waited {} ms for clock to catch up", actualWaitMs);
         }
     }
     
@@ -305,7 +310,7 @@ public class SnowflakeIdGenerator {
         }
         
         // 记录日志
-        System.out.printf("[SnowflakeIdGenerator] Using extended sequence: %d to handle %d ms backward%n", 
+        log.warn("[SnowflakeIdGenerator] Using extended sequence: {} to handle {} ms backward",
             extendedSequence, offset);
     }
     

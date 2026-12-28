@@ -1,5 +1,7 @@
 package com.cu.framework.auth.rbac.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.rbac.composite.SysAuthMenuComposite;
@@ -7,7 +9,6 @@ import com.cu.framework.auth.rbac.extension.RbacCurrentUserService;
 import com.cu.framework.auth.rbac.model.req.UpdatePasswordReq;
 import com.cu.framework.auth.rbac.model.resp.MenuRouteResp;
 import com.cu.framework.basic.model.Result;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,15 +25,13 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/currentUser")
+@RequiredArgsConstructor
 public class RbacCurrentUserController {
 
-    @Autowired
-    SysAuthMenuComposite sysAuthMenuComposite;
+    private final SysAuthMenuComposite sysAuthMenuComposite;
 
-    @Autowired
-    RbacCurrentUserService rbacCurrentUserService;
-    @Autowired
-    AuthCurrentUserContextHolder authCurrentUserContextHolder;
+    private final RbacCurrentUserService rbacCurrentUserService;
+    private final AuthCurrentUserContextHolder authCurrentUserContextHolder;
 
     /**
      * 获取当前登录人有权限的路由菜单树（GET /currentUser/routeMenus），基于当前用户权限集合过滤

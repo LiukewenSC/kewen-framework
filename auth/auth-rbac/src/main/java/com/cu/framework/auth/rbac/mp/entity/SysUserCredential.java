@@ -9,6 +9,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -23,6 +24,7 @@ import lombok.experimental.Accessors;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_user_credential")
+@ToString
 public class SysUserCredential extends Model<SysUserCredential> {
 
     private static final long serialVersionUID = 1L;
@@ -43,6 +45,7 @@ public class SysUserCredential extends Model<SysUserCredential> {
      * 用户密码,可以为空，为拓展免密登录做准备
      */
     @TableField("password")
+    @ToString.Exclude
     private String password;
 
     /**

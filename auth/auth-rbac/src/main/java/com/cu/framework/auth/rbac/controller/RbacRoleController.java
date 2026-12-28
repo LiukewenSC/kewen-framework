@@ -1,9 +1,14 @@
 package com.cu.framework.auth.rbac.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.rbac.extension.RbacOrganizationService;
+import com.cu.framework.auth.rbac.model.req.RoleAddReq;
+import com.cu.framework.auth.rbac.model.req.RoleUpdateReq;
 import com.cu.framework.auth.rbac.model.req.RoleUserSaveReq;
+import com.cu.framework.auth.rbac.model.resp.RoleBasicResp;
 import com.cu.framework.auth.rbac.model.resp.RoleResp;
 import com.cu.framework.auth.rbac.model.resp.UserResp;
 import com.cu.framework.auth.rbac.mp.entity.SysRole;
@@ -14,7 +19,6 @@ import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.support.utils.MybatisPageExecutor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,14 +36,13 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/rbac/role")
+@RequiredArgsConstructor
 public class RbacRoleController {
 
 
-    @Autowired
-    SysRoleMpService sysRoleMpService;
+    private final SysRoleMpService sysRoleMpService;
 
-    @Autowired
-    RbacOrganizationService rbacOrganizationService;
+    private final RbacOrganizationService rbacOrganizationService;
 
     /**
      * 查询全部角色列表（GET /rbac/role/list，菜单权限"角色列表"），保持原始轻量响应，不查询关联用户数
@@ -48,8 +51,8 @@ public class RbacRoleController {
     @GetMapping("/list")
     @AuthMenu
     @AuthMenuDoc(name = "角色列表")
-    public Result<List<SysRole>> listRole(){
-        List<SysRole> list = sysRoleMpService.list();
+    public Result<List<RoleBasicResp>> listRole(){
+        List<RoleBasicResp> list = rbacOrganizationService.toRoleBasicResps(sysRoleMpService.list());
         return Result.success(list);
     }
     /**
@@ -60,8 +63,9 @@ public class RbacRoleController {
     @GetMapping("/page")
     @AuthMenu
     @AuthMenuDoc(name = "角色分页")
-    public Result<PageResult<SysRole>> pageRole(@Validated PageReq req){
-        PageResult<SysRole> pageResult = MybatisPageExecutor.pageAndConvert(req, sysRoleMpService);
+    public Result<PageResult<RoleBasicResp>> pageRole(@Validated PageReq req){
+        PageResult<RoleBasicResp> pageResult = MybatisPageExecutor.pageAndConvert(
+                req, sysRoleMpService, null, rbacOrganizationService::toRoleBasicResps);
         return Result.success(pageResult);
     }
     /**
@@ -96,8 +100,8 @@ public class RbacRoleController {
     @PostMapping("/add")
     @AuthMenu
     @AuthMenuDoc(name = "添加角色")
-    public Result<Boolean> add(@RequestBody SysRole sysRole){
-        boolean b = sysRoleMpService.save(sysRole);
+    public Result<Boolean> add(@RequestBody @Validated RoleAddReq req){
+        boolean b = rbacOrganizationService.addRole(req);
         return Result.success(b);
     }
     /**
@@ -108,11 +112,8 @@ public class RbacRoleController {
     @PostMapping("/update")
     @AuthMenu
     @AuthMenuDoc(name = "修改角色")
-    public Result<Boolean> update(@RequestBody SysRole sysRole){
-        if (sysRole.getId()==null){
-            throw new BizException("角色ID为空");
-        }
-        boolean b = sysRoleMpService.updateById(sysRole);
+    public Result<Boolean> update(@RequestBody @Validated RoleUpdateReq req){
+        boolean b = rbacOrganizationService.updateRole(req);
         return Result.success(b);
     }
     /**
@@ -148,7 +149,7 @@ public class RbacRoleController {
     @PostMapping("/user/save")
     @AuthMenu
     @AuthMenuDoc(name = "保存角色用户")
-    public Result<Boolean> saveRoleUsers(@RequestBody RoleUserSaveReq req){
+    public Result<Boolean> saveRoleUsers(@RequestBody @Validated RoleUserSaveReq req){
         if (req == null) {
             throw new BizException("请求不能为空");
         }

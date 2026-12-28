@@ -1,11 +1,12 @@
 package com.cu.framework.authentication.config;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.authentication.properties.SecurityProperties;
 import com.cu.framework.authentication.response.SecurityAuthenticationExceptionResolverHandler;
 import com.cu.framework.authentication.response.SecurityAuthenticationSuccessHandler;
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -30,19 +31,16 @@ import java.util.List;
  */
 @AutoConfiguration
 @EnableConfigurationProperties({SecurityProperties.class})
+@RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Autowired
-    SecurityAuthenticationSuccessHandler successHandler;
+    private final SecurityAuthenticationSuccessHandler successHandler;
 
-    @Autowired
-    SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
+    private final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
 
-    @Autowired
-    ObjectProvider<HttpSecurityCustomizer> httpSecurityCustomizers;
+    private final ObjectProvider<HttpSecurityCustomizer> httpSecurityCustomizers;
 
-    @Autowired
-    ObjectProvider<UrlSecurityCustomizer> urlSecurityCustomizers;
+    private final ObjectProvider<UrlSecurityCustomizer> urlSecurityCustomizers;
 
     /**
      * 加入监听器，session销毁时才会触发 spring容器的感知，否则 security监听不到销毁

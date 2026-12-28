@@ -1,9 +1,10 @@
 package com.cu.framework.basic.support.log.persistent;
 
+
+import lombok.RequiredArgsConstructor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cu.framework.basic.support.mp.entity.SysRequestLog;
 import com.cu.framework.basic.support.mp.service.SysRequestLogMpService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -20,10 +21,10 @@ import java.util.stream.Collectors;
  * @since 2023-04-27
  */
 @Service
+@RequiredArgsConstructor
 public class RequestLogService {
 
-    @Autowired
-    SysRequestLogMpService sysRequestLogMpService;
+    private final SysRequestLogMpService sysRequestLogMpService;
 
     /**
      * 统计日期区间内每一天的独立访问 IP 数与独立访问用户数

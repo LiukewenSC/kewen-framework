@@ -69,7 +69,7 @@ public class GlobalExceptionHandlerAdvice {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> httpMessageNotReadableException(HttpMessageNotReadableException e, HttpServletRequest request){
         String message = "请求体格式不正确";
-        ErrorLog.warn(ErrorType.VALIDATION, request, message + "：" + e.getMessage());
+        ErrorLog.warn(ErrorType.VALIDATION, request, "请求体格式不正确：{}", e.getMessage());
         return Result.failed(ErrorType.VALIDATION, message);
     }
 
@@ -125,7 +125,7 @@ public class GlobalExceptionHandlerAdvice {
     public Result<Void> throwable(Throwable e, HttpServletRequest request){
         ErrorType errorType = ErrorType.causedByDatabase(e) ? ErrorType.DATABASE : ErrorType.SYSTEM;
         String message = errorType == ErrorType.DATABASE ? DATABASE_FAILED_MESSAGE : SYSTEM_FAILED_MESSAGE;
-        ErrorLog.error(errorType, request, "未预期异常：" + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        ErrorLog.error(errorType, request, e, "未预期异常：{}: {}", e.getClass().getSimpleName(), e.getMessage());
         return Result.failed(errorType, message);
     }
 

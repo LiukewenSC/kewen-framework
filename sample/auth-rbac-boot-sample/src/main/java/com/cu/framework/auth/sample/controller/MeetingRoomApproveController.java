@@ -1,17 +1,20 @@
 package com.cu.framework.auth.sample.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.sample.mp.entity.MeetingRoom;
 import com.cu.framework.auth.sample.mp.service.MeetingRoomMpService;
 import com.cu.framework.auth.sample.model.MeetingRoomApproveReq;
+import com.cu.framework.auth.sample.model.MeetingRoomResp;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
+import com.cu.framework.basic.utils.BeanUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/meetingRoomApprove")
 @AuthMenu
 @AuthMenuDoc(name = "会议室预约")
+@RequiredArgsConstructor
 public class MeetingRoomApproveController {
 
     private static final Logger log = LoggerFactory.getLogger(MeetingRoomApproveController.class);
@@ -45,8 +49,7 @@ public class MeetingRoomApproveController {
     private static final String OPERATE_APPROVE = MeetingRoomConstant.OPERATE_APPROVE;
 
 
-    @Autowired
-    MeetingRoomMpService meetingRoomService;
+    private final MeetingRoomMpService meetingRoomService;
 
     /**
      * 查询可预约列表
@@ -54,10 +57,12 @@ public class MeetingRoomApproveController {
      * @return
      */
     @GetMapping(value = "/page")
-    public Result<PageResult<MeetingRoom>> pageapproves(@Validated PageReq pageReq) {
-        //数据范围声明在 MeetingRoomMpMapper 的可预约查询方法上，这里只取分页结果
-        PageResult<MeetingRoom> meetingRoomPageResult = meetingRoomService.pageApproveAble(pageReq);
-        return Result.success(meetingRoomPageResult);
+    public Result<PageResult<MeetingRoomResp>> pageapproves(@Validated PageReq pageReq) {
+        //数据范围声明在 MeetingRoomMpMapper 的可预约查询方法上，这里只做分页结果转换
+        PageResult<MeetingRoom> page = meetingRoomService.pageApproveAble(pageReq);
+        PageResult<MeetingRoomResp> result = PageResult.of(page.getPage(), page.getSize(), page.getTotal(),
+                BeanUtil.toList(page.getData(), MeetingRoomResp.class));
+        return Result.success(result);
     }
 
     /**
@@ -67,7 +72,7 @@ public class MeetingRoomApproveController {
      */
     @PostMapping(value = "/approve")
     @AuthDataOperation(businessFunction = BUSINESS_FUNCTION,operate = OPERATE_APPROVE)
-    public Result approveMeetingRoom(@RequestBody @Validated MeetingRoomApproveReq req) {
+    public Result<String> approveMeetingRoom(@RequestBody @Validated MeetingRoomApproveReq req) {
         String time = req.getTime();
         //预约会议室的逻辑
         log.info("预约成功{}", time);

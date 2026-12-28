@@ -4,6 +4,7 @@ package com.cu.framework.boot.basic.config;
 import com.cu.framework.basic.support.notify.fangtang.FangTangMessageClient;
 import com.cu.framework.basic.support.log.RequestLogFangTangMessageListener;
 import com.cu.framework.basic.support.log.RequestLogDatabasePersistentListener;
+import com.cu.framework.basic.support.mp.service.SysRequestLogMpService;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,8 +24,8 @@ public class BasicSupportConfig {
 
     @Bean
     @ConditionalOnProperty(name = "cu.request.persistent.database", havingValue = "true")
-    RequestLogDatabasePersistentListener databasePersistentListener() {
-        return new RequestLogDatabasePersistentListener();
+    RequestLogDatabasePersistentListener databasePersistentListener(SysRequestLogMpService requestLogMpService) {
+        return new RequestLogDatabasePersistentListener(requestLogMpService);
     }
 
 

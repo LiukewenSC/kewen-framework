@@ -1,11 +1,12 @@
 package com.cu.framework.storage.web;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.storage.core.model.FileFillSupport;
 import com.cu.framework.storage.core.model.FileInfo;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -18,7 +19,11 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -31,10 +36,10 @@ import java.util.stream.Collectors;
 @Slf4j
 @ControllerAdvice
 @Order(8000)
+@RequiredArgsConstructor
 public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
 
-    @Autowired
-    FileStorageProcessor fileStorageProcessor;
+    private final FileStorageProcessor fileStorageProcessor;
 
     /**
      * 仅拦截返回类型为 Result 及其子类的接口

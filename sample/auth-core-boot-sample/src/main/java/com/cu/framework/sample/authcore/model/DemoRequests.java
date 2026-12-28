@@ -45,11 +45,11 @@ public final class DemoRequests {
     @Data
     public static class OrderBatchReq implements DataIdCarrier<Long> {
         /** 本批工单ID */
-        private List<Long> ids = new ArrayList<>();
+        private List<Long> ids;
 
         @Override
         public Collection<Long> getDataIds() {
-            return ids;
+            return ids == null ? Collections.emptyList() : ids;
         }
     }
 
@@ -90,11 +90,11 @@ public final class DemoRequests {
     @Data
     public static class EmptyIdsReq implements DataIdCarrier<Long> {
         /** 恒空的ID集合 */
-        private List<Long> ids = new ArrayList<>();
+        private List<Long> ids;
 
         @Override
         public Collection<Long> getDataIds() {
-            return ids;
+            return ids == null ? Collections.emptyList() : ids;
         }
     }
 
@@ -104,11 +104,11 @@ public final class DemoRequests {
     @Data
     public static class NullIdReq implements DataIdCarrier<Long> {
         /** 含空值的ID集合 */
-        private List<Long> ids = new ArrayList<>();
+        private List<Long> ids;
 
         @Override
         public Collection<Long> getDataIds() {
-            return ids;
+            return ids == null ? Collections.emptyList() : ids;
         }
     }
 
@@ -118,11 +118,11 @@ public final class DemoRequests {
     @Data
     public static class BulkIdsReq implements DataIdCarrier<Long> {
         /** 本批ID */
-        private List<Long> ids = new ArrayList<>();
+        private List<Long> ids;
 
         @Override
         public Collection<Long> getDataIds() {
-            return ids;
+            return ids == null ? Collections.emptyList() : ids;
         }
     }
 
@@ -134,9 +134,9 @@ public final class DemoRequests {
         /** 单个ID载体 */
         private AssetEditReq primary;
         /** 集合元素载体 */
-        private List<AssetEditReq> many = new ArrayList<>();
+        private List<AssetEditReq> many;
         /** 数组元素载体 */
-        private List<AssetEditReq> more = new ArrayList<>();
+        private List<AssetEditReq> more;
 
         /**
          * 把 more 摊成数组，配合一个集合与一个散参，构造成"ID分散在多个实参与集合、数组元素中"
@@ -144,7 +144,7 @@ public final class DemoRequests {
          * @return 数组形态的载体
          */
         public AssetEditReq[] moreArray() {
-            return more.toArray(new AssetEditReq[0]);
+            return more == null ? new AssetEditReq[0] : more.toArray(new AssetEditReq[0]);
         }
     }
 
@@ -229,9 +229,9 @@ public final class DemoRequests {
     @Data
     public static class PermissionViewReq {
         /** 要检查的菜单路径，应用内路径，不含 contextPath */
-        private List<String> menuPaths = new ArrayList<>();
+        private List<String> menuPaths;
         /** 要检查的行级槽位 */
-        private List<PermissionDataCheck> dataChecks = new ArrayList<>();
+        private List<PermissionDataCheck> dataChecks;
     }
 
     /**
@@ -244,6 +244,6 @@ public final class DemoRequests {
         /** 操作类型 */
         private String operate;
         /** 业务数据ID */
-        private List<Long> ids = new ArrayList<>();
+        private List<Long> ids;
     }
 }

@@ -9,6 +9,7 @@ import tools.jackson.databind.annotation.JsonSerialize;
 import tools.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -26,6 +27,7 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_menu_api")
+@ToString
 public class SysMenuApi extends Model<SysMenuApi> {
 
     private static final long serialVersionUID = 1L;

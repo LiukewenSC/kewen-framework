@@ -1,18 +1,25 @@
 package com.cu.framework.auth.sample.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.core.data.edit.DataIdCarrier;
-import com.cu.framework.auth.sample.mp.entity.TestauthAnnotationBusiness;
+import com.cu.framework.auth.sample.model.TestauthAnnotationBusinessResp;
 import com.cu.framework.auth.sample.mp.service.TestauthAnnotationBusinessMpService;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
+import com.cu.framework.basic.utils.BeanUtil;
 import lombok.Data;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.Assert;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -24,12 +31,16 @@ import java.util.List;
  * @descrpition
  * @since 2023-12-26
  */
+@Slf4j
 @RestController
 @RequestMapping("/test")
+@RequiredArgsConstructor
 public class TestAuthAnnotationController {
 
-    @Autowired
-    TestauthAnnotationBusinessMpService testauthAnnotationBusinessMpService;
+    /** 示例数据范围预期可见的业务数据条数 */
+    private static final int EXPECTED_VISIBLE_COUNT = 1;
+
+    private final TestauthAnnotationBusinessMpService testauthAnnotationBusinessMpService;
 
     /**
      * 测试数据范围。
@@ -37,11 +48,12 @@ public class TestAuthAnnotationController {
      * @return
      */
     @GetMapping("/dataRange")
-    public Object testDataRange() {
-        List<TestauthAnnotationBusiness> list = testauthAnnotationBusinessMpService.listAuthRange();
-        System.out.println(list);
-        Assert.isTrue(list.size()==1, "菜单列表为空");
-        return list;
+    public List<TestauthAnnotationBusinessResp> testDataRange() {
+        java.util.List<com.cu.framework.auth.sample.mp.entity.TestauthAnnotationBusiness> list =
+                testauthAnnotationBusinessMpService.listAuthRange();
+        log.debug("dataRange list size: {}", list.size());
+        Assert.isTrue(list.size() == EXPECTED_VISIBLE_COUNT, "菜单列表为空");
+        return BeanUtil.toList(list, TestauthAnnotationBusinessResp.class);
     }
 
 
@@ -50,10 +62,13 @@ public class TestAuthAnnotationController {
      * @return
      */
     @GetMapping("/pageDataRange")
-    public Object pageDataRange(PageReq pageReq) {
-        PageResult<TestauthAnnotationBusiness> result = testauthAnnotationBusinessMpService.pageAuthRange(pageReq);
+    public Result<PageResult<TestauthAnnotationBusinessResp>> pageDataRange(PageReq pageReq) {
+        PageResult<com.cu.framework.auth.sample.mp.entity.TestauthAnnotationBusiness> result =
+                testauthAnnotationBusinessMpService.pageAuthRange(pageReq);
         Assert.isTrue(!result.getData().isEmpty(), "测试的表数据为空");
-        return Result.success(result);
+        PageResult<TestauthAnnotationBusinessResp> resp = PageResult.of(result.getPage(), result.getSize(),
+                result.getTotal(), BeanUtil.toList(result.getData(), TestauthAnnotationBusinessResp.class));
+        return Result.success(resp);
     }
 
     /**
@@ -62,8 +77,8 @@ public class TestAuthAnnotationController {
      */
     @PostMapping("/dataEdit")
     @AuthDataOperation(businessFunction = "testedit")
-    public Result testDataEdit(@RequestBody EditDataIdCarrier editBusinessData) {
-        System.out.println("successEdit");
+    public Result<EditDataIdCarrier> testDataEdit(@RequestBody EditDataIdCarrier editBusinessData) {
+        log.info("successEdit");
         return Result.success(editBusinessData);
     }
 
@@ -73,8 +88,8 @@ public class TestAuthAnnotationController {
      */
     @PostMapping("/dataEditBatch")
     @AuthDataOperation(businessFunction = "testedit")
-    public Result testDataEditBatch(@RequestBody List<EditDataIdCarrier> editBusinessDataList) {
-        System.out.println("successBatchEdit");
+    public Result<List<EditDataIdCarrier>> testDataEditBatch(@RequestBody List<EditDataIdCarrier> editBusinessDataList) {
+        log.info("successBatchEdit");
         return Result.success(editBusinessDataList);
     }
 
@@ -86,7 +101,7 @@ public class TestAuthAnnotationController {
     @AuthMenu
     @AuthMenuDoc(name = "测试菜单控制")
     @GetMapping("/checkMenu")
-    public Result testCheckMenu() {
+    public Result<String> testCheckMenu() {
         return Result.success("成功通过注解AuthMenu完成控制");
     }
     /**

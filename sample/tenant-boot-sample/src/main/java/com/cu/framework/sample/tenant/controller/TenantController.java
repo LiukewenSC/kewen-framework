@@ -19,7 +19,7 @@ public class TenantController {
      * @return 含当前租户 ID 的问候字符串
      */
     @GetMapping("/hello")
-    public Object hello(){
+    public String hello(){
         Long tenantId = TenantContext.get();
         return "hello - "+ tenantId;
     }

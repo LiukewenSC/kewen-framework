@@ -22,6 +22,10 @@ import org.apache.commons.lang3.tuple.Pair;
 public class DeptRole implements IFlagAuthEntity {
 
     private static final long serialVersionUID = 1L;
+    /** 组合权限中部门部分的位置 */
+    private static final int DEPT_POSITION = 0;
+    /** 组合权限中角色部分的位置 */
+    private static final int ROLE_POSITION = 1;
 
     /** 组合权限标记：两个下划线分隔的组成部分，决定收发时的位置数为 2 */
     public static final String FLAG = "DEPT" + AuthConstant.AUTH_SUB_SPLIT + "ROLE";
@@ -55,13 +59,13 @@ public class DeptRole implements IFlagAuthEntity {
      */
     @Override
     public Pair<String, String> serialize(int pos) {
-        if (pos == 0) {
+        if (pos == DEPT_POSITION) {
             if (deptId == null) {
                 throw new AuthEntityException("组合权限缺少部门部分: " + FLAG);
             }
             return Pair.of(String.valueOf(deptId), deptName);
         }
-        if (pos == 1) {
+        if (pos == ROLE_POSITION) {
             return Pair.of(roleId, roleName);
         }
         throw new AuthEntityException("权限位置超出组合长度: " + pos);
@@ -72,10 +76,10 @@ public class DeptRole implements IFlagAuthEntity {
      */
     @Override
     public void deSerialize(int pos, String posAuth, String posDescription) {
-        if (pos == 0) {
+        if (pos == DEPT_POSITION) {
             this.deptId = Long.valueOf(posAuth);
             this.deptName = posDescription;
-        } else if (pos == 1) {
+        } else if (pos == ROLE_POSITION) {
             this.roleId = posAuth;
             this.roleName = posDescription;
         } else {

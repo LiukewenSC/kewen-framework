@@ -1,6 +1,16 @@
 package com.cu.framework.basic.support.utils;
 
-import java.util.*;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.StringJoiner;
 
 /**
  * 工具源地址： https://github.com/kymotz/mdkille
@@ -773,7 +783,7 @@ public class MarkdownUtil {
          * @return 当前构建器
          */
         public SectionBuilder bigTitle(String title) {
-            if (title != null && title != "") {
+            if (StringUtils.hasLength(title)) {
                 curSec.addChild(new Section(Section.Type.BIG_TITLE, new MetaData(Fonts.of(title)), curSec,
                         null, curSec.getDepth()));
             }
@@ -796,7 +806,7 @@ public class MarkdownUtil {
          * @return 当前构建器
          */
         public SectionBuilder title(String title, Style color) {
-            if (title != null && title != "") {
+            if (StringUtils.hasLength(title)) {
                 curSec.addChild(new Section(Section.Type.TITLE, new MetaData(Fonts.of(title, color)),
                         curSec, null, curSec.getDepth()));
             }
@@ -821,7 +831,7 @@ public class MarkdownUtil {
          * @return 当前构建器
          */
         public SectionBuilder title(String title, Style titleColor, Fonts... label) {
-            if (title != null && title != "") {
+            if (StringUtils.hasLength(title)) {
                 if (titleColor == null) {
                     titleColor = Style.NORMAL;
                 }
@@ -838,7 +848,7 @@ public class MarkdownUtil {
          * @return 当前构建器
          */
         public SectionBuilder subTitle(String title) {
-            if (title != null  && title != "") {
+            if (StringUtils.hasLength(title)) {
                 curSec.addChild(new Section(Section.Type.SUBTITLE, new MetaData(Fonts.of(title)),
                         curSec, null, curSec.getDepth()));
             }
@@ -888,10 +898,10 @@ public class MarkdownUtil {
          * @return 当前构建器
          */
         public SectionBuilder link(String name, String url) {
-            if (name == null || name == "") {
+            if (!StringUtils.hasLength(name)) {
                 name = url;
             }
-            if (url != null && url != "") {
+            if (StringUtils.hasLength(url)) {
                 MetaData links = new MetaData(MetaData.Type.LINK, Fonts.of(name),
                         Collections.singletonList(Fonts.of(url)));
                 curSec.addChild(new Section(Section.Type.NORMAL, links, curSec, null, curSec.getDepth()));
@@ -923,7 +933,7 @@ public class MarkdownUtil {
                     serialUrlInfos.add(Fonts.of(key != null ? key : ""));
                     serialUrlInfos.add(Fonts.of(value != null ? value : ""));
                 }
-                Fonts wrappedName = name != null && name != "" ? Fonts.of(name) : Fonts.EMPTY;
+                Fonts wrappedName = StringUtils.hasLength(name) ? Fonts.of(name) : Fonts.EMPTY;
                 MetaData linksGroup = new MetaData(MetaData.Type.LINK_LIST, wrappedName, serialUrlInfos);
                 curSec.addChild(new Section(Section.Type.NORMAL, linksGroup, curSec, null, curSec.getDepth()));
             }

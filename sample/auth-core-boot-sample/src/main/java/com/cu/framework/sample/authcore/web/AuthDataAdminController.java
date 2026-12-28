@@ -1,5 +1,7 @@
 package com.cu.framework.sample.authcore.web;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
@@ -7,7 +9,6 @@ import com.cu.framework.basic.model.Result;
 import com.cu.framework.sample.authcore.model.DemoRequests.GrantReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.RemoveReq;
 import com.cu.framework.sample.authcore.service.DemoAuthAdminService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,10 +28,10 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/authData")
+@RequiredArgsConstructor
 public class AuthDataAdminController {
 
-    @Autowired
-    private DemoAuthAdminService demoAuthAdminService;
+    private final DemoAuthAdminService demoAuthAdminService;
 
     /**
      * 给某条目标数据在指定槽位上设置权限集合

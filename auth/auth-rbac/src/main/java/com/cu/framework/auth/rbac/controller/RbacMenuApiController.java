@@ -1,5 +1,7 @@
 package com.cu.framework.auth.rbac.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
@@ -9,7 +11,7 @@ import com.cu.framework.auth.rbac.model.req.MenuApiSaveReq;
 import com.cu.framework.auth.rbac.model.resp.MenuApiAndAuthResp;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.Result;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,12 +30,11 @@ import java.util.Objects;
 @RequestMapping("/menu/api")
 @AuthMenu
 @AuthMenuDoc(name = "菜单路径相关接口")
+@RequiredArgsConstructor
 public class RbacMenuApiController {
 
-    @Autowired
-    SysAuthMenuComposite sysAuthMenuComposite;
-    @Autowired
-    AuthCurrentUserContextHolder authCurrentUserContextHolder;
+    private final SysAuthMenuComposite sysAuthMenuComposite;
+    private final AuthCurrentUserContextHolder authCurrentUserContextHolder;
 
 
     /**
@@ -52,7 +53,7 @@ public class RbacMenuApiController {
      * @return 操作结果，data 恒为 null
      */
     @PostMapping("/update")
-    public Result<Void> updateMenu(@RequestBody MenuApiSaveReq req){
+    public Result<Void> updateMenu(@RequestBody @Validated MenuApiSaveReq req){
         if (isOwnerWithoutAuthObject(req)){
             throw new BizException("这样谁都没有权限查看了");
         }
@@ -67,7 +68,7 @@ public class RbacMenuApiController {
      * @return 需要拒绝该请求时为 true
      */
     static boolean isOwnerWithoutAuthObject(MenuApiSaveReq req) {
-        return Objects.equals(req.getAuthType(), MenuTypeConstant.AUTH_TYPE.OWNER.getCode())
+        return Objects.equals(req.getAuthType(), MenuTypeConstant.AuthType.OWNER.getCode())
                 && (req.getAuthObject() == null || req.getAuthObject().isEmpty());
     }
 }

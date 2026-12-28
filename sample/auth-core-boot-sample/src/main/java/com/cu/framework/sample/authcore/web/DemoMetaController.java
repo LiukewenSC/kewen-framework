@@ -1,5 +1,7 @@
 package com.cu.framework.sample.authcore.web;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.data.AuthDataHandler;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.core.exception.AuthEntityException;
@@ -10,18 +12,21 @@ import com.cu.framework.sample.authcore.authobject.DemoUserAuthInfo;
 import com.cu.framework.sample.authcore.context.DemoAuthContextHolder;
 import com.cu.framework.sample.authcore.context.DemoMenuAuthHandler;
 import com.cu.framework.sample.authcore.context.DemoUserContext;
-import com.cu.framework.sample.authcore.entity.MenuApiPO;
 import com.cu.framework.sample.authcore.mapper.AuthDataViewMapper;
 import com.cu.framework.sample.authcore.mapper.DemoMenuApiMapper;
 import com.cu.framework.sample.authcore.mapper.DemoMenuAuthMapper;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
+import com.cu.framework.sample.authcore.model.AuthDataRowResp;
 import com.cu.framework.sample.authcore.model.DemoRequests.PermissionDataCheck;
 import com.cu.framework.sample.authcore.model.DemoRequests.PermissionViewReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.RemoveReq;
+import com.cu.framework.sample.authcore.model.ExecutionLogResp;
+import com.cu.framework.sample.authcore.model.MenuApiPOResp;
+import com.cu.framework.sample.authcore.model.TableCountResp;
 import com.cu.framework.sample.authcore.service.DemoAuthAdminService;
 import com.cu.framework.sample.authcore.trace.DemoSqlTrace;
 import com.cu.framework.basic.model.Result;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.cu.framework.basic.utils.BeanUtil;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,6 +56,7 @@ import java.util.TreeSet;
  */
 @RestController
 @RequestMapping("/demo")
+@RequiredArgsConstructor
 public class DemoMetaController {
 
     /** 预检一次最多接受的菜单路径数 */
@@ -60,24 +66,15 @@ public class DemoMetaController {
     /** 单个行级槽位一次最多接受的业务数据ID数 */
     private static final int MAX_DATA_IDS = 100;
 
-    @Autowired
-    private DemoAuthContextHolder authContextHolder;
-    @Autowired
-    private DemoMenuAuthHandler demoMenuAuthHandler;
-    @Autowired
-    private DemoMenuAuthMapper demoMenuAuthMapper;
-    @Autowired
-    private AuthDataHandler authDataHandler;
-    @Autowired
-    private DemoSqlTrace demoSqlTrace;
-    @Autowired
-    private ExecutionLogMapper executionLogMapper;
-    @Autowired
-    private AuthDataViewMapper authDataViewMapper;
-    @Autowired
-    private DemoMenuApiMapper demoMenuApiMapper;
-    @Autowired
-    private DemoAuthAdminService demoAuthAdminService;
+    private final DemoAuthContextHolder authContextHolder;
+    private final DemoMenuAuthHandler demoMenuAuthHandler;
+    private final DemoMenuAuthMapper demoMenuAuthMapper;
+    private final AuthDataHandler authDataHandler;
+    private final DemoSqlTrace demoSqlTrace;
+    private final ExecutionLogMapper executionLogMapper;
+    private final AuthDataViewMapper authDataViewMapper;
+    private final DemoMenuApiMapper demoMenuApiMapper;
+    private final DemoAuthAdminService demoAuthAdminService;
 
     /**
      * 当前身份的权限集合体，<b>以对象形态返回</b>：{@code users/roles/depts/deptRoles} 四个列表，
@@ -387,8 +384,8 @@ public class DemoMetaController {
      * @return 权限行
      */
     @GetMapping("/auth-data/module")
-    public Result<Object> authDataByModule(@RequestParam("bizModule") String bizModule) {
-        return Result.success(authDataViewMapper.listByModule(bizModule));
+    public Result<List<AuthDataRowResp>> authDataByModule(@RequestParam("bizModule") String bizModule) {
+        return Result.success(BeanUtil.toList(authDataViewMapper.listByModule(bizModule), AuthDataRowResp.class));
     }
 
     /**
@@ -402,7 +399,7 @@ public class DemoMetaController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("apiKey", apiKey);
         body.put("count", executionLogMapper.countByApiKey(apiKey));
-        body.put("rows", executionLogMapper.listByApiKey(apiKey));
+        body.put("rows", BeanUtil.toList(executionLogMapper.listByApiKey(apiKey), ExecutionLogResp.class));
         return Result.success(body);
     }
 
@@ -412,8 +409,8 @@ public class DemoMetaController {
      * @return 表名与行数
      */
     @GetMapping("/counts")
-    public Result<Object> counts() {
-        return Result.success(authDataViewMapper.tableCounts());
+    public Result<List<TableCountResp>> counts() {
+        return Result.success(BeanUtil.toList(authDataViewMapper.tableCounts(), TableCountResp.class));
     }
 
     /**
@@ -422,8 +419,8 @@ public class DemoMetaController {
      * @return 菜单行
      */
     @GetMapping("/menu-api")
-    public Result<List<MenuApiPO>> menuApi() {
-        return Result.success(demoMenuApiMapper.listAll());
+    public Result<List<MenuApiPOResp>> menuApi() {
+        return Result.success(BeanUtil.toList(demoMenuApiMapper.listAll(), MenuApiPOResp.class));
     }
 
     /**

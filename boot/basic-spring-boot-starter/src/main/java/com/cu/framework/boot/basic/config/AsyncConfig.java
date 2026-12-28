@@ -1,8 +1,11 @@
 package com.cu.framework.boot.basic.config;
 
+
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -25,13 +28,15 @@ import java.util.concurrent.ThreadPoolExecutor;
  */
 @AutoConfiguration(before = TaskExecutionAutoConfiguration.class)
 @EnableAsync
+@RequiredArgsConstructor
 public class AsyncConfig implements AsyncConfigurer {
+
+    private static final Logger log = LoggerFactory.getLogger(AsyncConfig.class);
 
     /**
      * 延迟取用 applicationTaskExecutor，避免与 @EnableAsync 的早期初始化顺序耦合
      */
-    @Autowired
-    private ObjectProvider<ThreadPoolTaskExecutor> applicationTaskExecutor;
+    private final ObjectProvider<ThreadPoolTaskExecutor> applicationTaskExecutor;
 
     /**
      * Spring Boot 4 在容器中已有 Executor 时会跳过自己的 TaskExecutor 与 AsyncConfigurer 包装层；
@@ -63,10 +68,8 @@ public class AsyncConfig implements AsyncConfigurer {
     /*异步任务中异常处理*/
     @Override
     public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
-        return (Throwable ex, Method method, Object... params)->{
-            System.out.println("class#method: " + method.getDeclaringClass().getName() + "#" + method.getName());
-            System.out.println("type        : " + ex.getClass().getName());
-            System.out.println("exception   : " + ex.getMessage());
-        };
+        return (Throwable ex, Method method, Object... params) ->
+                log.error("Async task failed: {}#{}", method.getDeclaringClass().getName(),
+                        method.getName(), ex);
     }
 }

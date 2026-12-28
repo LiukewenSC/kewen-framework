@@ -1,10 +1,11 @@
 package com.cu.framework.basic.support;
 
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.basic.support.log.persistent.RequestLogService;
 import com.cu.framework.basic.support.log.persistent.TodayStatisticResp;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,17 +21,17 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/request")
+@RequiredArgsConstructor
 public class BasicSupportEndpoint {
 
-    @Autowired
-    RequestLogService requestLogService;
+    private final RequestLogService requestLogService;
 
     /**
      * 访问统计
      * @return
      */
     @GetMapping("/visitStatistic")
-    public Result visitStatistic(@RequestParam(value = "startDate",required = false) LocalDate startDate,
+    public Result<List<TodayStatisticResp>> visitStatistic(@RequestParam(value = "startDate",required = false) LocalDate startDate,
                                  @RequestParam(value = "endDate",required = false) LocalDate endDate){
         if (startDate==null){
             startDate=LocalDate.now();

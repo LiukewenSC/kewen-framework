@@ -1,5 +1,7 @@
 package com.cu.framework.storage.boot;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.storage.core.StorageTemplate;
 import com.cu.framework.storage.core.qiniu.QiNiuStorageTemplate;
 import com.cu.framework.storage.web.FileResponseBodyAdvance;
@@ -7,9 +9,9 @@ import com.cu.framework.storage.web.FileStorageProcessor;
 import com.cu.framework.storage.web.FileStorageEndpoint;
 import com.cu.framework.storage.web.FileStorageCallbackEndpoint;
 import com.cu.framework.storage.web.impl.DefaultFileStorageProcessor;
+import com.cu.framework.storage.web.mp.service.SysStorageFileMpService;
 import com.qiniu.storage.Region;
 import org.mybatis.spring.annotation.MapperScan;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -24,10 +26,10 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 @EnableConfigurationProperties({StorageProperties.class})
 @MapperScan("com.cu.framework.storage.web.mp.mapper")
 @ComponentScan("com.cu.framework.storage.web.mp")
+@RequiredArgsConstructor
 public class StorageAutoConfiguration {
 
-    @Autowired
-    StorageProperties storageProperties;
+    private final StorageProperties storageProperties;
 
 
     /**
@@ -42,7 +44,7 @@ public class StorageAutoConfiguration {
                 resolveRegion(storageProperties.getRegion()),
                 storageProperties.getBucket(),
                 storageProperties.getRootPath(),
-                storageProperties.getIsPublic(),
+                storageProperties.getPublicSpaceEnabled(),
                 storageProperties.getDownloadDomain(),
                 storageProperties.getUploadCallbackUrl(),
                 storageProperties.getPersistentNotifyUrl(),
@@ -80,21 +82,22 @@ public class StorageAutoConfiguration {
     }
 
     @Bean
-    FileStorageEndpoint storageController(){
-        return new FileStorageEndpoint();
+    FileStorageEndpoint storageController(FileStorageProcessor fileStorageProcessor){
+        return new FileStorageEndpoint(fileStorageProcessor);
     }
     @Bean
-    FileStorageCallbackEndpoint storageUploadCallback(){
-        return new FileStorageCallbackEndpoint();
-    }
-
-    @Bean
-    FileResponseBodyAdvance fileResponseBodyAdvance(){
-        return new FileResponseBodyAdvance();
+    FileStorageCallbackEndpoint storageUploadCallback(FileStorageProcessor fileStorageProcessor){
+        return new FileStorageCallbackEndpoint(fileStorageProcessor);
     }
 
     @Bean
-    FileStorageProcessor storageService(){
-        return new DefaultFileStorageProcessor();
+    FileResponseBodyAdvance fileResponseBodyAdvance(FileStorageProcessor fileStorageProcessor){
+        return new FileResponseBodyAdvance(fileStorageProcessor);
+    }
+
+    @Bean
+    FileStorageProcessor storageService(StorageTemplate storageTemplate,
+                                        SysStorageFileMpService sysStorageFileMpService){
+        return new DefaultFileStorageProcessor(storageTemplate, sysStorageFileMpService);
     }
 }

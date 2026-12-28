@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 @Setter
 @Accessors(chain = true)
 @TableName("security_sample_business")
+@ToString
 public class SampleBusiness {
 
     /** 主键，数据库自增 */
@@ -44,5 +46,5 @@ public class SampleBusiness {
 
     /** 逻辑删除标记 */
     @TableField("is_deleted")
-    private Boolean isDeleted;
+    private Boolean deleted;
 }

@@ -1,10 +1,11 @@
 package com.cu.framework.authentication.password.config;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.authentication.config.HttpSecurityCustomizer;
 import com.cu.framework.authentication.password.properties.SecurityLoginProperties;
 import com.cu.framework.authentication.response.SecurityAuthenticationExceptionResolverHandler;
 import com.cu.framework.authentication.response.SecurityAuthenticationSuccessHandler;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -16,16 +17,14 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
  */
 @AutoConfiguration
 @EnableConfigurationProperties({SecurityLoginProperties.class})
+@RequiredArgsConstructor
 public class PasswordSecurityConfig implements HttpSecurityCustomizer {
 
-    @Autowired
-    SecurityLoginProperties loginProperties;
+    private final SecurityLoginProperties loginProperties;
 
-    @Autowired
-    SecurityAuthenticationSuccessHandler successHandler;
+    private final SecurityAuthenticationSuccessHandler successHandler;
 
-    @Autowired
-    SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
+    private final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
 
     /**
      * HttpSecurityCustomizer 入口，将 JSON 登录配置应用到 HttpSecurity

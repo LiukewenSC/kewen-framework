@@ -7,7 +7,8 @@ import org.springframework.security.oauth2.core.AuthenticationMethod;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 
-import java.util.*;
+import java.util.List;
+import java.util.Set;
 
 /**
  * OAuth2 / OIDC 统一配置属性

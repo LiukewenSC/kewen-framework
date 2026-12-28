@@ -34,7 +34,7 @@ public interface MeetingRoomMpMapper extends BaseMapper<MeetingRoom> {
      */
     @AuthDataRange(businessFunction = MeetingRoomConstant.BUSINESS_FUNCTION,
             operate = MeetingRoomConstant.OPERATE_EDIT_INFO)
-    @Select("select * from security_sample_meeting_room order by id limit #{size} offset #{offset}")
+    @Select("select id, name, user_count, place, remark, is_video, is_projector, is_phone, create_time, update_time from security_sample_meeting_room order by id limit #{size} offset #{offset}")
     List<MeetingRoom> selectEditAblePage(@Param("size") Integer size, @Param("offset") Integer offset);
 
     /**
@@ -54,7 +54,7 @@ public interface MeetingRoomMpMapper extends BaseMapper<MeetingRoom> {
      */
     @AuthDataRange(businessFunction = MeetingRoomConstant.BUSINESS_FUNCTION,
             operate = MeetingRoomConstant.OPERATE_APPROVE)
-    @Select("select * from security_sample_meeting_room order by id limit #{size} offset #{offset}")
+    @Select("select id, name, user_count, place, remark, is_video, is_projector, is_phone, create_time, update_time from security_sample_meeting_room order by id limit #{size} offset #{offset}")
     List<MeetingRoom> selectApproveAblePage(@Param("size") Integer size, @Param("offset") Integer offset);
 
     /**

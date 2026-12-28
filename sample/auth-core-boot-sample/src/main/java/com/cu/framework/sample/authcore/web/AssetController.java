@@ -1,10 +1,14 @@
 package com.cu.framework.sample.authcore.web;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.basic.model.Result;
+import com.cu.framework.basic.utils.BeanUtil;
 import com.cu.framework.sample.authcore.entity.Asset;
+import com.cu.framework.sample.authcore.model.AssetResp;
 import com.cu.framework.sample.authcore.mapper.AssetMapper;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
 import com.cu.framework.sample.authcore.model.DemoRequests.AssetEditReq;
@@ -12,7 +16,6 @@ import com.cu.framework.sample.authcore.model.DemoRequests.AssetEditShortFormReq
 import com.cu.framework.sample.authcore.model.DemoRequests.OrderBatchReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.ScatteredReq;
 import com.cu.framework.sample.authcore.service.DemoBusinessService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,14 +34,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/asset")
+@RequiredArgsConstructor
 public class AssetController {
 
-    @Autowired
-    private AssetMapper assetMapper;
-    @Autowired
-    private ExecutionLogMapper executionLogMapper;
-    @Autowired
-    private DemoBusinessService demoBusinessService;
+    private final AssetMapper assetMapper;
+    private final ExecutionLogMapper executionLogMapper;
+    private final DemoBusinessService demoBusinessService;
 
     /**
      * 按 asset 的 unified 槽位过滤的列表，声明里 dataIdColumn 指向 asset_id
@@ -46,8 +47,8 @@ public class AssetController {
      * @return 可见资产
      */
     @GetMapping("/list")
-    public Result<List<Asset>> list() {
-        return Result.success(assetMapper.listRange());
+    public Result<List<AssetResp>> list() {
+        return Result.success(BeanUtil.toList(assetMapper.listRange(), AssetResp.class));
     }
 
     /**
@@ -56,8 +57,8 @@ public class AssetController {
      * @return 所有资产
      */
     @GetMapping("/all")
-    public Result<List<Asset>> all() {
-        return Result.success(assetMapper.listAll());
+    public Result<List<AssetResp>> all() {
+        return Result.success(BeanUtil.toList(assetMapper.listAll(), AssetResp.class));
     }
 
     /**
@@ -128,7 +129,9 @@ public class AssetController {
     @AuthMenuDoc(name = "分散承载的资产编辑")
     @PostMapping("/scattered")
     public Result<Map<String, Object>> scattered(@RequestBody ScatteredReq req) {
-        return Result.success(demoBusinessService.scattered(req.getPrimary(), req.getMany(), req.moreArray()));
+        return Result.success(demoBusinessService.scattered(req.getPrimary(),
+                req.getMany() == null ? java.util.Collections.emptyList() : req.getMany(),
+                req.moreArray()));
     }
 
     /**

@@ -1,8 +1,13 @@
 package com.cu.framework.auth.rbac.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.rbac.extension.RbacOrganizationService;
+import com.cu.framework.auth.rbac.model.req.DeptAddReq;
+import com.cu.framework.auth.rbac.model.req.DeptUpdateReq;
+import com.cu.framework.auth.rbac.model.resp.DeptBasicResp;
 import com.cu.framework.auth.rbac.model.resp.DeptResp;
 import com.cu.framework.auth.rbac.model.resp.UserResp;
 import com.cu.framework.auth.rbac.mp.entity.SysDept;
@@ -11,9 +16,7 @@ import com.cu.framework.basic.model.IdReq;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
-import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.support.utils.MybatisPageExecutor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,13 +34,12 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/rbac/dept")
+@RequiredArgsConstructor
 public class RbacDeptController {
 
-    @Autowired
-    SysDeptMpService sysDeptMpService;
+    private final SysDeptMpService sysDeptMpService;
 
-    @Autowired
-    RbacOrganizationService rbacOrganizationService;
+    private final RbacOrganizationService rbacOrganizationService;
 
     /**
      * 查询全部部门列表（GET /rbac/dept/list，菜单权限"部门列表"），保持原始轻量响应，不查询直属成员数
@@ -46,8 +48,8 @@ public class RbacDeptController {
     @GetMapping("/list")
     @AuthMenu
     @AuthMenuDoc(name = "部门列表")
-    public Result<List<SysDept>> listDept(){
-        List<SysDept> list = sysDeptMpService.list();
+    public Result<List<DeptBasicResp>> listDept(){
+        List<DeptBasicResp> list = rbacOrganizationService.toDeptBasicResps(sysDeptMpService.list());
         return Result.success(list);
     }
     /**
@@ -58,8 +60,9 @@ public class RbacDeptController {
     @GetMapping("/page")
     @AuthMenu
     @AuthMenuDoc(name = "部门分页")
-    public Result<PageResult<SysDept>> pageDept(@Validated PageReq req){
-        PageResult<SysDept> pageResult = MybatisPageExecutor.pageAndConvert(req, sysDeptMpService);
+    public Result<PageResult<DeptBasicResp>> pageDept(@Validated PageReq req){
+        PageResult<DeptBasicResp> pageResult = MybatisPageExecutor.pageAndConvert(
+                req, sysDeptMpService, null, rbacOrganizationService::toDeptBasicResps);
         return Result.success(pageResult);
     }
     /**
@@ -94,8 +97,8 @@ public class RbacDeptController {
     @PostMapping("/add")
     @AuthMenu
     @AuthMenuDoc(name = "添加部门")
-    public Result<Boolean> add(@RequestBody SysDept sysDept){
-        boolean b = rbacOrganizationService.addDept(sysDept);
+    public Result<Boolean> add(@RequestBody @Validated DeptAddReq req){
+        boolean b = rbacOrganizationService.addDept(req);
         return Result.success(b);
     }
     /**
@@ -106,11 +109,8 @@ public class RbacDeptController {
     @PostMapping("/update")
     @AuthMenu
     @AuthMenuDoc(name = "修改部门")
-    public Result<Boolean> update(@RequestBody SysDept sysDept){
-        if (sysDept.getId()==null){
-            throw new BizException("部门ID为空");
-        }
-        boolean b = rbacOrganizationService.updateDept(sysDept);
+    public Result<Boolean> update(@RequestBody @Validated DeptUpdateReq req){
+        boolean b = rbacOrganizationService.updateDept(req);
         return Result.success(b);
     }
     /**

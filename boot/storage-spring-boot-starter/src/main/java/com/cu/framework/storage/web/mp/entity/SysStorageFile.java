@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.spring.activerecord.Model;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -23,6 +24,7 @@ import java.io.Serializable;
 @Setter
 @Accessors(chain = true)
 @TableName("sys_storage_file")
+@ToString
 public class SysStorageFile extends Model<SysStorageFile> {
 
     /** 序列化版本号 */

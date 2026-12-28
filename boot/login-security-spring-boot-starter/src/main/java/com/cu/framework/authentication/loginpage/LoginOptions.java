@@ -2,7 +2,6 @@ package com.cu.framework.authentication.loginpage;
 
 import lombok.Data;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -20,12 +19,12 @@ public class LoginOptions {
     /**
      * 账号密码登录所需的提交信息，取自 cu.security.login.password
      */
-    private Password password = new Password();
+    private Password password;
 
     /**
      * 单点登录入口列表，条数等于可正常发起登录的身份源配置条数；没有身份源时为空列表
      */
-    private List<Sso> sso = new ArrayList<>();
+    private List<Sso> sso;
 
     /**
      * 账号密码登录的提交地址与字段名

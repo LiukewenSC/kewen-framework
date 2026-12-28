@@ -41,7 +41,7 @@ public class SpringBootLifeCycleListener implements SpringApplicationRunListener
      */
     @Override
     public void starting(ConfigurableBootstrapContext bootstrapContext) {
-        log.info("----"+this.getClass().getName()+" : "+"starting");
+        log.info("----{} : starting", this.getClass().getName());
     }
 
     @Override

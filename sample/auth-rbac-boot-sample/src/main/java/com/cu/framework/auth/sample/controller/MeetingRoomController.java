@@ -1,5 +1,7 @@
 package com.cu.framework.auth.sample.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataAdaptor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
@@ -11,9 +13,9 @@ import com.cu.framework.auth.sample.model.MeetingRoomUpdateReq;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
+import com.cu.framework.basic.utils.BeanUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +38,7 @@ import java.util.stream.Collectors;
 @RequestMapping("/meetingRoom")
 @AuthMenu
 @AuthMenuDoc(name = "会议室信息管理")
+@RequiredArgsConstructor
 public class MeetingRoomController {
 
     private static final Logger log = LoggerFactory.getLogger(MeetingRoomController.class);
@@ -55,11 +58,9 @@ public class MeetingRoomController {
     private static final String OPERATE_APPROVE = MeetingRoomConstant.OPERATE_APPROVE;
 
 
-    @Autowired
-    MeetingRoomMpService meetingRoomService;
+    private final MeetingRoomMpService meetingRoomService;
 
-    @Autowired
-    AuthDataAdaptor authDataAdaptor;
+    private final AuthDataAdaptor authDataAdaptor;
 
     /**
      * 编辑会议室方式2：
@@ -71,8 +72,8 @@ public class MeetingRoomController {
     @PostMapping("/updateById")
     @Transactional(rollbackFor = Exception.class)
     @AuthDataOperation(businessFunction = BUSINESS_FUNCTION, operate = OPERATE_EDIT_INFO)
-    public Result updateByIdMethod(@RequestBody MeetingRoomUpdateReq entity) {
-        meetingRoomService.updateById(entity);
+    public Result<MeetingRoomUpdateReq> updateByIdMethod(@RequestBody MeetingRoomUpdateReq entity) {
+        meetingRoomService.updateById(BeanUtil.toBean(entity, MeetingRoom.class));
         authDataAdaptor.editDataAuths(BUSINESS_FUNCTION, entity.getId(), OPERATE_APPROVE, entity.getAuthObject());
         return Result.success(entity);
     }

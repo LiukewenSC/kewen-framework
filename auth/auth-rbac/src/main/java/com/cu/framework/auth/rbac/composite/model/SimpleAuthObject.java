@@ -7,7 +7,12 @@ import com.cu.framework.auth.core.entity.IFlagAuthEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 配置权限对象集合体，设置权限的时候此传入此结构体

@@ -71,7 +71,7 @@ public class FangTangMessageClient {
                 log.debug("返回信息:{}", result);
             }
         } catch (Throwable t) {
-            log.warn("方糖服务异常: " + t.getMessage(), t);
+            log.warn("方糖服务异常: {}", t.getMessage(), t);
         }
     }
 

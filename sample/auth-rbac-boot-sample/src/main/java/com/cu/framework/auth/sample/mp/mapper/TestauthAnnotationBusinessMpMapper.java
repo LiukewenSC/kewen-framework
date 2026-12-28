@@ -28,7 +28,7 @@ public interface TestauthAnnotationBusinessMpMapper extends BaseMapper<TestauthA
      * @return 可见的业务数据列表
      */
     @AuthDataRange(businessFunction = "testrange")
-    @Select("select * from testauth_annotation_business order by id")
+    @Select("select id, name, description, create_time, update_time, is_deleted as deleted from testauth_annotation_business order by id")
     List<TestauthAnnotationBusiness> selectAuthRangeList();
 
     /**
@@ -38,7 +38,7 @@ public interface TestauthAnnotationBusinessMpMapper extends BaseMapper<TestauthA
      * @return 可见的业务数据列表
      */
     @AuthDataRange(businessFunction = "testrange")
-    @Select("select * from testauth_annotation_business order by id limit #{size} offset #{offset}")
+    @Select("select id, name, description, create_time, update_time, is_deleted as deleted from testauth_annotation_business order by id limit #{size} offset #{offset}")
     List<TestauthAnnotationBusiness> selectAuthRangePage(@Param("size") Integer size, @Param("offset") Integer offset);
 
     /**

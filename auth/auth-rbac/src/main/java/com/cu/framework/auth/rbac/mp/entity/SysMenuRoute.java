@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.spring.activerecord.Model;
 import com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -26,6 +27,7 @@ import java.util.Map;
 @Setter
 @Accessors(chain = true)
 @TableName(value = "sys_menu_route",autoResultMap = true)
+@ToString
 public class SysMenuRoute extends Model<SysMenuRoute> {
 
     private static final long serialVersionUID = 1L;

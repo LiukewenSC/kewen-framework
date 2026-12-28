@@ -62,8 +62,11 @@ public class TokenSessionRequestFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         //封装 token的session
         TokenSessionHttpServletRequest tokenSessionHttpServletRequest = new TokenSessionHttpServletRequest(request,tokenParameter);
-
-        filterChain.doFilter(tokenSessionHttpServletRequest, response);
+        try {
+            filterChain.doFilter(tokenSessionHttpServletRequest, response);
+        } finally {
+            TokenSessionHttpServletRequest.clearToken();
+        }
     }
 
     /**
@@ -74,6 +77,11 @@ public class TokenSessionRequestFilter extends OncePerRequestFilter {
 
         /** 当前线程请求头中携带的 token，构造包装请求时写入 */
         private static final ThreadLocal<String> tokenThreadLocal = new ThreadLocal<>();
+
+        /** 清理当前线程的 token 上下文，避免线程复用造成残留 */
+        static void clearToken() {
+            tokenThreadLocal.remove();
+        }
 
         /** token 到 session 的本地缓存 */
         private static final ConcurrentHashMap<String, HttpSession> tokenMap = new ConcurrentHashMap<>();

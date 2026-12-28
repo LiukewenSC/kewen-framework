@@ -27,7 +27,7 @@ public interface SampleBusinessMpMapper extends BaseMapper<SampleBusiness> {
      * @return 可见的业务数据列表
      */
     @AuthDataRange(businessFunction = "testrange")
-    @Select("select * from security_sample_business order by id")
+    @Select("select id, name, description, create_time, update_time, is_deleted as deleted from security_sample_business order by id")
     List<SampleBusiness> selectAuthRangeList();
 
     /**
@@ -38,7 +38,7 @@ public interface SampleBusinessMpMapper extends BaseMapper<SampleBusiness> {
      * @return 可见的业务数据列表
      */
     @AuthDataRange(businessFunction = "testrange")
-    @Select("select * from security_sample_business order by id limit #{size} offset #{offset}")
+    @Select("select id, name, description, create_time, update_time, is_deleted as deleted from security_sample_business order by id limit #{size} offset #{offset}")
     List<SampleBusiness> selectAuthRangePage(@Param("size") Integer size, @Param("offset") Integer offset);
 
     /**

@@ -14,7 +14,7 @@ public final class MenuTypeConstant {
     /**
      * 路由/菜单类型（对应 sys_menu_route.type）
      */
-    public enum TYPE {
+    public enum MenuType {
         /** 菜单 */
         MENU_TYPE_MENU(1),
         /** 按钮 */
@@ -22,7 +22,7 @@ public final class MenuTypeConstant {
 
         private final Integer code;
 
-        TYPE(Integer code) {
+        MenuType(Integer code) {
             this.code = code;
         }
 
@@ -30,8 +30,8 @@ public final class MenuTypeConstant {
             return code;
         }
 
-        public static TYPE of(Integer code) {
-            for (TYPE t : values()) {
+        public static MenuType of(Integer code) {
+            for (MenuType t : values()) {
                 if (t.code.equals(code)) {
                     return t;
                 }
@@ -43,7 +43,7 @@ public final class MenuTypeConstant {
     /**
      * 菜单权限类型（对应 sys_menu_api.auth_type）
      */
-    public enum AUTH_TYPE {
+    public enum AuthType {
         /** 基于自身权限 */
         OWNER(1),
         /** 基于父菜单权限 */
@@ -51,7 +51,7 @@ public final class MenuTypeConstant {
 
         private final Integer code;
 
-        AUTH_TYPE(Integer code) {
+        AuthType(Integer code) {
             this.code = code;
         }
 
@@ -59,8 +59,8 @@ public final class MenuTypeConstant {
             return code;
         }
 
-        public static AUTH_TYPE of(Integer code) {
-            for (AUTH_TYPE t : values()) {
+        public static AuthType of(Integer code) {
+            for (AuthType t : values()) {
                 if (t.code.equals(code)) {
                     return t;
                 }

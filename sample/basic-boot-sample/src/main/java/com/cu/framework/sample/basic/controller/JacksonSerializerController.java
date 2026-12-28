@@ -30,8 +30,12 @@ public class JacksonSerializerController {
      * @return 成功响应
      */
     @GetMapping("/paramSerializer")
-    public Result paramSerializer(@RequestParam(required = false) LocalDate localDate, @RequestParam(required = false) LocalDateTime localDateTime){
-        return Result.success(MapUtil.builder().put("localDate", localDate).put("localDateTime", localDateTime).build());
+    public Result<Map<String, Object>> paramSerializer(@RequestParam(required = false) LocalDate localDate, @RequestParam(required = false) LocalDateTime localDateTime){
+        Map<String, Object> body = MapUtil.<String, Object>builder()
+                .put("localDate", localDate)
+                .put("localDateTime", localDateTime)
+                .build();
+        return Result.success(body);
     }
     /**
      * 测试以对象属性绑定方式（不加 @RequestBody）反序列化 LocalDateParam 中的日期字段
@@ -39,7 +43,7 @@ public class JacksonSerializerController {
      * @return 成功响应
      */
     @GetMapping("/paramSerializer2")
-    public Result paramSerializer2(LocalDateParam req){
+    public Result<LocalDateParam> paramSerializer2(LocalDateParam req){
         return Result.success(req);
     }
 
@@ -49,7 +53,7 @@ public class JacksonSerializerController {
      * @return 成功响应
      */
     @GetMapping("/paramSerializer3")
-    public Result paramSerializer3(@RequestBody LocalDateParam req){
+    public Result<LocalDateParam> paramSerializer3(@RequestBody LocalDateParam req){
         return Result.success(req);
     }
     /**

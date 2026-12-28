@@ -1,5 +1,7 @@
 package com.cu.framework.sample.authcore.service;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataAdaptor;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.sample.authcore.authobject.DemoAuthObject;
@@ -7,9 +9,10 @@ import com.cu.framework.sample.authcore.authobject.RawAuthObject;
 import com.cu.framework.sample.authcore.entity.AuthDataRow;
 import com.cu.framework.sample.authcore.mapper.AuthDataViewMapper;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
+import com.cu.framework.sample.authcore.model.AuthDataRowResp;
 import com.cu.framework.sample.authcore.model.DemoRequests.GrantReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.RemoveReq;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.cu.framework.basic.utils.BeanUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -28,14 +31,12 @@ import java.util.Map;
  * @since 2026-10-20
  */
 @Service
+@RequiredArgsConstructor
 public class DemoAuthAdminService {
 
-    @Autowired
-    private AuthDataAdaptor authDataAdaptor;
-    @Autowired
-    private AuthDataViewMapper authDataViewMapper;
-    @Autowired
-    private ExecutionLogMapper executionLogMapper;
+    private final AuthDataAdaptor authDataAdaptor;
+    private final AuthDataViewMapper authDataViewMapper;
+    private final ExecutionLogMapper executionLogMapper;
 
     /**
      * 把目标数据在指定槽位上的权限整槽设为给定的那一条。
@@ -101,7 +102,7 @@ public class DemoAuthAdminService {
         result.put("module", bizModule);
         result.put("action", action);
         result.put("dataId", bizDataId);
-        result.put("rows", rows);
+        result.put("rows", BeanUtil.toList(rows, AuthDataRowResp.class));
         result.put("rowCount", rows.size());
         return result;
     }

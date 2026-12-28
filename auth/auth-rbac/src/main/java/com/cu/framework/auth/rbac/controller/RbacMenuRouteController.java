@@ -1,12 +1,12 @@
 package com.cu.framework.auth.rbac.controller;
 
+
+import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.rbac.composite.SysAuthMenuComposite;
 import com.cu.framework.auth.rbac.model.resp.MenuRouteResp;
 import com.cu.framework.basic.model.Result;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,10 +22,10 @@ import java.util.List;
 @RequestMapping("/menu/route")
 @AuthMenu
 @AuthMenuDoc(name = "菜单路由相关接口")
+@RequiredArgsConstructor
 public class RbacMenuRouteController {
 
-    @Autowired
-    SysAuthMenuComposite sysAuthMenuComposite;
+    private final SysAuthMenuComposite sysAuthMenuComposite;
 
     /**
      * 获取所有菜单路由

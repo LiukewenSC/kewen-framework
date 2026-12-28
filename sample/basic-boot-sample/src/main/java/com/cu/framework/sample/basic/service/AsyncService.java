@@ -1,8 +1,8 @@
 package com.cu.framework.sample.basic.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 测试异步controller
@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @author kewen
  * @since 2023-07-11
  */
+@Slf4j
 @Service
 public class AsyncService {
 
@@ -18,7 +19,7 @@ public class AsyncService {
      */
     @Async
     public void testAsync(){
-        System.out.println("当前线程名："+Thread.currentThread().getName());
+        log.info("当前线程名：{}", Thread.currentThread().getName());
     }
 
 }

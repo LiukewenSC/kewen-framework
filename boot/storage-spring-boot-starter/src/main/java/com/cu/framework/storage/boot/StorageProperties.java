@@ -35,7 +35,27 @@ public class StorageProperties {
     /**
      * 存储桶是否为公开空间；为 false 时生成的下载链接会带有效期签名
      */
-    private Boolean isPublic = true;
+    /**
+     * 存储桶是否为公开空间；为 false 时生成的下载链接会带有效期签名。
+     * 推荐配置键为 {@code cu.storage.public-space-enabled}，同时通过遗留别名兼容 {@code cu.storage.is-public}。
+     */
+    private Boolean publicSpaceEnabled = true;
+
+    /**
+     * 兼容旧配置键 {@code cu.storage.is-public}
+     */
+    @Deprecated
+    public void setIsPublic(Boolean isPublic) {
+        this.publicSpaceEnabled = isPublic;
+    }
+
+    /**
+     * 兼容旧调用方读取公开空间标记
+     */
+    @Deprecated
+    public Boolean getIsPublic() {
+        return publicSpaceEnabled;
+    }
     /**
      * 下载域，即下载图片时访问的域名地址
      */

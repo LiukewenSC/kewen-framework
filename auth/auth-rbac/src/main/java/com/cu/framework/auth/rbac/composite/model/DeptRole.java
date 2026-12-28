@@ -20,6 +20,10 @@ public class DeptRole implements IFlagAuthEntity {
 
     private static final long serialVersionUID = 1243051459093859539L;
     private static final Logger log = LoggerFactory.getLogger(DeptRole.class);
+    /** 组合权限中部门部分的位置 */
+    private static final int DEPT_POSITION = 0;
+    /** 组合权限中角色部分的位置 */
+    private static final int ROLE_POSITION = 1;
     /** 组合权限中的部门部分，序列化时位于权限字符串位置 0 */
     private Dept dept;
     /** 组合权限中的角色部分，序列化时位于权限字符串位置 1 */
@@ -40,12 +44,12 @@ public class DeptRole implements IFlagAuthEntity {
 
     public void deSerialize(int pos, String posAuth, String posDescription) {
         // 1-1 第一个为部门，第二个为角色
-        if (pos == 0) {
+        if (pos == DEPT_POSITION) {
             if (dept == null) {
                 dept = new Dept();
             }
             dept.deSerialize(pos, posAuth, posDescription);
-        } else if (pos == 1) {
+        } else if (pos == ROLE_POSITION) {
             if (role == null) {
                 role = new Role();
             }
@@ -58,9 +62,9 @@ public class DeptRole implements IFlagAuthEntity {
 
     @Override
     public Pair<String, String> serialize(int pos) {
-        if (pos == 0) {
+        if (pos == DEPT_POSITION) {
             return dept.serialize(0);
-        } else if (pos == 1) {
+        } else if (pos == ROLE_POSITION) {
             return role.serialize(0);
         } else {
             throw new AuthEntityException("权限转换错误");

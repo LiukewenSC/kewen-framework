@@ -51,7 +51,7 @@ public class TestauthAnnotationBusiness extends Model<TestauthAnnotationBusiness
     private LocalDateTime updateTime;
 
     @TableField("is_deleted")
-    private Boolean isDeleted;
+    private Boolean deleted;
 
 
     @Override

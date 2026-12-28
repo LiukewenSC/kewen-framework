@@ -7,7 +7,8 @@ import com.cu.framework.auth.core.data.edit.DataIdCarrier;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
-import com.cu.framework.sample.mp.entity.SampleBusiness;
+import com.cu.framework.basic.utils.BeanUtil;
+import com.cu.framework.sample.model.SampleBusinessResp;
 import com.cu.framework.sample.mp.service.SampleBusinessMpService;
 import lombok.Data;
 import org.springframework.validation.annotation.Validated;
@@ -46,8 +47,9 @@ public class TestAuthAnnotationController {
      * @return 当前登录人可见的业务数据
      */
     @GetMapping("/dataRange")
-    public Result<List<SampleBusiness>> dataRange() {
-        return Result.success(sampleBusinessMpService.listAuthRange());
+    public Result<List<SampleBusinessResp>> dataRange() {
+        List<com.cu.framework.sample.mp.entity.SampleBusiness> list = sampleBusinessMpService.listAuthRange();
+        return Result.success(BeanUtil.toList(list, SampleBusinessResp.class));
     }
 
     /**
@@ -57,8 +59,12 @@ public class TestAuthAnnotationController {
      * @return 当前登录人可见的业务数据分页
      */
     @GetMapping("/pageDataRange")
-    public Result<PageResult<SampleBusiness>> pageDataRange(@Validated PageReq pageReq) {
-        return Result.success(sampleBusinessMpService.pageAuthRange(pageReq));
+    public Result<PageResult<SampleBusinessResp>> pageDataRange(@Validated PageReq pageReq) {
+        PageResult<com.cu.framework.sample.mp.entity.SampleBusiness> page =
+                sampleBusinessMpService.pageAuthRange(pageReq);
+        PageResult<SampleBusinessResp> result = PageResult.of(page.getPage(), page.getSize(), page.getTotal(),
+                BeanUtil.toList(page.getData(), SampleBusinessResp.class));
+        return Result.success(result);
     }
 
     /**
