@@ -1,14 +1,10 @@
 package com.cu.framework.authentication.oauth2;
 
 import com.cu.framework.authentication.model.SecurityUser;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.beans.BeanUtils;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
-
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,21 +24,15 @@ import java.util.Map;
  * @author kewen
  * @since 2026-10-18
  */
-@Getter
-@Setter
-@EqualsAndHashCode(callSuper = true)
 public class Oauth2SecurityUser extends SecurityUser implements OidcUser {
-
     /**
      * 身份源返回的原始声明；OIDC 下为 ID Token 与 UserInfo 合并后的声明集
      */
     private Map<String, Object> attributes = Collections.emptyMap();
-
     /**
      * OIDC 的 ID Token，纯 OAuth2 客户端为 null
      */
     private OidcIdToken idToken;
-
     /**
      * OIDC 的 UserInfo 声明，未拉取用户信息端点时为 null
      */
@@ -57,13 +47,10 @@ public class Oauth2SecurityUser extends SecurityUser implements OidcUser {
      * @param userInfo   OIDC 的 UserInfo，未拉取时传 null
      * @return 统一认证主体
      */
-    public static Oauth2SecurityUser of(SecurityUser localUser, Map<String, Object> attributes,
-                                        OidcIdToken idToken, OidcUserInfo userInfo) {
+    public static Oauth2SecurityUser of(SecurityUser localUser, Map<String, Object> attributes, OidcIdToken idToken, OidcUserInfo userInfo) {
         Oauth2SecurityUser principal = new Oauth2SecurityUser();
         BeanUtils.copyProperties(localUser, principal);
-        principal.setAttributes(attributes == null
-                ? Collections.<String, Object>emptyMap()
-                : Collections.unmodifiableMap(new LinkedHashMap<>(attributes)));
+        principal.setAttributes(attributes == null ? Collections.<String, Object>emptyMap() : Collections.unmodifiableMap(new LinkedHashMap<>(attributes)));
         principal.setIdToken(idToken);
         principal.setUserInfo(userInfo);
         return principal;
@@ -77,5 +64,82 @@ public class Oauth2SecurityUser extends SecurityUser implements OidcUser {
     @Override
     public Map<String, Object> getClaims() {
         return getAttributes();
+    }
+
+    /**
+     * 身份源返回的原始声明；OIDC 下为 ID Token 与 UserInfo 合并后的声明集
+     */
+    public Map<String, Object> getAttributes() {
+        return this.attributes;
+    }
+
+    /**
+     * OIDC 的 ID Token，纯 OAuth2 客户端为 null
+     */
+    public OidcIdToken getIdToken() {
+        return this.idToken;
+    }
+
+    /**
+     * OIDC 的 UserInfo 声明，未拉取用户信息端点时为 null
+     */
+    public OidcUserInfo getUserInfo() {
+        return this.userInfo;
+    }
+
+    /**
+     * 身份源返回的原始声明；OIDC 下为 ID Token 与 UserInfo 合并后的声明集
+     */
+    public void setAttributes(final Map<String, Object> attributes) {
+        this.attributes = attributes;
+    }
+
+    /**
+     * OIDC 的 ID Token，纯 OAuth2 客户端为 null
+     */
+    public void setIdToken(final OidcIdToken idToken) {
+        this.idToken = idToken;
+    }
+
+    /**
+     * OIDC 的 UserInfo 声明，未拉取用户信息端点时为 null
+     */
+    public void setUserInfo(final OidcUserInfo userInfo) {
+        this.userInfo = userInfo;
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (o == this) return true;
+        if (!(o instanceof Oauth2SecurityUser)) return false;
+        final Oauth2SecurityUser other = (Oauth2SecurityUser) o;
+        if (!other.canEqual((Object) this)) return false;
+        if (!super.equals(o)) return false;
+        final Object this$attributes = this.getAttributes();
+        final Object other$attributes = other.getAttributes();
+        if (this$attributes == null ? other$attributes != null : !this$attributes.equals(other$attributes)) return false;
+        final Object this$idToken = this.getIdToken();
+        final Object other$idToken = other.getIdToken();
+        if (this$idToken == null ? other$idToken != null : !this$idToken.equals(other$idToken)) return false;
+        final Object this$userInfo = this.getUserInfo();
+        final Object other$userInfo = other.getUserInfo();
+        if (this$userInfo == null ? other$userInfo != null : !this$userInfo.equals(other$userInfo)) return false;
+        return true;
+    }
+    protected boolean canEqual(final Object other) {
+        return other instanceof Oauth2SecurityUser;
+    }
+
+    @Override
+    public int hashCode() {
+        final int PRIME = 59;
+        int result = super.hashCode();
+        final Object $attributes = this.getAttributes();
+        result = result * PRIME + ($attributes == null ? 43 : $attributes.hashCode());
+        final Object $idToken = this.getIdToken();
+        result = result * PRIME + ($idToken == null ? 43 : $idToken.hashCode());
+        final Object $userInfo = this.getUserInfo();
+        result = result * PRIME + ($userInfo == null ? 43 : $userInfo.hashCode());
+        return result;
     }
 }

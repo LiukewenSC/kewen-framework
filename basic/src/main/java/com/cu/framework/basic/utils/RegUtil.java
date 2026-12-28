@@ -1,7 +1,5 @@
 package com.cu.framework.basic.utils;
 
-import lombok.Getter;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -89,31 +87,15 @@ public class RegUtil {
 
 
     /**
+     * markdown 图片解析后的地址
+     *
+     * @param original 原始地址 ![name](url) 格式
+     * @param name     图片名称
+     * @param url      图片地址
      * @author kewen
-     * @descrpition markdown图片解析后的地址
      * @since 2023-11-15 9:59
      */
-    @Getter
-    public static class MarkdownImage {
-        public MarkdownImage(String original, String name, String url) {
-            this.original = original;
-            this.name = name;
-            this.url = url;
-        }
-
-        /**
-         * 原始地址 ![name](url) 格式
-         */
-        private String original;
-        /**
-         * 图片名称
-         */
-        private String name;
-        /**
-         * 图片地址
-         */
-        private String url;
-
+    public record MarkdownImage(String original, String name, String url) {
         @Override
         public String toString() {
             return "MarkdownImage{" +

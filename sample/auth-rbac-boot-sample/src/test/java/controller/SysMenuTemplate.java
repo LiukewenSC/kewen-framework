@@ -2,10 +2,6 @@ package controller;
 
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.cu.framework.auth.rbac.mp.entity.SysMenuRoute;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.experimental.Accessors;
-
 import java.util.List;
 
 /**
@@ -16,12 +12,18 @@ import java.util.List;
  * @author kewen
  * @since 2024-05-10
  */
-@Getter
-@Setter
-@Accessors(chain = true)
 @TableName("sys_menu")
 public class SysMenuTemplate extends SysMenuRoute {
+    private List<SysMenuTemplate> children;
+    public List<SysMenuTemplate> getChildren() {
+        return this.children;
+    }
 
-    private List<SysMenuTemplate> children ;
-
+    /**
+     * @return {@code this}.
+     */
+    public SysMenuTemplate setChildren(final List<SysMenuTemplate> children) {
+        this.children = children;
+        return this;
+    }
 }

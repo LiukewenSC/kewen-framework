@@ -1,7 +1,5 @@
 package com.cu.framework.boot.basic.config;
 
-
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
@@ -12,14 +10,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-
 import java.lang.reflect.Method;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * 异步线程池配置
- *Boot 4 会额外注册一个包装用的 AsyncConfigurer，与项目自己的实现冲突。
+ * Boot 4 会额外注册一个包装用的 AsyncConfigurer，与项目自己的实现冲突。
  * 改为提供 applicationTaskExecutor Bean，
  * 并用 @AutoConfiguration(before = TaskExecutionAutoConfiguration.class)
  * 让 Boot 跳过自己的执行器与包装层。
@@ -28,11 +25,8 @@ import java.util.concurrent.ThreadPoolExecutor;
  */
 @AutoConfiguration(before = TaskExecutionAutoConfiguration.class)
 @EnableAsync
-@RequiredArgsConstructor
 public class AsyncConfig implements AsyncConfigurer {
-
     private static final Logger log = LoggerFactory.getLogger(AsyncConfig.class);
-
     /**
      * 延迟取用 applicationTaskExecutor，避免与 @EnableAsync 的早期初始化顺序耦合
      */
@@ -68,8 +62,15 @@ public class AsyncConfig implements AsyncConfigurer {
     /*异步任务中异常处理*/
     @Override
     public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
-        return (Throwable ex, Method method, Object... params) ->
-                log.error("Async task failed: {}#{}", method.getDeclaringClass().getName(),
-                        method.getName(), ex);
+        return (Throwable ex, Method method, Object... params) -> log.error("Async task failed: {}#{}", method.getDeclaringClass().getName(), method.getName(), ex);
+    }
+
+    /**
+     * Creates a new {@code AsyncConfig} instance.
+     *
+     * @param applicationTaskExecutor 延迟取用 applicationTaskExecutor，避免与 @EnableAsync 的早期初始化顺序耦合
+     */
+    public AsyncConfig(final ObjectProvider<ThreadPoolTaskExecutor> applicationTaskExecutor) {
+        this.applicationTaskExecutor = applicationTaskExecutor;
     }
 }

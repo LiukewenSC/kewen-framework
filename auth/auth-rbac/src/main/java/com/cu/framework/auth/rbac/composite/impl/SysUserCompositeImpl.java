@@ -1,7 +1,5 @@
 package com.cu.framework.auth.rbac.composite.impl;
 
-
-import lombok.RequiredArgsConstructor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
@@ -19,7 +17,6 @@ import com.cu.framework.basic.exception.BizException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -32,21 +29,16 @@ import java.util.function.Function;
  * @since 2024-05-11
  */
 @Service
-@RequiredArgsConstructor
 public class SysUserCompositeImpl implements SysUserComposite {
-
     private static final Logger log = LoggerFactory.getLogger(SysUserCompositeImpl.class);
     private final SysUserMpService userMpService;
-
     private final SysUserCredentialMpService credentialMpService;
-
     private final SysUserUnionCompositeMapper unionCompositeMapper;
     private final SysDeptMpService deptMpService;
 
     @Override
     public List<ParentDept> listAncestorDepts(Long deptId) {
-        return listAncestorDepts(deptId,
-                id -> deptMpService.getOne(new LambdaQueryWrapper<SysDept>().eq(SysDept::getId, id)));
+        return listAncestorDepts(deptId, id -> deptMpService.getOne(new LambdaQueryWrapper<SysDept>().eq(SysDept::getId, id)));
     }
 
     /**
@@ -89,16 +81,12 @@ public class SysUserCompositeImpl implements SysUserComposite {
 
     @Override
     public SysUserCredential getUserCredentialByUsername(String username) {
-        SysUser user = userMpService.getOne(
-                new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username)
-        );
-        if (user == null){
+        SysUser user = userMpService.getOne(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
+        if (user == null) {
             throw new BizException("用户不存在");
         }
-        SysUserCredential credential = credentialMpService.getOne(
-                new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, user.getId())
-        );
-        if (credential == null){
+        SysUserCredential credential = credentialMpService.getOne(new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, user.getId()));
+        if (credential == null) {
             throw new BizException("用户凭证不存在");
         }
         return credential;
@@ -106,48 +94,35 @@ public class SysUserCompositeImpl implements SysUserComposite {
 
     @Override
     public UserAuthObject getUserAuthObjectByUsername(String username) {
-
-        SysUser user = userMpService.getOne(
-                new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username)
-        );
-        if (user == null){
+        SysUser user = userMpService.getOne(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
+        if (user == null) {
             return null;
         }
-
-        UserAuthObject userAuthObject = new UserAuthObject();
-        userAuthObject.setSysUser(user);
-        SysUserCredential credential = credentialMpService.getOne(
-                new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, user.getId())
-        );
-        if (credential == null){
-            return userAuthObject;
+        SysUserCredential credential = credentialMpService.getOne(new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, user.getId()));
+        if (credential == null) {
+            return new UserAuthObject(user, null, null);
         }
-        userAuthObject.setSysUserCredential(credential);
         //查找用户权限体
         UserAuthInfo userAuthInfo = unionCompositeMapper.getUserAuthInfo(user.getId());
-        if (userAuthInfo != null){
+        if (userAuthInfo != null) {
             userAuthInfo.fillUserAuth(this);
         }
-        userAuthObject.setAuthInfo(userAuthInfo);
-        return userAuthObject;
+        return new UserAuthObject(user, credential, userAuthInfo);
     }
 
     @Override
     public boolean updatePassword(String username, String encryptedNewPassword) {
-        SysUser user = userMpService.getOne(
-                new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username)
-        );
-        if (user == null){
+        SysUser user = userMpService.getOne(new LambdaQueryWrapper<SysUser>().eq(SysUser::getUsername, username));
+        if (user == null) {
             log.info("更新用户失败，用户不存在");
             return false;
         }
-
-       return credentialMpService.update(
-                new LambdaUpdateWrapper<SysUserCredential>()
-                        .eq(SysUserCredential::getUserId, user.getId())
-                        .set(SysUserCredential::getPassword, encryptedNewPassword)
-        );
-
-
+        return credentialMpService.update(new LambdaUpdateWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, user.getId()).set(SysUserCredential::getPassword, encryptedNewPassword));
+    }
+    public SysUserCompositeImpl(final SysUserMpService userMpService, final SysUserCredentialMpService credentialMpService, final SysUserUnionCompositeMapper unionCompositeMapper, final SysDeptMpService deptMpService) {
+        this.userMpService = userMpService;
+        this.credentialMpService = credentialMpService;
+        this.unionCompositeMapper = unionCompositeMapper;
+        this.deptMpService = deptMpService;
     }
 }

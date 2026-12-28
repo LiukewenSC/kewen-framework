@@ -7,13 +7,6 @@ import ${pkg};
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 #end
-#if(${entityLombokModel})
-import lombok.Getter;
-import lombok.Setter;
-#if(${chainModel})
-import lombok.experimental.Accessors;
-#end
-#end
 
 /**
  * <p>
@@ -23,13 +16,6 @@ import lombok.experimental.Accessors;
  * @author ${author}
  * @since ${date}
  */
-#if(${entityLombokModel})
-@Getter
-@Setter
-  #if(${chainModel})
-@Accessors(chain = true)
-  #end
-#end
 #if(${table.convert})
 @TableName("${schemaName}${table.name}")
 #end
@@ -97,7 +83,6 @@ public class ${entity} {
 #end
 ## ----------  END 字段循环遍历  ----------
 
-#if(!${entityLombokModel})
 #foreach($field in ${table.fields})
   #if(${field.propertyType.equals("boolean")})
     #set($getprefix="is")
@@ -109,20 +94,12 @@ public class ${entity} {
         return ${field.propertyName};
     }
 
-  #if(${chainModel})
     public ${entity} set${field.capitalName}(${field.propertyType} ${field.propertyName}) {
-  #else
-    public void set${field.capitalName}(${field.propertyType} ${field.propertyName}) {
-  #end
         this.${field.propertyName} = ${field.propertyName};
-  #if(${chainModel})
         return this;
-  #end
     }
 #end
 ## --foreach end---
-#end
-## --end of #if(!${entityLombokModel})--
 
 #if(${entityColumnConstant})
   #foreach($field in ${table.fields})
@@ -141,7 +118,6 @@ public class ${entity} {
     }
 
 #end
-#if(!${entityLombokModel})
     @Override
     public String toString() {
         return "${entity}{" +
@@ -154,5 +130,4 @@ public class ${entity} {
   #end
         "}";
     }
-#end
 }

@@ -5,9 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
-import lombok.Data;
-import lombok.experimental.Accessors;
-
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -18,7 +15,6 @@ import java.util.function.Function;
  * @since 2026-02-12
  */
 public class MybatisPageExecutor {
-
     /**
      * 将 PageReq 转换为 MyBatis-Plus 的分页对象
      * @param PageReq 分页请求参数
@@ -47,7 +43,7 @@ public class MybatisPageExecutor {
      * @return
      */
     public static <T> PageResult<T> baomidouPage2PageResult(Page page, List<T> data) {
-        return PageResult.of((int)page.getCurrent(),(int)page.getSize(),(int)page.getTotal(),data);
+        return PageResult.of((int) page.getCurrent(), (int) page.getSize(), (int) page.getTotal(), data);
     }
 
     /**
@@ -71,7 +67,6 @@ public class MybatisPageExecutor {
      */
     public static <T> PageResult<T> pageAndConvert(PageReq req, IService<T> service, Query<T> query) {
         Page<T> baomidoPage = new Page<>(req.getPage(), req.getSize());
-
         Consumer<Page<T>> consumer = query == null ? null : query.getPageConsumer();
         Wrapper<T> wrapper = query == null ? null : query.getWrapper();
         if (consumer != null) {
@@ -102,17 +97,88 @@ public class MybatisPageExecutor {
         return PageResult.of(PageResult.getPage(), PageResult.getSize(), PageResult.getTotal(), listR);
     }
 
+
     /**
      * 分页查询条件载体，配合 pageAndConvert 使用
      * @author kewen
      * @since 2026-02-12
      */
-    @Data
-    @Accessors(chain = true)
     public static class Query<T> {
-        /** 分页前对 Page 对象的自定义处理回调，可为 null */
+        /**
+         * 分页前对 Page 对象的自定义处理回调，可为 null
+         */
         Consumer<Page<T>> pageConsumer;
-        /** MyBatis-Plus 查询条件，为 null 时无条件分页查询 */
+        /**
+         * MyBatis-Plus 查询条件，为 null 时无条件分页查询
+         */
         Wrapper<T> wrapper;
+        public Query() {
+        }
+
+        /**
+         * 分页前对 Page 对象的自定义处理回调，可为 null
+         */
+        public Consumer<Page<T>> getPageConsumer() {
+            return this.pageConsumer;
+        }
+
+        /**
+         * MyBatis-Plus 查询条件，为 null 时无条件分页查询
+         */
+        public Wrapper<T> getWrapper() {
+            return this.wrapper;
+        }
+
+        /**
+         * 分页前对 Page 对象的自定义处理回调，可为 null
+         * @return {@code this}.
+         */
+        public MybatisPageExecutor.Query<T> setPageConsumer(final Consumer<Page<T>> pageConsumer) {
+            this.pageConsumer = pageConsumer;
+            return this;
+        }
+
+        /**
+         * MyBatis-Plus 查询条件，为 null 时无条件分页查询
+         * @return {@code this}.
+         */
+        public MybatisPageExecutor.Query<T> setWrapper(final Wrapper<T> wrapper) {
+            this.wrapper = wrapper;
+            return this;
+        }
+
+        @Override
+        public boolean equals(final Object o) {
+            if (o == this) return true;
+            if (!(o instanceof MybatisPageExecutor.Query)) return false;
+            final MybatisPageExecutor.Query<?> other = (MybatisPageExecutor.Query<?>) o;
+            if (!other.canEqual((Object) this)) return false;
+            final Object this$pageConsumer = this.getPageConsumer();
+            final Object other$pageConsumer = other.getPageConsumer();
+            if (this$pageConsumer == null ? other$pageConsumer != null : !this$pageConsumer.equals(other$pageConsumer)) return false;
+            final Object this$wrapper = this.getWrapper();
+            final Object other$wrapper = other.getWrapper();
+            if (this$wrapper == null ? other$wrapper != null : !this$wrapper.equals(other$wrapper)) return false;
+            return true;
+        }
+        protected boolean canEqual(final Object other) {
+            return other instanceof MybatisPageExecutor.Query;
+        }
+
+        @Override
+        public int hashCode() {
+            final int PRIME = 59;
+            int result = 1;
+            final Object $pageConsumer = this.getPageConsumer();
+            result = result * PRIME + ($pageConsumer == null ? 43 : $pageConsumer.hashCode());
+            final Object $wrapper = this.getWrapper();
+            result = result * PRIME + ($wrapper == null ? 43 : $wrapper.hashCode());
+            return result;
+        }
+
+        @Override
+        public String toString() {
+            return "MybatisPageExecutor.Query(pageConsumer=" + this.getPageConsumer() + ", wrapper=" + this.getWrapper() + ")";
+        }
     }
 }

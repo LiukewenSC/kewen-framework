@@ -1,7 +1,5 @@
 package com.cu.framework.sample.authcore.web;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
@@ -15,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -31,9 +28,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/probe")
-@RequiredArgsConstructor
 public class ProbeController {
-
     private final ExecutionLogMapper executionLogMapper;
 
     /**
@@ -82,10 +77,10 @@ public class ProbeController {
     @AuthDataOperation(businessFunction = "bulk_probe", operate = "unified")
     @PostMapping("/bulk")
     public Result<Map<String, Object>> bulk(@RequestBody BulkIdsReq req) {
-        executionLogMapper.insert("probe.bulk", String.valueOf(req.getIds().size()), "上限探针");
+        executionLogMapper.insert("probe.bulk", String.valueOf(req.ids().size()), "上限探针");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("count", req.getIds().size());
+        body.put("count", req.ids().size());
         return Result.success(body);
     }
 
@@ -98,10 +93,10 @@ public class ProbeController {
     @AuthDataOperation(businessFunction = "probe", operate = "edit")
     @PostMapping("/call")
     public Result<Map<String, Object>> call(@RequestBody OrderEditReq req) {
-        executionLogMapper.insert("probe.call", String.valueOf(req.getId()), "探针判定");
+        executionLogMapper.insert("probe.call", String.valueOf(req.id()), "探针判定");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("id", req.getId());
+        body.put("id", req.id());
         return Result.success(body);
     }
 
@@ -114,10 +109,13 @@ public class ProbeController {
     @AuthDataOperation(businessFunction = "quote_probe", operate = "unified")
     @PostMapping("/quote/call")
     public Result<Map<String, Object>> quoteCall(@RequestBody RawIdReq req) {
-        executionLogMapper.insert("probe.quoteCall", req.getRawId(), "引号载荷");
+        executionLogMapper.insert("probe.quoteCall", req.rawId(), "引号载荷");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("rawId", req.getRawId());
+        body.put("rawId", req.rawId());
         return Result.success(body);
+    }
+    public ProbeController(final ExecutionLogMapper executionLogMapper) {
+        this.executionLogMapper = executionLogMapper;
     }
 }

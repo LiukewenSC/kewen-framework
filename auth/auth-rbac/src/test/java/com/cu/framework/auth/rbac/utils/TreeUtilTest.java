@@ -2,7 +2,6 @@ package com.cu.framework.auth.rbac.utils;
 
 import com.alibaba.fastjson.JSONObject;
 import com.cu.framework.basic.utils.TreeUtil;
-import lombok.Data;
 import org.junit.Test;
 import org.springframework.util.CollectionUtils;
 
@@ -27,8 +26,6 @@ public class TreeUtilTest {
         });
         assertEquals(1, tTrees.size());
     }
-
-    @Data
     public static class TTree implements TreeUtil.TreeBase<TTree,Long>{
         private Long id;
         private Long parentId;
@@ -41,6 +38,34 @@ public class TreeUtilTest {
         public TTree(Long id, Long parentId) {
             this.id = id;
             this.parentId = parentId;
+        }
+
+        @Override
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        @Override
+        public Long getParentId() {
+            return parentId;
+        }
+
+        public void setParentId(Long parentId) {
+            this.parentId = parentId;
+        }
+
+        @Override
+        public List<TTree> getChildren() {
+            return children;
+        }
+
+        @Override
+        public void setChildren(List<TTree> children) {
+            this.children = children;
         }
     }
     private String getStr(){

@@ -1,5 +1,9 @@
 package com.cu.framework.storage.core.qiniu;
 
+import org.slf4j.LoggerFactory;
+
+import org.slf4j.Logger;
+
 import com.cu.framework.storage.core.StorageTemplate;
 import com.cu.framework.storage.core.model.PreUploadTokenBO;
 import com.cu.framework.storage.core.model.UploadBO;
@@ -11,8 +15,6 @@ import com.qiniu.storage.Region;
 import com.qiniu.storage.UploadManager;
 import com.qiniu.util.Auth;
 import com.qiniu.util.StringMap;
-import lombok.extern.slf4j.Slf4j;
-
 import java.io.InputStream;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -21,40 +23,47 @@ import java.util.stream.Stream;
  * @author kewen
  * @since 2023-04-23
  */
-@Slf4j
 public class QiNiuStorageTemplate implements StorageTemplate {
-
+    private static final Logger log = LoggerFactory.getLogger(QiNiuStorageTemplate.class);
+    //private String accessKey = "qYUhPA6F******************oEEFB";
+    //private String secretKey = "eyihg0gLA******************zpjFpKso1";
     /**
      * 权限对象（估计要改，分片不是这样用的，要new出来传参）
      */
-    //private String accessKey = "qYUhPA6F******************oEEFB";
-    //private String secretKey = "eyihg0gLA******************zpjFpKso1";
     private final Auth auth;
     /**
      * 存储桶空间
      * "cu-blog"
      */
     private final String bucket;
-
-    /** 存储根目录，生成预上传 key 时作为前缀 */
+    /**
+     * 存储根目录，生成预上传 key 时作为前缀
+     */
     private final String rootPath;
-
     /**
      * 是否是公开空间
      */
     private final boolean isPublic;
+    // "rtk99wucl.hd-bkt.clouddn.com"
     /**
      * 下载的域名地址
      */
-    // "rtk99wucl.hd-bkt.clouddn.com"
     private final String downloadDomain;
-    /** 上传成功后七牛回调的地址，写入预上传凭证的 callbackUrl 策略 */
+    /**
+     * 上传成功后七牛回调的地址，写入预上传凭证的 callbackUrl 策略
+     */
     private final String callbackUrl;
-    /** 数据处理（转码等）的异步通知地址，为空时上传凭证不写入 persistentNotifyUrl 策略 */
+    /**
+     * 数据处理（转码等）的异步通知地址，为空时上传凭证不写入 persistentNotifyUrl 策略
+     */
     private final String persistentNotifyUrl;
-    /** 生成的下载链接是否使用 https */
+    /**
+     * 生成的下载链接是否使用 https
+     */
     private final boolean useHttpsDownload;
-    /** 七牛上传管理器，使用 V2 分片上传、https 域名配置构建 */
+    /**
+     * 七牛上传管理器，使用 V2 分片上传、https 域名配置构建
+     */
     private final UploadManager uploadManager;
 
     /**
@@ -70,18 +79,12 @@ public class QiNiuStorageTemplate implements StorageTemplate {
      * @param persistentNotifyUrl 数据处理异步通知地址，可为空
      * @param useHttpsDownload 生成的下载链接是否使用 https
      */
-    public QiNiuStorageTemplate(String accessKey, String secretKey, Region region, String bucket, String rootPath,
-                                boolean isPublic, String downloadDomain, String callbackUrl,
-                                String persistentNotifyUrl, boolean useHttpsDownload) {
-
-
+    public QiNiuStorageTemplate(String accessKey, String secretKey, Region region, String bucket, String rootPath, boolean isPublic, String downloadDomain, String callbackUrl, String persistentNotifyUrl, boolean useHttpsDownload) {
         this.auth = Auth.create(accessKey, secretKey);
-
         //构造一个带指定Region对象的配置类
         Configuration cfg = new Configuration(region);
         cfg.resumableUploadAPIVersion = Configuration.ResumableUploadAPIVersion.V2;// 指定分片上传版本
         cfg.useHttpsDomains = true;
-
         //...其他参数参考类注释
         this.uploadManager = new UploadManager(cfg);
         this.bucket = bucket;
@@ -110,14 +113,10 @@ public class QiNiuStorageTemplate implements StorageTemplate {
         String key = resolveKey(relativeDirectory, fileName);
         //...生成上传凭证，然后准备上传
         String upToken = auth.uploadToken(bucket, key, 20L, policy);
-
-
         Response response = null;
         try {
             response = uploadManager.put(stream, key, upToken, policy, mimeType);
-
             UploadBO uploadBO = response.jsonToObject(UploadBO.class);
-
             log.info("uploadBO={}", uploadBO);
             return uploadBO;
         } catch (QiniuException e) {
@@ -127,7 +126,6 @@ public class QiNiuStorageTemplate implements StorageTemplate {
                 response.close();
             }
         }
-
     }
 
     /**
@@ -151,7 +149,7 @@ public class QiNiuStorageTemplate implements StorageTemplate {
             } else {
                 // 带有效期
                 long expireInSeconds = 3600;//1小时，可以自定义链接过期时间
-                long deadline = System.currentTimeMillis()/1000 + expireInSeconds;
+                long deadline = System.currentTimeMillis() / 1000 + expireInSeconds;
                 urlString = url.buildURL(auth, deadline);
             }
             log.info("{} 下载链接 :{}", key, urlString);
@@ -159,7 +157,6 @@ public class QiNiuStorageTemplate implements StorageTemplate {
         } catch (QiniuException e) {
             throw new RuntimeException(e);
         }
-
     }
 
     /**
@@ -172,30 +169,19 @@ public class QiNiuStorageTemplate implements StorageTemplate {
      */
     @Override
     public PreUploadTokenBO createPreUploadToken(String relativeDirectory, String fileName) {
-
         StringMap putPolicy = new StringMap();
-
         String key = resolveKey(relativeDirectory, fileName);
-
         // https://developer.qiniu.com/kodo/1206/put-policy（字段类型必须与文档一致，数值字段传字符串会导致整张策略解析失败）
         putPolicy.put("callbackUrl", callbackUrl);
-
-        putPolicy.put("callbackBody", "{\"key\":\"$(key)\",\"hash\":\"$(etag)\",\"bucket\":\"$(bucket)\",\"size\":$(fsize)," +
-                "\"mimeType\":\"$(mimeType)\",\"fileId\":$(x:fileId)}"
-        );
+        putPolicy.put("callbackBody", "{\"key\":\"$(key)\",\"hash\":\"$(etag)\",\"bucket\":\"$(bucket)\",\"size\":$(fsize)," + "\"mimeType\":\"$(mimeType)\",\"fileId\":$(x:fileId)}");
         putPolicy.put("callbackBodyType", "application/json");
         if (persistentNotifyUrl != null && !persistentNotifyUrl.trim().isEmpty()) {
             putPolicy.put("persistentNotifyUrl", persistentNotifyUrl);
         }
-
         //putPolicy.put("forceSaveKey",true);
         //putPolicy.put("saveKey",);
-
-
         String token = auth.uploadToken(bucket, key, 120L, putPolicy);
-
-        return new PreUploadTokenBO().setUploadToken(token).setKey(key);
-
+        return new PreUploadTokenBO(key, token);
     }
 
     /**
@@ -208,10 +194,6 @@ public class QiNiuStorageTemplate implements StorageTemplate {
      * @return 对象 key
      */
     String resolveKey(String relativeDirectory, String fileName) {
-        return Stream.of(rootPath, relativeDirectory, fileName)
-                .filter(segment -> segment != null && !segment.trim().isEmpty())
-                .map(segment -> segment.replaceAll("^/+", "").replaceAll("/+$", ""))
-                .filter(segment -> !segment.isEmpty())
-                .collect(Collectors.joining("/"));
+        return Stream.of(rootPath, relativeDirectory, fileName).filter(segment -> segment != null && !segment.trim().isEmpty()).map(segment -> segment.replaceAll("^/+", "").replaceAll("/+$", "")).filter(segment -> !segment.isEmpty()).collect(Collectors.joining("/"));
     }
 }

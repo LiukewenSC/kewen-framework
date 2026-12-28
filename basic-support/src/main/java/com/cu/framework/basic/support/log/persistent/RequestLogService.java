@@ -1,12 +1,9 @@
 package com.cu.framework.basic.support.log.persistent;
 
-
-import lombok.RequiredArgsConstructor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cu.framework.basic.support.mp.entity.SysRequestLog;
 import com.cu.framework.basic.support.mp.service.SysRequestLogMpService;
 import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -21,9 +18,7 @@ import java.util.stream.Collectors;
  * @since 2023-04-27
  */
 @Service
-@RequiredArgsConstructor
 public class RequestLogService {
-
     private final SysRequestLogMpService sysRequestLogMpService;
 
     /**
@@ -34,28 +29,23 @@ public class RequestLogService {
      * @param endDate 结束日期（含）
      * @return 每天的统计结果；区间内无任何日志时返回空列表
      */
-    public List<TodayStatisticResp> visitStatistic(LocalDate startDate, LocalDate endDate){
-        List<SysRequestLog> logList = sysRequestLogMpService.list(
-                new LambdaQueryWrapper<SysRequestLog>()
-                        .between(SysRequestLog::getCreateTime, startDate.atTime(LocalTime.MIDNIGHT), endDate.plusDays(1).atTime(LocalTime.MIDNIGHT))
-                        .select(SysRequestLog::getUserId,SysRequestLog::getIpAddress,SysRequestLog::getCreateTime)
-        );
-        if (logList == null){
+    public List<TodayStatisticResp> visitStatistic(LocalDate startDate, LocalDate endDate) {
+        List<SysRequestLog> logList = sysRequestLogMpService.list(new LambdaQueryWrapper<SysRequestLog>().between(SysRequestLog::getCreateTime, startDate.atTime(LocalTime.MIDNIGHT), endDate.plusDays(1).atTime(LocalTime.MIDNIGHT)).select(SysRequestLog::getUserId, SysRequestLog::getIpAddress, SysRequestLog::getCreateTime));
+        if (logList == null) {
             return Collections.emptyList();
         }
-
         //按天分组
         Map<LocalDate, List<SysRequestLog>> requestLogMap = logList.stream().collect(Collectors.groupingBy(r -> r.getCreateTime().toLocalDate()));
-
         List<TodayStatisticResp> resps = new ArrayList<>();
-
         for (Map.Entry<LocalDate, List<SysRequestLog>> entry : requestLogMap.entrySet()) {
             List<SysRequestLog> requestLogs = entry.getValue();
-            int ipCount = (int)requestLogs.stream().map(SysRequestLog::getIpAddress).distinct().count();
-            int userCount = (int)requestLogs.stream().map(SysRequestLog::getUserId).distinct().count();
-            resps.add(new TodayStatisticResp().setDay(entry.getKey()).setIpCount(ipCount).setUserCount(userCount));
+            int ipCount = (int) requestLogs.stream().map(SysRequestLog::getIpAddress).distinct().count();
+            int userCount = (int) requestLogs.stream().map(SysRequestLog::getUserId).distinct().count();
+            resps.add(new TodayStatisticResp(entry.getKey(), ipCount, userCount));
         }
         return resps;
     }
-
+    public RequestLogService(final SysRequestLogMpService sysRequestLogMpService) {
+        this.sysRequestLogMpService = sysRequestLogMpService;
+    }
 }

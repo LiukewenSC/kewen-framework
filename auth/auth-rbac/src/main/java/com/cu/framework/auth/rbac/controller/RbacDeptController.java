@@ -1,7 +1,5 @@
 package com.cu.framework.auth.rbac.controller;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.rbac.extension.RbacOrganizationService;
@@ -24,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -34,11 +31,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/rbac/dept")
-@RequiredArgsConstructor
 public class RbacDeptController {
-
     private final SysDeptMpService sysDeptMpService;
-
     private final RbacOrganizationService rbacOrganizationService;
 
     /**
@@ -48,10 +42,11 @@ public class RbacDeptController {
     @GetMapping("/list")
     @AuthMenu
     @AuthMenuDoc(name = "部门列表")
-    public Result<List<DeptBasicResp>> listDept(){
+    public Result<List<DeptBasicResp>> listDept() {
         List<DeptBasicResp> list = rbacOrganizationService.toDeptBasicResps(sysDeptMpService.list());
         return Result.success(list);
     }
+
     /**
      * 分页查询部门（GET /rbac/dept/page，菜单权限"部门分页"），保持原始轻量响应，不查询直属成员数
      * @param req 分页请求参数
@@ -60,11 +55,11 @@ public class RbacDeptController {
     @GetMapping("/page")
     @AuthMenu
     @AuthMenuDoc(name = "部门分页")
-    public Result<PageResult<DeptBasicResp>> pageDept(@Validated PageReq req){
-        PageResult<DeptBasicResp> pageResult = MybatisPageExecutor.pageAndConvert(
-                req, sysDeptMpService, null, rbacOrganizationService::toDeptBasicResps);
+    public Result<PageResult<DeptBasicResp>> pageDept(@Validated PageReq req) {
+        PageResult<DeptBasicResp> pageResult = MybatisPageExecutor.pageAndConvert(req, sysDeptMpService, null, rbacOrganizationService::toDeptBasicResps);
         return Result.success(pageResult);
     }
+
     /**
      * 查询全部部门详情列表（GET /rbac/dept/detail/list，菜单权限继承部门相关），附带直属成员数
      * @return 部门详情列表
@@ -72,10 +67,11 @@ public class RbacDeptController {
     @GetMapping("/detail/list")
     @AuthMenu
     @AuthMenuDoc(name = "部门详情列表")
-    public Result<List<DeptResp>> listDeptDetail(){
+    public Result<List<DeptResp>> listDeptDetail() {
         List<SysDept> list = sysDeptMpService.list();
         return Result.success(rbacOrganizationService.toDeptResps(list));
     }
+
     /**
      * 分页查询部门详情（GET /rbac/dept/detail/page，菜单权限继承部门相关），附带直属成员数
      * @param req 分页请求参数
@@ -84,11 +80,11 @@ public class RbacDeptController {
     @GetMapping("/detail/page")
     @AuthMenu
     @AuthMenuDoc(name = "部门详情分页")
-    public Result<PageResult<DeptResp>> pageDeptDetail(@Validated PageReq req){
-        PageResult<DeptResp> pageResult = MybatisPageExecutor.pageAndConvert(
-                req, sysDeptMpService, null, rbacOrganizationService::toDeptResps);
+    public Result<PageResult<DeptResp>> pageDeptDetail(@Validated PageReq req) {
+        PageResult<DeptResp> pageResult = MybatisPageExecutor.pageAndConvert(req, sysDeptMpService, null, rbacOrganizationService::toDeptResps);
         return Result.success(pageResult);
     }
+
     /**
      * 新增部门（POST /rbac/dept/add，菜单权限"添加部门"），校验上级存在
      * @param sysDept 待新增的部门
@@ -97,10 +93,11 @@ public class RbacDeptController {
     @PostMapping("/add")
     @AuthMenu
     @AuthMenuDoc(name = "添加部门")
-    public Result<Boolean> add(@RequestBody @Validated DeptAddReq req){
+    public Result<Boolean> add(@RequestBody @Validated DeptAddReq req) {
         boolean b = rbacOrganizationService.addDept(req);
         return Result.success(b);
     }
+
     /**
      * 按 ID 修改部门（POST /rbac/dept/update），请求体未携带 ID 时抛出异常，校验上级存在且不成环
      * @param sysDept 待更新的部门，ID 必填
@@ -109,10 +106,11 @@ public class RbacDeptController {
     @PostMapping("/update")
     @AuthMenu
     @AuthMenuDoc(name = "修改部门")
-    public Result<Boolean> update(@RequestBody @Validated DeptUpdateReq req){
+    public Result<Boolean> update(@RequestBody @Validated DeptUpdateReq req) {
         boolean b = rbacOrganizationService.updateDept(req);
         return Result.success(b);
     }
+
     /**
      * 按 ID 删除部门（POST /rbac/dept/delete，菜单权限"删除部门"），有子部门或直属成员时拒绝
      * @param idReq 携带部门 ID 的请求体
@@ -121,7 +119,7 @@ public class RbacDeptController {
     @PostMapping("/delete")
     @AuthMenu
     @AuthMenuDoc(name = "删除部门")
-    public Result<Boolean> delete(@RequestBody @Validated IdReq idReq){
+    public Result<Boolean> delete(@RequestBody @Validated IdReq idReq) {
         boolean b = rbacOrganizationService.deleteDept(idReq.getId());
         return Result.success(b);
     }
@@ -134,7 +132,11 @@ public class RbacDeptController {
     @GetMapping("/user/list")
     @AuthMenu
     @AuthMenuDoc(name = "部门成员列表")
-    public Result<List<UserResp>> listDeptUsers(@RequestParam("deptId") Long deptId){
+    public Result<List<UserResp>> listDeptUsers(@RequestParam("deptId") Long deptId) {
         return Result.success(rbacOrganizationService.listDeptUsers(deptId));
+    }
+    public RbacDeptController(final SysDeptMpService sysDeptMpService, final RbacOrganizationService rbacOrganizationService) {
+        this.sysDeptMpService = sysDeptMpService;
+        this.rbacOrganizationService = rbacOrganizationService;
     }
 }

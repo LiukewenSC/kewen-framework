@@ -1,9 +1,11 @@
 package com.cu.framework.auth.core.data.range;
 
+import org.slf4j.LoggerFactory;
+
+import org.slf4j.Logger;
 
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.executor.statement.StatementHandler;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.mapping.MappedStatement;
@@ -18,7 +20,6 @@ import org.apache.ibatis.reflection.SystemMetaObject;
 import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
-
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.util.Collection;
@@ -41,15 +42,20 @@ import java.util.Properties;
  * @author kewen
  * @since 2022-11-23
  */
-@Slf4j
 @Intercepts({@Signature(type = StatementHandler.class, method = "prepare", args = {Connection.class, Integer.class})})
 public class MybatisDataRangeInterceptor implements Interceptor, ApplicationContextAware {
-
-    /** SQL 权限注入器，未直接注入时首次使用从 Spring 容器懒加载 */
+    private static final Logger log = LoggerFactory.getLogger(MybatisDataRangeInterceptor.class);
+    /**
+     * SQL 权限注入器，未直接注入时首次使用从 Spring 容器懒加载
+     */
     volatile SqlAuthInject sqlAuthInject;
-    /** 数据范围声明缓存，语句 id -> 声明模板 */
+    /**
+     * 数据范围声明缓存，语句 id -> 声明模板
+     */
     private final AuthRangeCache authRangeCache;
-    /** 当前登录用户上下文，执行期取权限集合 */
+    /**
+     * 当前登录用户上下文，执行期取权限集合
+     */
     private final AuthCurrentUserContextHolder authCurrentUserContextHolder;
     /**
      * Mybatis的插件先于spring容器的完全初始化 ,因此不能直接通过注入等方式获取到容器中的Bean，需要在第一次使用的时候才进行初始化
@@ -61,8 +67,7 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
      */
     private ApplicationContext applicationContext;
 
-    public MybatisDataRangeInterceptor(AuthRangeCache authRangeCache,
-                                       AuthCurrentUserContextHolder authCurrentUserContextHolder) {
+    public MybatisDataRangeInterceptor(AuthRangeCache authRangeCache, AuthCurrentUserContextHolder authCurrentUserContextHolder) {
         this.authRangeCache = authRangeCache;
         this.authCurrentUserContextHolder = authCurrentUserContextHolder;
     }
@@ -85,7 +90,6 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
                 }
             }
         }
-
         return sqlAuthInject;
     }
 
@@ -101,7 +105,6 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
     public Object intercept(Invocation invocation) throws Throwable {
         Object unwrapped = unwrapPluginProxy(invocation.getTarget());
         MappedStatement mappedStatement = resolveMappedStatement(unwrapped);
-
         AuthRange authRange = resolveRange(mappedStatement);
         if (authRange == null) {
             if (log.isDebugEnabled()) {
@@ -109,9 +112,7 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
             }
             return invocation.proceed();
         }
-
         StatementHandler statementHandler = (StatementHandler) unwrapped;
-
         BoundSql boundSql = statementHandler.getBoundSql();
         String sql = boundSql.getSql();
         if (log.isDebugEnabled()) {
@@ -119,11 +120,9 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
         }
         //获取新的SQL
         String newSql = getSqlAuthInject().convert2NewSql(sql, authRange);
-
         //通过反射设置值
         MetaObject metaObject = SystemMetaObject.forObject(boundSql);
         metaObject.setValue("sql", newSql);
-
         if (log.isDebugEnabled()) {
             log.debug("修改之后新的SQL为：{}", newSql);
         }
@@ -166,8 +165,7 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
     MappedStatement resolveMappedStatement(Object unwrapped) {
         MetaObject metaObject = SystemMetaObject.forObject(unwrapped);
         if (!metaObject.hasGetter("delegate.mappedStatement")) {
-            throw new IllegalStateException("无法从 " + unwrapped.getClass().getName()
-                    + " 解析 MyBatis 映射语句，数据范围无法判定当前语句，请检查 MyBatis 插件链");
+            throw new IllegalStateException("无法从 " + unwrapped.getClass().getName() + " 解析 MyBatis 映射语句，数据范围无法判定当前语句，请检查 MyBatis 插件链");
         }
         return (MappedStatement) metaObject.getValue("delegate.mappedStatement");
     }
@@ -212,5 +210,4 @@ public class MybatisDataRangeInterceptor implements Interceptor, ApplicationCont
     @Override
     public void setProperties(Properties properties) {
     }
-
 }

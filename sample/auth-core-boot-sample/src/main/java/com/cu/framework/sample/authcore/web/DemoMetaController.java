@@ -1,7 +1,5 @@
 package com.cu.framework.sample.authcore.web;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.data.AuthDataHandler;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.core.exception.AuthEntityException;
@@ -33,7 +31,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -56,16 +53,19 @@ import java.util.TreeSet;
  */
 @RestController
 @RequestMapping("/demo")
-@RequiredArgsConstructor
 public class DemoMetaController {
-
-    /** 预检一次最多接受的菜单路径数 */
+    /**
+     * 预检一次最多接受的菜单路径数
+     */
     private static final int MAX_MENU_PATHS = 50;
-    /** 预检一次最多接受的行级槽位数 */
+    /**
+     * 预检一次最多接受的行级槽位数
+     */
     private static final int MAX_DATA_CHECKS = 50;
-    /** 单个行级槽位一次最多接受的业务数据ID数 */
+    /**
+     * 单个行级槽位一次最多接受的业务数据ID数
+     */
     private static final int MAX_DATA_IDS = 100;
-
     private final DemoAuthContextHolder authContextHolder;
     private final DemoMenuAuthHandler demoMenuAuthHandler;
     private final DemoMenuAuthMapper demoMenuAuthMapper;
@@ -116,23 +116,19 @@ public class DemoMetaController {
     public Result<Map<String, Object>> inheritAsymmetry() {
         DemoInheritDept target = new DemoInheritDept(100L, "研发部");
         FlatteningAuthority authority = target.getAuth();
-
         DemoAuthObject granted = new DemoAuthObject();
         granted.addInheritDepts(target);
         DemoAuthObject parsed = new DemoAuthObject();
         parsed.setProperties(granted.listBaseAuth());
         Collection<FlatteningAuthority> reSerialised = parsed.listBaseAuth();
-
         String userSideFailure = null;
         boolean userSideRejected = false;
         try {
-            new DemoUserAuthInfo(null, Collections.singletonList(target))
-                    .setProperties(Collections.singletonList(authority));
+            new DemoUserAuthInfo(null, Collections.singletonList(target)).setProperties(Collections.singletonList(authority));
         } catch (AuthEntityException e) {
             userSideRejected = true;
             userSideFailure = e.getMessage();
         }
-
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("flag", DemoInheritDept.FLAG);
         body.put("authority", authority);
@@ -175,8 +171,8 @@ public class DemoMetaController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("username", DemoUserContext.username());
         body.put("auths", new ArrayList<>(held));
-        body.put("menu", menuView(req.getMenuPaths(), auths, held));
-        body.put("data", dataView(req.getDataChecks(), auths, held));
+        body.put("menu", menuView(req.menuPaths(), auths, held));
+        body.put("data", dataView(req.dataChecks(), auths, held));
         return Result.success(body);
     }
 
@@ -188,8 +184,7 @@ public class DemoMetaController {
      * @param held  当前身份的权限串
      * @return 每个路径的 required/matched/missing/ok
      */
-    private List<Map<String, Object>> menuView(List<String> paths, Collection<FlatteningAuthority> auths,
-                                               Set<String> held) {
+    private List<Map<String, Object>> menuView(List<String> paths, Collection<FlatteningAuthority> auths, Set<String> held) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (paths == null || paths.isEmpty()) {
             return result;
@@ -221,8 +216,7 @@ public class DemoMetaController {
      * @param held   当前身份的权限串
      * @return 每个槽位、每个ID的 required/matched/missing/ok
      */
-    private List<Map<String, Object>> dataView(List<PermissionDataCheck> checks, Collection<FlatteningAuthority> auths,
-                                               Set<String> held) {
+    private List<Map<String, Object>> dataView(List<PermissionDataCheck> checks, Collection<FlatteningAuthority> auths, Set<String> held) {
         List<Map<String, Object>> result = new ArrayList<>();
         if (checks == null || checks.isEmpty()) {
             return result;
@@ -234,15 +228,12 @@ public class DemoMetaController {
             if (check == null) {
                 continue;
             }
-            String businessFunction = check.getBusinessFunction();
-            String operate = check.getOperate();
-            if (businessFunction == null || businessFunction.trim().isEmpty()
-                    || operate == null || operate.trim().isEmpty()) {
+            String businessFunction = check.businessFunction();
+            String operate = check.operate();
+            if (businessFunction == null || businessFunction.trim().isEmpty() || operate == null || operate.trim().isEmpty()) {
                 throw new AuthServiceException("业务功能与操作类型不能为空");
             }
-            List<Long> rawIds = check.getIds() == null
-                    ? Collections.<Long>emptyList()
-                    : new ArrayList<>(new LinkedHashSet<>(check.getIds()));
+            List<Long> rawIds = check.ids() == null ? Collections.<Long>emptyList() : new ArrayList<>(new LinkedHashSet<>(check.ids()));
             if (rawIds.size() > MAX_DATA_IDS) {
                 throw new AuthServiceException("业务数据ID数量超过上限" + MAX_DATA_IDS + "，请分批提交");
             }
@@ -250,11 +241,8 @@ public class DemoMetaController {
             for (Long id : rawIds) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("id", id);
-                item.put("ok", id != null && authDataHandler.hasDataOperateAuths(
-                        auths, businessFunction, Collections.<Object>singletonList(id), operate));
-                Collection<FlatteningAuthority> configured = id == null
-                        ? Collections.<FlatteningAuthority>emptyList()
-                        : authDataHandler.getDataAuths(businessFunction, id, operate);
+                item.put("ok", id != null && authDataHandler.hasDataOperateAuths(auths, businessFunction, Collections.<Object>singletonList(id), operate));
+                Collection<FlatteningAuthority> configured = id == null ? Collections.<FlatteningAuthority>emptyList() : authDataHandler.getDataAuths(businessFunction, id, operate);
                 List<String> required = new ArrayList<>(toAuthStrings(configured));
                 item.put("required", required);
                 item.put("matched", intersect(required, held));
@@ -371,9 +359,7 @@ public class DemoMetaController {
      * @return 槽位视图
      */
     @GetMapping("/auth-data")
-    public Result<Map<String, Object>> authData(@RequestParam("bizModule") String bizModule,
-                               @RequestParam("action") String action,
-                               @RequestParam("bizDataId") Long bizDataId) {
+    public Result<Map<String, Object>> authData(@RequestParam("bizModule") String bizModule, @RequestParam("action") String action, @RequestParam("bizDataId") Long bizDataId) {
         return Result.success(demoAuthAdminService.slotView(bizModule, action, bizDataId));
     }
 
@@ -432,9 +418,7 @@ public class DemoMetaController {
      * @return 更新条数
      */
     @PostMapping("/menu-api/touch")
-    public Result<Integer> touchMenuApi(@RequestParam("path") String path,
-                                        @RequestParam("name") String name,
-                                        @RequestParam("remark") String remark) {
+    public Result<Integer> touchMenuApi(@RequestParam("path") String path, @RequestParam("name") String name, @RequestParam("remark") String remark) {
         return Result.success(demoMenuApiMapper.touchByPath(path, name, remark));
     }
 
@@ -448,5 +432,16 @@ public class DemoMetaController {
     @PostMapping("/reset-slot")
     public Result<Map<String, Object>> resetSlot(@RequestBody RemoveReq req) {
         return Result.success(demoAuthAdminService.remove(req));
+    }
+    public DemoMetaController(final DemoAuthContextHolder authContextHolder, final DemoMenuAuthHandler demoMenuAuthHandler, final DemoMenuAuthMapper demoMenuAuthMapper, final AuthDataHandler authDataHandler, final DemoSqlTrace demoSqlTrace, final ExecutionLogMapper executionLogMapper, final AuthDataViewMapper authDataViewMapper, final DemoMenuApiMapper demoMenuApiMapper, final DemoAuthAdminService demoAuthAdminService) {
+        this.authContextHolder = authContextHolder;
+        this.demoMenuAuthHandler = demoMenuAuthHandler;
+        this.demoMenuAuthMapper = demoMenuAuthMapper;
+        this.authDataHandler = authDataHandler;
+        this.demoSqlTrace = demoSqlTrace;
+        this.executionLogMapper = executionLogMapper;
+        this.authDataViewMapper = authDataViewMapper;
+        this.demoMenuApiMapper = demoMenuApiMapper;
+        this.demoAuthAdminService = demoAuthAdminService;
     }
 }

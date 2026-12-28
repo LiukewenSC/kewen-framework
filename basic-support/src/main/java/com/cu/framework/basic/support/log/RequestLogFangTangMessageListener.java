@@ -67,10 +67,10 @@ public class RequestLogFangTangMessageListener implements ApplicationListener<Re
             cache.get(requestLogger.getIp(), () -> {
                 //每次过期后新请求需要写一次数据
                 fangTangMessageClient.sendMessage(
-                        new FangTangMessageDTO()
-                                .setTitle("[" + applicationName + "]消息, IP["+requestLogger.getIp()+"]")
-                                .setShortDesp("IP["+requestLogger.getIp()+"]发起请求")
-                                .setDesp(parseMarkdown(requestLogger))
+                        new FangTangMessageDTO(
+                                "[" + applicationName + "]消息, IP["+requestLogger.getIp()+"]",
+                                parseMarkdown(requestLogger),
+                                "IP["+requestLogger.getIp()+"]发起请求")
                 );
                 return object;
             });

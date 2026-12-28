@@ -53,19 +53,15 @@ public class LoginOptionsFactory {
      * @return 账号密码信息加单点登录入口列表，入口条数等于配置有效（能解析出注册标识）的身份源条数
      */
     public LoginOptions create() {
-        LoginOptions options = new LoginOptions();
-
-        LoginOptions.Password password = new LoginOptions.Password();
-        options.setPassword(password);
-        password.setLoginUrl(passwordProperties.getLoginUrl());
-        password.setUsernameParameter(passwordProperties.getUsernameParameter());
-        password.setPasswordParameter(passwordProperties.getPasswordParameter());
+        LoginOptions.Password password = new LoginOptions.Password(
+                passwordProperties.getLoginUrl(),
+                passwordProperties.getUsernameParameter(),
+                passwordProperties.getPasswordParameter());
 
         List<LoginOptions.Sso> entries = new ArrayList<>();
         entries.addAll(buildOauth2Entries());
         entries.addAll(buildSamlEntries());
-        options.setSso(entries);
-        return options;
+        return new LoginOptions(password, entries);
     }
 
     /**
@@ -86,14 +82,11 @@ public class LoginOptionsFactory {
                 log.warn("{} 未配置 registration-id，无法构成有效发起地址，已从登录方式清单中排除", location);
                 continue;
             }
-            LoginOptions.Sso entry = new LoginOptions.Sso();
-            entry.setProtocol(client.getProtocolType() == null
-                    ? "oauth2" : client.getProtocolType().name().toLowerCase(Locale.ROOT));
-            entry.setRegistrationId(registrationId);
-            entry.setDisplayName(StringUtils.hasText(client.getClientName())
-                    ? client.getClientName() : registrationId);
-            entry.setLoginUrl(joinPath(prefix, registrationId));
-            entries.add(entry);
+            String protocol = client.getProtocolType() == null
+                    ? "oauth2" : client.getProtocolType().name().toLowerCase(Locale.ROOT);
+            String displayName = StringUtils.hasText(client.getClientName())
+                    ? client.getClientName() : registrationId;
+            entries.add(new LoginOptions.Sso(protocol, registrationId, displayName, joinPath(prefix, registrationId)));
         }
         return entries;
     }
@@ -115,12 +108,11 @@ public class LoginOptionsFactory {
                 log.warn("{} 的 registration-id 与 sp-entity-id 均为空，无法构成有效发起地址，已从登录方式清单中排除", location);
                 continue;
             }
-            LoginOptions.Sso entry = new LoginOptions.Sso();
-            entry.setProtocol(PROTOCOL_SAML);
-            entry.setRegistrationId(registrationId);
-            entry.setDisplayName(registration.resolveDisplayName());
-            entry.setLoginUrl(joinPath(SAML_AUTHENTICATION_URI, registrationId));
-            entries.add(entry);
+            entries.add(new LoginOptions.Sso(
+                    PROTOCOL_SAML,
+                    registrationId,
+                    registration.resolveDisplayName(),
+                    joinPath(SAML_AUTHENTICATION_URI, registrationId)));
         }
         return entries;
     }

@@ -3,9 +3,6 @@ package com.cu.framework.sample.authcore.authobject;
 import com.cu.framework.auth.core.entity.AbstractAuthObject;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.core.entity.IFlagAuthEntity;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -28,19 +25,23 @@ import java.util.List;
  * @author kewen
  * @since 2026-10-20
  */
-@EqualsAndHashCode(callSuper = false)
-@Data
 public class DemoAuthObject extends AbstractAuthObject {
-
     private static final long serialVersionUID = 1L;
-
-    /** 用户维度权限，标记 {@code USER} */
+    /**
+     * 用户维度权限，标记 {@code USER}
+     */
     private List<DemoUser> demoUsers = new ArrayList<>();
-    /** 角色维度权限，标记 {@code ROLE} */
+    /**
+     * 角色维度权限，标记 {@code ROLE}
+     */
     private List<DemoRole> demoRoles = new ArrayList<>();
-    /** 部门+角色的组合权限，标记 {@code DEPT_ROLE} */
+    /**
+     * 部门+角色的组合权限，标记 {@code DEPT_ROLE}
+     */
     private List<DeptRole> deptRoles = new ArrayList<>();
-    /** 继承型权限，标记 {@code DEPTINHERIT}，语义由上层赋予，核心层只管编解码 */
+    /**
+     * 继承型权限，标记 {@code DEPTINHERIT}，语义由上层赋予，核心层只管编解码
+     */
     private List<DemoInheritDept> inheritDepts = new ArrayList<>();
 
     /**
@@ -100,5 +101,107 @@ public class DemoAuthObject extends AbstractAuthObject {
 
     public void addInheritDepts(DemoInheritDept... items) {
         inheritDepts.addAll(Arrays.asList(items));
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (o == this) return true;
+        if (!(o instanceof DemoAuthObject)) return false;
+        final DemoAuthObject other = (DemoAuthObject) o;
+        if (!other.canEqual((Object) this)) return false;
+        final Object this$demoUsers = this.getDemoUsers();
+        final Object other$demoUsers = other.getDemoUsers();
+        if (this$demoUsers == null ? other$demoUsers != null : !this$demoUsers.equals(other$demoUsers)) return false;
+        final Object this$demoRoles = this.getDemoRoles();
+        final Object other$demoRoles = other.getDemoRoles();
+        if (this$demoRoles == null ? other$demoRoles != null : !this$demoRoles.equals(other$demoRoles)) return false;
+        final Object this$deptRoles = this.getDeptRoles();
+        final Object other$deptRoles = other.getDeptRoles();
+        if (this$deptRoles == null ? other$deptRoles != null : !this$deptRoles.equals(other$deptRoles)) return false;
+        final Object this$inheritDepts = this.getInheritDepts();
+        final Object other$inheritDepts = other.getInheritDepts();
+        if (this$inheritDepts == null ? other$inheritDepts != null : !this$inheritDepts.equals(other$inheritDepts)) return false;
+        return true;
+    }
+    protected boolean canEqual(final Object other) {
+        return other instanceof DemoAuthObject;
+    }
+
+    @Override
+    public int hashCode() {
+        final int PRIME = 59;
+        int result = 1;
+        final Object $demoUsers = this.getDemoUsers();
+        result = result * PRIME + ($demoUsers == null ? 43 : $demoUsers.hashCode());
+        final Object $demoRoles = this.getDemoRoles();
+        result = result * PRIME + ($demoRoles == null ? 43 : $demoRoles.hashCode());
+        final Object $deptRoles = this.getDeptRoles();
+        result = result * PRIME + ($deptRoles == null ? 43 : $deptRoles.hashCode());
+        final Object $inheritDepts = this.getInheritDepts();
+        result = result * PRIME + ($inheritDepts == null ? 43 : $inheritDepts.hashCode());
+        return result;
+    }
+    public DemoAuthObject() {
+    }
+
+    /**
+     * 用户维度权限，标记 {@code USER}
+     */
+    public List<DemoUser> getDemoUsers() {
+        return this.demoUsers;
+    }
+
+    /**
+     * 角色维度权限，标记 {@code ROLE}
+     */
+    public List<DemoRole> getDemoRoles() {
+        return this.demoRoles;
+    }
+
+    /**
+     * 部门+角色的组合权限，标记 {@code DEPT_ROLE}
+     */
+    public List<DeptRole> getDeptRoles() {
+        return this.deptRoles;
+    }
+
+    /**
+     * 继承型权限，标记 {@code DEPTINHERIT}，语义由上层赋予，核心层只管编解码
+     */
+    public List<DemoInheritDept> getInheritDepts() {
+        return this.inheritDepts;
+    }
+
+    /**
+     * 用户维度权限，标记 {@code USER}
+     */
+    public void setDemoUsers(final List<DemoUser> demoUsers) {
+        this.demoUsers = demoUsers;
+    }
+
+    /**
+     * 角色维度权限，标记 {@code ROLE}
+     */
+    public void setDemoRoles(final List<DemoRole> demoRoles) {
+        this.demoRoles = demoRoles;
+    }
+
+    /**
+     * 部门+角色的组合权限，标记 {@code DEPT_ROLE}
+     */
+    public void setDeptRoles(final List<DeptRole> deptRoles) {
+        this.deptRoles = deptRoles;
+    }
+
+    /**
+     * 继承型权限，标记 {@code DEPTINHERIT}，语义由上层赋予，核心层只管编解码
+     */
+    public void setInheritDepts(final List<DemoInheritDept> inheritDepts) {
+        this.inheritDepts = inheritDepts;
+    }
+
+    @Override
+    public String toString() {
+        return "DemoAuthObject(demoUsers=" + this.getDemoUsers() + ", demoRoles=" + this.getDemoRoles() + ", deptRoles=" + this.getDeptRoles() + ", inheritDepts=" + this.getInheritDepts() + ")";
     }
 }

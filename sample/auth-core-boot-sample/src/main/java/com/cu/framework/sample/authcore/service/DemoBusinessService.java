@@ -1,14 +1,11 @@
 package com.cu.framework.sample.authcore.service;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.sample.authcore.mapper.AssetMapper;
 import com.cu.framework.sample.authcore.mapper.ExecutionLogMapper;
 import com.cu.framework.sample.authcore.mapper.WorkOrderMapper;
 import com.cu.framework.sample.authcore.model.DemoRequests.AssetEditReq;
 import org.springframework.stereotype.Service;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,9 +22,7 @@ import java.util.Map;
  * @since 2026-10-20
  */
 @Service
-@RequiredArgsConstructor
 public class DemoBusinessService {
-
     private final WorkOrderMapper workOrderMapper;
     private final AssetMapper assetMapper;
     private final ExecutionLogMapper executionLogMapper;
@@ -44,16 +39,16 @@ public class DemoBusinessService {
     public Map<String, Object> scattered(AssetEditReq one, List<AssetEditReq> many, AssetEditReq[] more) {
         List<String> collected = new ArrayList<>();
         if (one != null) {
-            collected.add(String.valueOf(one.getAssetId()));
+            collected.add(String.valueOf(one.assetId()));
         }
         if (many != null) {
             for (AssetEditReq item : many) {
-                collected.add(String.valueOf(item.getAssetId()));
+                collected.add(String.valueOf(item.assetId()));
             }
         }
         if (more != null) {
             for (AssetEditReq item : more) {
-                collected.add(String.valueOf(item.getAssetId()));
+                collected.add(String.valueOf(item.assetId()));
             }
         }
         // 走到这里说明判定通过且方法体确实执行了
@@ -85,5 +80,10 @@ public class DemoBusinessService {
      */
     public int updateOrderStatus(Long id, String status) {
         return workOrderMapper.updateStatus(id, status);
+    }
+    public DemoBusinessService(final WorkOrderMapper workOrderMapper, final AssetMapper assetMapper, final ExecutionLogMapper executionLogMapper) {
+        this.workOrderMapper = workOrderMapper;
+        this.assetMapper = assetMapper;
+        this.executionLogMapper = executionLogMapper;
     }
 }

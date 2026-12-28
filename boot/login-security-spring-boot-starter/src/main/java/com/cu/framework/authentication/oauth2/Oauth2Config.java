@@ -1,7 +1,5 @@
 package com.cu.framework.authentication.oauth2;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.authentication.config.HttpSecurityCustomizer;
 import com.cu.framework.authentication.config.Oauth2ConfiguredCondition;
 import com.cu.framework.authentication.response.SecurityAuthenticationExceptionResolverHandler;
@@ -29,7 +27,6 @@ import org.springframework.security.oauth2.client.web.AuthorizationRequestReposi
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizationRequestRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -50,21 +47,23 @@ import java.util.stream.Collectors;
 @AutoConfiguration
 @Conditional(Oauth2ConfiguredCondition.class)
 @EnableConfigurationProperties(Oauth2OidcProperties.class)
-@RequiredArgsConstructor
 public class Oauth2Config implements HttpSecurityCustomizer {
-
     private static final Logger log = LoggerFactory.getLogger(Oauth2Config.class);
-
-    /** OAuth2 登录成功处理器，配置到 oauth2Login 的 successHandler */
+    /**
+     * OAuth2 登录成功处理器，配置到 oauth2Login 的 successHandler
+     */
     private final SecurityAuthenticationSuccessHandler successHandler;
-
-    /** 认证异常处理器，配置到 oauth2Login 的 failureHandler */
+    /**
+     * 认证异常处理器，配置到 oauth2Login 的 failureHandler
+     */
     private final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
-
-    /** OAuth2/OIDC 配置属性（前缀 cu.security.login.oauth2） */
+    /**
+     * OAuth2/OIDC 配置属性（前缀 cu.security.login.oauth2）
+     */
     private final Oauth2OidcProperties oauth2OidcProperties;
-
-    /** 本系统账号来源，用于把身份源认证的账号换成本系统的用户与权限 */
+    /**
+     * 本系统账号来源，用于把身份源认证的账号换成本系统的用户与权限
+     */
     private final SecurityUserDetailsService securityUserDetailsService;
 
     /**
@@ -104,8 +103,7 @@ public class Oauth2Config implements HttpSecurityCustomizer {
      * @return 产出统一认证主体的用户信息服务
      */
     private SecurityUserOAuth2UserService securityUserOAuth2UserService() {
-        return new SecurityUserOAuth2UserService(routingOauth2UserService(),
-                new SsoSecurityUserConverter(securityUserDetailsService));
+        return new SecurityUserOAuth2UserService(routingOauth2UserService(), new SsoSecurityUserConverter(securityUserDetailsService));
     }
 
     /**
@@ -119,88 +117,65 @@ public class Oauth2Config implements HttpSecurityCustomizer {
     public void customizer(HttpSecurity http) throws Exception {
         ClientRegistrationRepository clientRegistrationRepository = clientRegistrationRepository();
         http.oauth2Login(oauth2 -> {
-            oauth2
-                    // 配置成功处理器
-                    .successHandler(successHandler)
-                    // 配置失败处理器
-                    .failureHandler(exceptionResolverHandler)
-                    // 配置本地单点登录端点
-                    .authorizationEndpoint(endpoint -> {
-                        endpoint.baseUri(oauth2OidcProperties.getSsoAuthorizationUri())
-                                //存 OAuth2AuthorizationRequest（包含 state、nonce 等）到 session，用于回调时校验 CSRF。
-                                // HttpSessionOAuth2AuthorizationRequestRepository 本来就是默认实现不加也一样。
-                                //.authorizationRequestRepository(authorizationRequestRepository())
-
-                                // 显式指定用哪个 ClientRegistrationRepository 和 baseUri 来解析请求路径中的 registrationId。
-                                // 只有当你需要自定义请求构建逻辑（比如往授权请求里加额外参数、改 state 生成方式）时，才需要自己实现并传入 authorizationRequestResolver。
-                                // 否则就用默认的。
-                                //.authorizationRequestResolver(new DefaultOAuth2AuthorizationRequestResolver(clientRegistrationRepository, oauth2OidcProperties.getSsoAuthorizationUri()));
-                        ;
-                    })
-                    // 配置令牌请求配置，配置的是令牌交换请求用什么 HTTP 客户端去发。默认可以不配，我们这里也可以不配
-                    .tokenEndpoint(endpoint -> {
-                        endpoint.accessTokenResponseClient(accessTokenResponseClient());
-                    })
-                    //userinfo配置 配置的是拿到 token 后怎么去获取用户信息（用什么 HTTP 客户端、是否校验 SSL 等）
-                    .userInfoEndpoint(endpoint -> {
-                        endpoint.userService(securityUserOAuth2UserService());
-                        endpoint.oidcUserService(oidcUserService());
-                    })
-                    .loginProcessingUrl(oauth2OidcProperties.getLoginProcessingUrl())
-                    .clientRegistrationRepository(clientRegistrationRepository)
-            ;
+            
+            // 配置成功处理器
+            // 配置失败处理器
+            // 配置本地单点登录端点
+            //存 OAuth2AuthorizationRequest（包含 state、nonce 等）到 session，用于回调时校验 CSRF。
+            // HttpSessionOAuth2AuthorizationRequestRepository 本来就是默认实现不加也一样。
+            //.authorizationRequestRepository(authorizationRequestRepository())
+            // 显式指定用哪个 ClientRegistrationRepository 和 baseUri 来解析请求路径中的 registrationId。
+            // 只有当你需要自定义请求构建逻辑（比如往授权请求里加额外参数、改 state 生成方式）时，才需要自己实现并传入 authorizationRequestResolver。
+            // 否则就用默认的。
+            //.authorizationRequestResolver(new DefaultOAuth2AuthorizationRequestResolver(clientRegistrationRepository, oauth2OidcProperties.getSsoAuthorizationUri()));
+            // 配置令牌请求配置，配置的是令牌交换请求用什么 HTTP 客户端去发。默认可以不配，我们这里也可以不配
+            //userinfo配置 配置的是拿到 token 后怎么去获取用户信息（用什么 HTTP 客户端、是否校验 SSL 等）
+            oauth2.successHandler(successHandler).failureHandler(exceptionResolverHandler).authorizationEndpoint(endpoint -> {
+                endpoint.baseUri(oauth2OidcProperties.getSsoAuthorizationUri());
+            }).tokenEndpoint(endpoint -> {
+                endpoint.accessTokenResponseClient(accessTokenResponseClient());
+            }).userInfoEndpoint(endpoint -> {
+                endpoint.userService(securityUserOAuth2UserService());
+                endpoint.oidcUserService(oidcUserService());
+            }).loginProcessingUrl(oauth2OidcProperties.getLoginProcessingUrl()).clientRegistrationRepository(clientRegistrationRepository);
         });
     }
+
     /**
      * 根据配置的 clients 列表构建内存版客户端注册仓库：
      * protocolType 为 OAUTH2 时按手动配置的端点创建，为 OIDC 时按 issuerUri 自动发现创建，
      * 其他类型记录告警日志并跳过
      * @return 客户端注册仓库
      */
-    private ClientRegistrationRepository clientRegistrationRepository(){
-        List<ClientRegistration> registrationList = oauth2OidcProperties.getClients().stream().map(
-                client -> {
-                    switch (client.getProtocolType()){
-                        case OAUTH2:
-                            return createOAuth2ClientRegistration(client);
-                        case OIDC:
-                            return createOidcClientRegistration(client);
-                        default:
-                            log.warn("oauth protocol type error : {}", client.getProtocolType());
-                    }
-                    return null;
-                }
-        ).filter(Objects::nonNull).collect(Collectors.toList());
+    private ClientRegistrationRepository clientRegistrationRepository() {
+        List<ClientRegistration> registrationList = oauth2OidcProperties.getClients().stream().map(client -> {
+            switch (client.getProtocolType()) {
+            case OAUTH2: 
+                return createOAuth2ClientRegistration(client);
+            case OIDC: 
+                return createOidcClientRegistration(client);
+            default: 
+                log.warn("oauth protocol type error : {}", client.getProtocolType());
+            }
+            return null;
+        }).filter(Objects::nonNull).collect(Collectors.toList());
         return new InMemoryClientRegistrationRepository(registrationList);
     }
-
 
     /**
      * 通过手动配置的端点创建 OAuth2 ClientRegistration
      */
     private ClientRegistration createOAuth2ClientRegistration(Oauth2OidcRegistrationClientProperties client) {
-        ClientRegistration.Builder builder = ClientRegistration.withRegistrationId(client.getRegistrationId())
-                .clientId(client.getClientId())
-                .clientSecret(client.getClientSecret())
-                .clientAuthenticationMethod(client.getClientAuthenticationMethod())
-                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .redirectUri(client.getRedirectUriTemplate())
-                .scope(client.getScopes());
-
+        ClientRegistration.Builder builder = ClientRegistration.withRegistrationId(client.getRegistrationId()).clientId(client.getClientId()).clientSecret(client.getClientSecret()).clientAuthenticationMethod(client.getClientAuthenticationMethod()).authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).redirectUri(client.getRedirectUriTemplate()).scope(client.getScopes());
         // 可选配置项：仅在非空时设置（有 discoveryUri 时会自动发现）
         Optional.ofNullable(client.getAuthorizationUri()).ifPresent(builder::authorizationUri);
         Optional.ofNullable(client.getTokenUri()).ifPresent(builder::tokenUri);
         Optional.ofNullable(client.getUserInfoUri()).ifPresent(builder::userInfoUri);
         Optional.ofNullable(client.getUserNameAttributeName()).ifPresent(builder::userNameAttributeName);
-
         return builder.build();
     }
 
-
-
-
     /** ---------------------------------------oidc配置------------------------------------------- **/
-
     /**
      * 创建 OIDC UserService 用于处理 OIDC 协议的用户信息获取及 ID Token 验证。
      * <p>其 userinfo 拉取复用 {@link #routingOauth2UserService()} 那个<b>只路由不装配</b>的
@@ -214,8 +189,7 @@ public class Oauth2Config implements HttpSecurityCustomizer {
      */
     @Bean
     public OidcUserService oidcUserService() {
-        SecurityUserOidcUserService oidcUserService =
-                new SecurityUserOidcUserService(new SsoSecurityUserConverter(securityUserDetailsService));
+        SecurityUserOidcUserService oidcUserService = new SecurityUserOidcUserService(new SsoSecurityUserConverter(securityUserDetailsService));
         oidcUserService.setOauth2UserService(routingOauth2UserService());
         return oidcUserService;
     }
@@ -234,17 +208,7 @@ public class Oauth2Config implements HttpSecurityCustomizer {
             scopes = new HashSet<>(scopes);
             scopes.add("openid");
         }
-
-        ClientRegistration.Builder builder = ClientRegistrations.fromIssuerLocation(client.getIssuerUri())
-                .registrationId(client.getRegistrationId())
-                .clientId(client.getClientId())
-                .clientSecret(client.getClientSecret())
-                .clientAuthenticationMethod(client.getClientAuthenticationMethod())
-                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .redirectUri(client.getRedirectUriTemplate())
-                .scope(scopes.toArray(new String[0]))
-                .clientName(client.getClientName());
-        
+        ClientRegistration.Builder builder = ClientRegistrations.fromIssuerLocation(client.getIssuerUri()).registrationId(client.getRegistrationId()).clientId(client.getClientId()).clientSecret(client.getClientSecret()).clientAuthenticationMethod(client.getClientAuthenticationMethod()).authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE).redirectUri(client.getRedirectUriTemplate()).scope(scopes.toArray(new String[0])).clientName(client.getClientName());
         // 可选配置项：JWK Set URI（有 discoveryUri 时会自动发现）
         Optional.ofNullable(client.getJwkSetUri()).ifPresent(builder::jwkSetUri);
         Optional.ofNullable(client.getAuthorizationUri()).ifPresent(builder::authorizationUri);
@@ -268,10 +232,23 @@ public class Oauth2Config implements HttpSecurityCustomizer {
     @Bean
     @ConditionalOnMissingBean
     public OidcClientInitiatedLogoutSuccessHandler oidcLogoutSuccessHandler() {
-        OidcClientInitiatedLogoutSuccessHandler handler =
-                new OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository());
+        OidcClientInitiatedLogoutSuccessHandler handler = new OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository());
         handler.setPostLogoutRedirectUri("{baseUrl}");
         return handler;
     }
 
+    /**
+     * Creates a new {@code Oauth2Config} instance.
+     *
+     * @param successHandler OAuth2 登录成功处理器，配置到 oauth2Login 的 successHandler
+     * @param exceptionResolverHandler 认证异常处理器，配置到 oauth2Login 的 failureHandler
+     * @param oauth2OidcProperties OAuth2/OIDC 配置属性（前缀 cu.security.login.oauth2）
+     * @param securityUserDetailsService 本系统账号来源，用于把身份源认证的账号换成本系统的用户与权限
+     */
+    public Oauth2Config(final SecurityAuthenticationSuccessHandler successHandler, final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler, final Oauth2OidcProperties oauth2OidcProperties, final SecurityUserDetailsService securityUserDetailsService) {
+        this.successHandler = successHandler;
+        this.exceptionResolverHandler = exceptionResolverHandler;
+        this.oauth2OidcProperties = oauth2OidcProperties;
+        this.securityUserDetailsService = securityUserDetailsService;
+    }
 }

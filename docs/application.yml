@@ -48,6 +48,8 @@ cu:
     # 存储根目录，生成对象 key 时作为前缀。默认 ""（空串，不添加前缀）
     root-path: ""
     # 存储桶是否为公开空间；false 时生成的下载链接带有效期签名。默认 true
+    public-space-enabled: true
+    # 兼容旧配置键 cu.storage.is-public（遗留别名，等价于 public-space-enabled）
     is-public: true
     # 下载域名，生成下载链接时使用；需要下载功能时必填。[必填]
     download-domain:

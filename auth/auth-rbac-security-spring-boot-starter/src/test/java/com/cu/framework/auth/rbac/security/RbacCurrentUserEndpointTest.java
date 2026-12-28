@@ -55,17 +55,17 @@ public class RbacCurrentUserEndpointTest {
         assertEquals(Integer.valueOf(200), result.getCode());
         RbacCurrentUserResp data = result.getData();
         assertNotNull(data);
-        assertEquals(Long.valueOf(1L), data.getId());
-        assertEquals("系统用户", data.getName());
-        assertEquals("kewen", data.getNickName());
-        assertEquals("kewen", data.getUsername());
-        assertEquals("15708479468", data.getPhone());
-        assertEquals("kewen@example.com", data.getEmail());
-        assertEquals(Long.valueOf(99L), data.getAvatarFileId());
-        assertEquals("1", data.getGender());
-        assertEquals(1, data.getAuthorities().size());
-        assertEquals("ROLE__1", data.getAuthorities().get(0).getAuthority());
-        assertEquals(LocalDateTime.of(2026, 10, 27, 12, 0, 0), data.getLoginTime());
+        assertEquals(Long.valueOf(1L), data.id());
+        assertEquals("系统用户", data.name());
+        assertEquals("kewen", data.nickName());
+        assertEquals("kewen", data.username());
+        assertEquals("15708479468", data.phone());
+        assertEquals("kewen@example.com", data.email());
+        assertEquals(Long.valueOf(99L), data.avatarFileId());
+        assertEquals("1", data.gender());
+        assertEquals(1, data.authorities().size());
+        assertEquals("ROLE__1", data.authorities().get(0).getAuthority());
+        assertEquals(LocalDateTime.of(2026, 10, 27, 12, 0, 0), data.loginTime());
         for (Field field : RbacCurrentUserResp.class.getDeclaredFields()) {
             assertNotEquals("当前用户响应不得包含密码字段", "password", field.getName());
         }

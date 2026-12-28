@@ -1,7 +1,5 @@
 package com.cu.framework.sample.authcore.service;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataAdaptor;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.sample.authcore.authobject.DemoAuthObject;
@@ -14,7 +12,6 @@ import com.cu.framework.sample.authcore.model.DemoRequests.GrantReq;
 import com.cu.framework.sample.authcore.model.DemoRequests.RemoveReq;
 import com.cu.framework.basic.utils.BeanUtil;
 import org.springframework.stereotype.Service;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -31,9 +28,7 @@ import java.util.Map;
  * @since 2026-10-20
  */
 @Service
-@RequiredArgsConstructor
 public class DemoAuthAdminService {
-
     private final AuthDataAdaptor authDataAdaptor;
     private final AuthDataViewMapper authDataViewMapper;
     private final ExecutionLogMapper executionLogMapper;
@@ -48,11 +43,10 @@ public class DemoAuthAdminService {
      * @return 写入后该槽位的实际内容
      */
     public Map<String, Object> grant(GrantReq req) {
-        RawAuthObject target = new RawAuthObject(
-                Collections.singletonList(new FlatteningAuthority(req.getAuthStr(), req.getAuthDesc())));
-        authDataAdaptor.editDataAuths(req.getBizModule(), req.getBizDataId(), req.getAction(), target);
-        executionLogMapper.insert("authData.grant", String.valueOf(req.getBizDataId()), req.getBizModule());
-        return slotView(req.getBizModule(), req.getAction(), req.getBizDataId());
+        RawAuthObject target = new RawAuthObject(Collections.singletonList(new FlatteningAuthority(req.authStr(), req.authDesc())));
+        authDataAdaptor.editDataAuths(req.bizModule(), req.bizDataId(), req.action(), target);
+        executionLogMapper.insert("authData.grant", String.valueOf(req.bizDataId()), req.bizModule());
+        return slotView(req.bizModule(), req.action(), req.bizDataId());
     }
 
     /**
@@ -62,12 +56,12 @@ public class DemoAuthAdminService {
      * @return 清空后该业务功能下的剩余行数
      */
     public Map<String, Object> remove(RemoveReq req) {
-        authDataAdaptor.deleteBusinessFunctionAuthByDataId(req.getBizModule(), req.getBizDataId());
-        executionLogMapper.insert("authData.remove", String.valueOf(req.getBizDataId()), req.getBizModule());
+        authDataAdaptor.deleteBusinessFunctionAuthByDataId(req.bizModule(), req.bizDataId());
+        executionLogMapper.insert("authData.remove", String.valueOf(req.bizDataId()), req.bizModule());
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("module", req.getBizModule());
-        result.put("dataId", req.getBizDataId());
-        result.put("remainingRowsOfModule", authDataViewMapper.listByModule(req.getBizModule()).size());
+        result.put("module", req.bizModule());
+        result.put("dataId", req.bizDataId());
+        result.put("remainingRowsOfModule", authDataViewMapper.listByModule(req.bizModule()).size());
         return result;
     }
 
@@ -105,5 +99,10 @@ public class DemoAuthAdminService {
         result.put("rows", BeanUtil.toList(rows, AuthDataRowResp.class));
         result.put("rowCount", rows.size());
         return result;
+    }
+    public DemoAuthAdminService(final AuthDataAdaptor authDataAdaptor, final AuthDataViewMapper authDataViewMapper, final ExecutionLogMapper executionLogMapper) {
+        this.authDataAdaptor = authDataAdaptor;
+        this.authDataViewMapper = authDataViewMapper;
+        this.executionLogMapper = executionLogMapper;
     }
 }

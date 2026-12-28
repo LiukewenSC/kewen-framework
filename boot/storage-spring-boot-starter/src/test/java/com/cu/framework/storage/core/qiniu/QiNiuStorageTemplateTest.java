@@ -65,10 +65,10 @@ public class QiNiuStorageTemplateTest {
     @Test
     public void preUploadTokenKeyFollowsTheSameRule() {
         PreUploadTokenBO bo = template("app", null).createPreUploadToken("avatar", "a.png");
-        Assert.assertEquals("app/avatar/a.png", bo.getKey());
+        Assert.assertEquals("app/avatar/a.png", bo.key());
 
         PreUploadTokenBO noRoot = template("", null).createPreUploadToken("avatar", "a.png");
-        Assert.assertEquals("avatar/a.png", noRoot.getKey());
+        Assert.assertEquals("avatar/a.png", noRoot.key());
     }
 
     @Test
@@ -91,8 +91,8 @@ public class QiNiuStorageTemplateTest {
      * 上传凭证格式为 accessKey:sign:base64(policy)，解出第三段的 putPolicy JSON 以便断言策略内容
      */
     private String policyOf(PreUploadTokenBO bo) {
-        Assert.assertNotNull(bo.getUploadToken());
-        String[] parts = bo.getUploadToken().split(":");
+        Assert.assertNotNull(bo.uploadToken());
+        String[] parts = bo.uploadToken().split(":");
         Assert.assertEquals("凭证应为 ak:sign:encodedPolicy 三段", 3, parts.length);
 
         String encoded = parts[2].replace('-', '+').replace('_', '/');

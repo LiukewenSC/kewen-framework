@@ -1,25 +1,22 @@
 package com.cu.framework.storage.web.model;
 
-import lombok.Data;
-
 /**
+ * 上传回调请求
+ *
+ * @param fileId   文件记录 ID，对应回调 body 中的 x:fileId 自定义变量
+ * @param key      文件在存储中的 key
+ * @param hash     文件哈希（七牛 etag）
+ * @param bucket   存储桶名称
+ * @param size     文件大小（字节，七牛 fsize）
+ * @param mimeType 文件 MIME 类型
  * @author kewen
  * @since 2023-06-19
  */
-@Data
-public class UploadCallbackReq {
-    /** 文件记录 ID，对应回调 body 中的 x:fileId 自定义变量 */
-    private Long fileId;
-    /** 文件在存储中的 key */
-    private String key;
-    /** 文件哈希（七牛 etag） */
-    private String hash;
-    /** 存储桶名称 */
-    private String bucket;
-    /** 文件大小（字节，七牛 fsize） */
-    private Long size;
-    /** 文件 MIME 类型 */
-    private String mimeType;
-
-
+public record UploadCallbackReq(
+        Long fileId,
+        String key,
+        String hash,
+        String bucket,
+        Long size,
+        String mimeType) {
 }

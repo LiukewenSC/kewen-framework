@@ -39,7 +39,7 @@ Kewen Framework is a Java 21 + Spring Boot 4.1 multi-module framework focused on
 | Persistence | MyBatis-Plus / MySQL | 3.5.18 / 8.0+ |
 | SQL parsing | JSQLParser | 4.9 (managed by MyBatis-Plus) |
 | JSON | FastJSON2 / Jackson | 2.0.66 / 3.x |
-| Utilities | Hutool / Lombok / Guava | From the project BOM |
+| Utilities | Hutool / Guava | From the project BOM |
 | Session | spring-session-jdbc | From the Spring Boot BOM |
 | Single sign-on | spring-security-oauth2-client / spring-security-saml2-service-provider | From the Spring Security BOM |
 

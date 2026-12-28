@@ -3,7 +3,6 @@ package com.cu.framework.sample.authcore.authobject;
 import com.cu.framework.auth.core.entity.AuthConstant;
 import com.cu.framework.auth.core.entity.IFlagAuthEntity;
 import com.cu.framework.auth.core.exception.AuthEntityException;
-import lombok.Data;
 import org.apache.commons.lang3.tuple.Pair;
 
 /**
@@ -18,25 +17,35 @@ import org.apache.commons.lang3.tuple.Pair;
  * @author kewen
  * @since 2026-10-20
  */
-@Data
 public class DeptRole implements IFlagAuthEntity {
-
     private static final long serialVersionUID = 1L;
-    /** 组合权限中部门部分的位置 */
+    /**
+     * 组合权限中部门部分的位置
+     */
     private static final int DEPT_POSITION = 0;
-    /** 组合权限中角色部分的位置 */
+    /**
+     * 组合权限中角色部分的位置
+     */
     private static final int ROLE_POSITION = 1;
-
-    /** 组合权限标记：两个下划线分隔的组成部分，决定收发时的位置数为 2 */
+    /**
+     * 组合权限标记：两个下划线分隔的组成部分，决定收发时的位置数为 2
+     */
     public static final String FLAG = "DEPT" + AuthConstant.AUTH_SUB_SPLIT + "ROLE";
-
-    /** 位置 0：部门ID */
+    /**
+     * 位置 0：部门ID
+     */
     private Long deptId;
-    /** 位置 0：部门名 */
+    /**
+     * 位置 0：部门名
+     */
     private String deptName;
-    /** 位置 1：角色ID，与 {@link DemoRole} 保持同一形态（字符串） */
+    /**
+     * 位置 1：角色ID，与 {@link DemoRole} 保持同一形态（字符串）
+     */
     private String roleId;
-    /** 位置 1：角色名 */
+    /**
+     * 位置 1：角色名
+     */
     private String roleName;
 
     public DeptRole() {
@@ -85,5 +94,105 @@ public class DeptRole implements IFlagAuthEntity {
         } else {
             throw new AuthEntityException("权限字符串格式错误: " + pos + "-" + posAuth);
         }
+    }
+
+    /**
+     * 位置 0：部门ID
+     */
+    public Long getDeptId() {
+        return this.deptId;
+    }
+
+    /**
+     * 位置 0：部门名
+     */
+    public String getDeptName() {
+        return this.deptName;
+    }
+
+    /**
+     * 位置 1：角色ID，与 {@link DemoRole} 保持同一形态（字符串）
+     */
+    public String getRoleId() {
+        return this.roleId;
+    }
+
+    /**
+     * 位置 1：角色名
+     */
+    public String getRoleName() {
+        return this.roleName;
+    }
+
+    /**
+     * 位置 0：部门ID
+     */
+    public void setDeptId(final Long deptId) {
+        this.deptId = deptId;
+    }
+
+    /**
+     * 位置 0：部门名
+     */
+    public void setDeptName(final String deptName) {
+        this.deptName = deptName;
+    }
+
+    /**
+     * 位置 1：角色ID，与 {@link DemoRole} 保持同一形态（字符串）
+     */
+    public void setRoleId(final String roleId) {
+        this.roleId = roleId;
+    }
+
+    /**
+     * 位置 1：角色名
+     */
+    public void setRoleName(final String roleName) {
+        this.roleName = roleName;
+    }
+
+    @Override
+    public boolean equals(final Object o) {
+        if (o == this) return true;
+        if (!(o instanceof DeptRole)) return false;
+        final DeptRole other = (DeptRole) o;
+        if (!other.canEqual((Object) this)) return false;
+        final Object this$deptId = this.getDeptId();
+        final Object other$deptId = other.getDeptId();
+        if (this$deptId == null ? other$deptId != null : !this$deptId.equals(other$deptId)) return false;
+        final Object this$deptName = this.getDeptName();
+        final Object other$deptName = other.getDeptName();
+        if (this$deptName == null ? other$deptName != null : !this$deptName.equals(other$deptName)) return false;
+        final Object this$roleId = this.getRoleId();
+        final Object other$roleId = other.getRoleId();
+        if (this$roleId == null ? other$roleId != null : !this$roleId.equals(other$roleId)) return false;
+        final Object this$roleName = this.getRoleName();
+        final Object other$roleName = other.getRoleName();
+        if (this$roleName == null ? other$roleName != null : !this$roleName.equals(other$roleName)) return false;
+        return true;
+    }
+    protected boolean canEqual(final Object other) {
+        return other instanceof DeptRole;
+    }
+
+    @Override
+    public int hashCode() {
+        final int PRIME = 59;
+        int result = 1;
+        final Object $deptId = this.getDeptId();
+        result = result * PRIME + ($deptId == null ? 43 : $deptId.hashCode());
+        final Object $deptName = this.getDeptName();
+        result = result * PRIME + ($deptName == null ? 43 : $deptName.hashCode());
+        final Object $roleId = this.getRoleId();
+        result = result * PRIME + ($roleId == null ? 43 : $roleId.hashCode());
+        final Object $roleName = this.getRoleName();
+        result = result * PRIME + ($roleName == null ? 43 : $roleName.hashCode());
+        return result;
+    }
+
+    @Override
+    public String toString() {
+        return "DeptRole(deptId=" + this.getDeptId() + ", deptName=" + this.getDeptName() + ", roleId=" + this.getRoleId() + ", roleName=" + this.getRoleName() + ")";
     }
 }

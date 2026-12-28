@@ -26,22 +26,26 @@ public class ApiJsonContractTest {
 
     @Test
     public void meetingRoomModelsMatchOriginalResponseFields() throws Exception {
+        Assertions.assertTrue(MeetingRoomResp.class.isRecord());
+        Assertions.assertTrue(MeetingRoomResult.class.isRecord());
+        Assertions.assertTrue(MeetingRoomUpdateReq.class.isRecord());
         Set<String> entityFields = fieldNames(new MeetingRoom());
-        Assertions.assertEquals(entityFields, fieldNames(new MeetingRoomResp()));
+        Assertions.assertEquals(entityFields, fieldNamesOf(MeetingRoomResp.class));
         Set<String> expectedResult = new TreeSet<>(entityFields);
         expectedResult.add("authObject");
-        Assertions.assertEquals(expectedResult, fieldNames(new MeetingRoomResult()));
+        Assertions.assertEquals(expectedResult, fieldNamesOf(MeetingRoomResult.class));
         Set<String> expectedUpdate = new TreeSet<>(expectedResult);
         expectedUpdate.add("dataIds");
-        Assertions.assertEquals(expectedUpdate, fieldNames(new MeetingRoomUpdateReq()));
+        Assertions.assertEquals(expectedUpdate, fieldNamesOf(MeetingRoomUpdateReq.class));
     }
 
     @Test
     public void businessResponseMatchesOriginalEntityFields() throws Exception {
+        Assertions.assertTrue(TestauthAnnotationBusinessResp.class.isRecord());
         Set<String> expected = new TreeSet<>(fieldNames(new TestauthAnnotationBusiness()));
         expected.remove("deleted");
         expected.add("isDeleted");
-        Assertions.assertEquals(expected, fieldNames(new TestauthAnnotationBusinessResp()));
+        Assertions.assertEquals(expected, fieldNamesOf(TestauthAnnotationBusinessResp.class));
     }
 
     private Set<String> fieldNames(Object value) throws Exception {
@@ -49,5 +53,18 @@ public class ApiJsonContractTest {
         Set<String> fields = new TreeSet<>();
         fields.addAll(node.propertyNames());
         return fields;
+    }
+
+    private Set<String> fieldNamesOf(Class<?> type) throws Exception {
+        Object value;
+        if (type.isRecord()) {
+            Class<?>[] componentTypes = java.util.Arrays.stream(type.getRecordComponents())
+                    .map(java.lang.reflect.RecordComponent::getType)
+                    .toArray(Class<?>[]::new);
+            value = type.getDeclaredConstructor(componentTypes).newInstance(new Object[componentTypes.length]);
+        } else {
+            value = type.getDeclaredConstructor().newInstance();
+        }
+        return fieldNames(value);
     }
 }

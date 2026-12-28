@@ -1,7 +1,5 @@
 package com.cu.framework.sample.authcore.web;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
@@ -19,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +33,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/workOrder")
-@RequiredArgsConstructor
 public class WorkOrderController {
-
     private final WorkOrderMapper workOrderMapper;
     private final ExecutionLogMapper executionLogMapper;
 
@@ -179,10 +174,10 @@ public class WorkOrderController {
     @AuthDataOperation(businessFunction = "work_order", operate = "edit")
     @PostMapping("/update")
     public Result<Map<String, Object>> update(@RequestBody OrderEditReq req) {
-        executionLogMapper.insert("workOrder.update", String.valueOf(req.getId()), req.getTitle());
+        executionLogMapper.insert("workOrder.update", String.valueOf(req.id()), req.title());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("id", req.getId());
+        body.put("id", req.id());
         return Result.success(body);
     }
 
@@ -197,10 +192,10 @@ public class WorkOrderController {
     @AuthDataOperation(businessFunction = "work_order", operate = "approve")
     @PostMapping("/approve")
     public Result<Map<String, Object>> approve(@RequestBody OrderEditReq req) {
-        executionLogMapper.insert("workOrder.approve", String.valueOf(req.getId()), "审批");
+        executionLogMapper.insert("workOrder.approve", String.valueOf(req.id()), "审批");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("id", req.getId());
+        body.put("id", req.id());
         return Result.success(body);
     }
 
@@ -215,10 +210,10 @@ public class WorkOrderController {
     @AuthDataOperation(businessFunction = "work_order", operate = "approve")
     @PostMapping("/batchApprove")
     public Result<Map<String, Object>> batchApprove(@RequestBody OrderBatchReq req) {
-        executionLogMapper.insert("workOrder.batchApprove", join(req.getIds()), "批量审批");
+        executionLogMapper.insert("workOrder.batchApprove", join(req.ids()), "批量审批");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("ids", req.getIds());
+        body.put("ids", req.ids());
         return Result.success(body);
     }
 
@@ -230,8 +225,8 @@ public class WorkOrderController {
      */
     @PostMapping("/updateUnchecked")
     public Result<Map<String, Object>> updateUnchecked(@RequestBody OrderEditReq req) {
-        executionLogMapper.insert("workOrder.updateUnchecked", String.valueOf(req.getId()), "未声明判定");
-        int rows = workOrderMapper.updateStatus(req.getId(), "unchecked");
+        executionLogMapper.insert("workOrder.updateUnchecked", String.valueOf(req.id()), "未声明判定");
+        int rows = workOrderMapper.updateStatus(req.id(), "unchecked");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
         body.put("updated", rows);
@@ -259,5 +254,9 @@ public class WorkOrderController {
             }
         }
         return builder.toString();
+    }
+    public WorkOrderController(final WorkOrderMapper workOrderMapper, final ExecutionLogMapper executionLogMapper) {
+        this.workOrderMapper = workOrderMapper;
+        this.executionLogMapper = executionLogMapper;
     }
 }

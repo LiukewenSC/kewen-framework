@@ -1,7 +1,5 @@
 package com.cu.framework.sample.authcore.web;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
@@ -13,7 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.Map;
 
 /**
@@ -28,9 +25,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/authData")
-@RequiredArgsConstructor
 public class AuthDataAdminController {
-
     private final DemoAuthAdminService demoAuthAdminService;
 
     /**
@@ -72,6 +67,9 @@ public class AuthDataAdminController {
     @AuthDataOperation(businessFunction = "demo_admin", operate = "unified")
     @PostMapping("/fill")
     public Result<Map<String, Object>> fill(@RequestBody GrantReq req) {
-        return Result.success(demoAuthAdminService.fill(req.getBizModule(), req.getAction(), req.getBizDataId()));
+        return Result.success(demoAuthAdminService.fill(req.bizModule(), req.action(), req.bizDataId()));
+    }
+    public AuthDataAdminController(final DemoAuthAdminService demoAuthAdminService) {
+        this.demoAuthAdminService = demoAuthAdminService;
     }
 }

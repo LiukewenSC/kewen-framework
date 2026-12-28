@@ -1,7 +1,5 @@
 package com.cu.framework.sample.authcore.web;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthDataOperation;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
@@ -21,7 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,9 +31,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/asset")
-@RequiredArgsConstructor
 public class AssetController {
-
     private final AssetMapper assetMapper;
     private final ExecutionLogMapper executionLogMapper;
     private final DemoBusinessService demoBusinessService;
@@ -72,8 +67,8 @@ public class AssetController {
     @AuthDataOperation(businessFunction = "asset", operate = "edit")
     @PostMapping("/update")
     public Result<Map<String, Object>> update(@RequestBody AssetEditReq req) {
-        executionLogMapper.insert("asset.update", String.valueOf(req.getAssetId()), req.getName());
-        int rows = assetMapper.updateName(req.getAssetId(), req.getName());
+        executionLogMapper.insert("asset.update", String.valueOf(req.assetId()), req.name());
+        int rows = assetMapper.updateName(req.assetId(), req.name());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
         body.put("updated", rows);
@@ -92,11 +87,11 @@ public class AssetController {
     @AuthDataOperation(businessFunction = "asset", operate = "edit")
     @PostMapping("/updateIntegerForm")
     public Result<Map<String, Object>> updateIntegerForm(@RequestBody AssetEditShortFormReq req) {
-        executionLogMapper.insert("asset.updateIntegerForm", String.valueOf(req.getAssetId()), "整型短形态");
-        int rows = assetMapper.updateName(Long.valueOf(req.getAssetId()), "short-form");
+        executionLogMapper.insert("asset.updateIntegerForm", String.valueOf(req.assetId()), "整型短形态");
+        int rows = assetMapper.updateName(Long.valueOf(req.assetId()), "short-form");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("submittedForm", req.getAssetId());
+        body.put("submittedForm", req.assetId());
         body.put("updated", rows);
         return Result.success(body);
     }
@@ -112,10 +107,10 @@ public class AssetController {
     @AuthDataOperation(businessFunction = "asset", operate = "edit")
     @PostMapping("/batchUpdate")
     public Result<Map<String, Object>> batchUpdate(@RequestBody OrderBatchReq req) {
-        executionLogMapper.insert("asset.batchUpdate", String.valueOf(req.getIds()), "批量");
+        executionLogMapper.insert("asset.batchUpdate", String.valueOf(req.ids()), "批量");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
-        body.put("ids", req.getIds());
+        body.put("ids", req.ids());
         return Result.success(body);
     }
 
@@ -129,9 +124,7 @@ public class AssetController {
     @AuthMenuDoc(name = "分散承载的资产编辑")
     @PostMapping("/scattered")
     public Result<Map<String, Object>> scattered(@RequestBody ScatteredReq req) {
-        return Result.success(demoBusinessService.scattered(req.getPrimary(),
-                req.getMany() == null ? java.util.Collections.emptyList() : req.getMany(),
-                req.moreArray()));
+        return Result.success(demoBusinessService.scattered(req.primary(), req.many() == null ? java.util.Collections.emptyList() : req.many(), req.moreArray()));
     }
 
     /**
@@ -142,10 +135,15 @@ public class AssetController {
      */
     @PostMapping("/renameUnchecked")
     public Result<Map<String, Object>> renameUnchecked(@RequestBody AssetEditReq req) {
-        int rows = demoBusinessService.renameUnchecked(req.getAssetId(), req.getName());
+        int rows = demoBusinessService.renameUnchecked(req.assetId(), req.name());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("executed", true);
         body.put("updated", rows);
         return Result.success(body);
+    }
+    public AssetController(final AssetMapper assetMapper, final ExecutionLogMapper executionLogMapper, final DemoBusinessService demoBusinessService) {
+        this.assetMapper = assetMapper;
+        this.executionLogMapper = executionLogMapper;
+        this.demoBusinessService = demoBusinessService;
     }
 }

@@ -64,10 +64,8 @@ public class JsonAuthenticationSuccessHandler implements SecurityAuthenticationS
         // 同一 principal 会被写入 session，清空密码，避免哈希随会话持久化
         SecurityUser securityUser = (SecurityUser) principal;
         securityUser.setPassword("");
-        LoginSuccessResult loginSuccessResult = LoginSuccessResult.of(securityUser);
-
-        loginSuccessResult.setToken(request.getSession().getId());
-        loginSuccessResult.setLoginTime(LocalDateTime.now());
+        LoginSuccessResult loginSuccessResult = LoginSuccessResult.of(
+                securityUser, request.getSession().getId(), LocalDateTime.now());
         Object result =  resultResolver.resolver(request,response, loginSuccessResult);
         writeResponseBody(response, result);
     }

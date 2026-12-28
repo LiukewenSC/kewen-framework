@@ -15,10 +15,7 @@ import org.junit.Test;
 public class RbacMenuApiControllerTest {
 
     private MenuApiSaveReq req(Integer authType, SimpleAuthObject authObject) {
-        MenuApiSaveReq req = new MenuApiSaveReq();
-        req.setAuthType(authType);
-        req.setAuthObject(authObject);
-        return req;
+        return new MenuApiSaveReq(null, null, null, null, null, authType, authObject);
     }
 
     private SimpleAuthObject authObjectWithOneUser() {

@@ -111,7 +111,6 @@ public class CodeGenerator {
                                 .enableFileOverride()
                                 .enableChainModel()//开启链式模型
                                 //.enableActiveRecord() //开启 ActiveRecord 模式
-                                .enableLombok()//开启lombok
                                 //.enableRemoveIsPrefix()//开启 Boolean 类型字段移除 is 前缀
                                 .enableTableFieldAnnotation()//开启生成实体时生成字段注解
                                 //.enableColumnConstant()

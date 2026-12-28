@@ -143,12 +143,12 @@ public class RbacOrganizationServiceTest {
         );
         List<UserDeptResp> resps = RbacOrganizationService.buildUserDeptResps(rows, lookup(tree));
         Assert.assertEquals("不存在的部门应被忽略且重复部门合并", 2, resps.size());
-        Assert.assertEquals("主要部门排首位", Long.valueOf(2L), resps.get(0).getDeptId());
-        Assert.assertEquals(Integer.valueOf(1), resps.get(0).getIsPrimary());
-        Assert.assertEquals("研发部", resps.get(0).getName());
-        Assert.assertEquals(Long.valueOf(1L), resps.get(0).getParentId());
-        Assert.assertEquals(Long.valueOf(3L), resps.get(1).getDeptId());
-        Assert.assertEquals(Integer.valueOf(0), resps.get(1).getIsPrimary());
+        Assert.assertEquals("主要部门排首位", Long.valueOf(2L), resps.get(0).deptId());
+        Assert.assertEquals(Integer.valueOf(1), resps.get(0).isPrimary());
+        Assert.assertEquals("研发部", resps.get(0).name());
+        Assert.assertEquals(Long.valueOf(1L), resps.get(0).parentId());
+        Assert.assertEquals(Long.valueOf(3L), resps.get(1).deptId());
+        Assert.assertEquals(Integer.valueOf(0), resps.get(1).isPrimary());
     }
 
     @Test

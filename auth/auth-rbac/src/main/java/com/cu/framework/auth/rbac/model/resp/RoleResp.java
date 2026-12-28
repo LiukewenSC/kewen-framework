@@ -2,7 +2,6 @@ package com.cu.framework.auth.rbac.model.resp;
 
 import com.cu.framework.auth.rbac.mp.entity.SysRole;
 import com.cu.framework.basic.utils.BeanUtil;
-import lombok.Data;
 
 import java.time.LocalDateTime;
 
@@ -12,23 +11,12 @@ import java.time.LocalDateTime;
  * @author kewen
  * @since 2026-12-26
  */
-@Data
-public class RoleResp {
-
-    /** 角色 ID */
-    private Long id;
-
-    /** 角色名称 */
-    private String name;
-
-    /** 创建时间 */
-    private LocalDateTime createTime;
-
-    /** 更新时间 */
-    private LocalDateTime updateTime;
-
-    /** 关联用户数 */
-    private Integer userCount;
+public record RoleResp(
+        Long id,
+        String name,
+        LocalDateTime createTime,
+        LocalDateTime updateTime,
+        Integer userCount) {
 
     /**
      * 从角色实体转换详情响应基础字段
@@ -38,5 +26,9 @@ public class RoleResp {
      */
     public static RoleResp from(SysRole role) {
         return BeanUtil.toBean(role, RoleResp.class);
+    }
+
+    public RoleResp withUserCount(Integer userCount) {
+        return new RoleResp(id, name, createTime, updateTime, userCount);
     }
 }

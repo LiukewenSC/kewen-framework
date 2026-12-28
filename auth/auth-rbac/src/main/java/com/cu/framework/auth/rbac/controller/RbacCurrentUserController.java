@@ -1,7 +1,5 @@
 package com.cu.framework.auth.rbac.controller;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.core.entity.FlatteningAuthority;
 import com.cu.framework.auth.rbac.composite.SysAuthMenuComposite;
@@ -15,7 +13,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.Collection;
 import java.util.List;
 
@@ -25,11 +22,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/currentUser")
-@RequiredArgsConstructor
 public class RbacCurrentUserController {
-
     private final SysAuthMenuComposite sysAuthMenuComposite;
-
     private final RbacCurrentUserService rbacCurrentUserService;
     private final AuthCurrentUserContextHolder authCurrentUserContextHolder;
 
@@ -38,19 +32,25 @@ public class RbacCurrentUserController {
      * @return 路由菜单树
      */
     @GetMapping("/routeMenus")
-    public Result<List<MenuRouteResp>> routeTrees(){
+    public Result<List<MenuRouteResp>> routeTrees() {
         Collection<FlatteningAuthority> auths = authCurrentUserContextHolder.getAuths();
         List<MenuRouteResp> menuTree = sysAuthMenuComposite.getRouteAuthMenuTree(auths);
         return Result.success(menuTree);
     }
+
     /**
      * 当前登录人修改自己的密码（POST /currentUser/updatePassword），委托给容器中的 RbacCurrentUserService 处理
      * @param req 修改密码请求，携带旧密码与新密码
      * @return 操作结果
      */
     @PostMapping("/updatePassword")
-    public Result<Void> updatePassword(@RequestBody @Validated UpdatePasswordReq req){
-        rbacCurrentUserService.updatePassword(authCurrentUserContextHolder.getUser(),req.getOldPassword(), req.getNewPassword());
+    public Result<Void> updatePassword(@RequestBody @Validated UpdatePasswordReq req) {
+        rbacCurrentUserService.updatePassword(authCurrentUserContextHolder.getUser(), req.oldPassword(), req.newPassword());
         return Result.success();
+    }
+    public RbacCurrentUserController(final SysAuthMenuComposite sysAuthMenuComposite, final RbacCurrentUserService rbacCurrentUserService, final AuthCurrentUserContextHolder authCurrentUserContextHolder) {
+        this.sysAuthMenuComposite = sysAuthMenuComposite;
+        this.rbacCurrentUserService = rbacCurrentUserService;
+        this.authCurrentUserContextHolder = authCurrentUserContextHolder;
     }
 }

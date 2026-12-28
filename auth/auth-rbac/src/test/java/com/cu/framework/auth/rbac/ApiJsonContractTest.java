@@ -56,29 +56,41 @@ public class ApiJsonContractTest {
     }
 
     @Test
+    public void pureResponseModelsAreRecords() {
+        Assert.assertTrue(UserBasicResp.class.isRecord());
+        Assert.assertTrue(UserResp.class.isRecord());
+        Assert.assertTrue(DeptBasicResp.class.isRecord());
+        Assert.assertTrue(DeptResp.class.isRecord());
+        Assert.assertTrue(RoleBasicResp.class.isRecord());
+        Assert.assertTrue(RoleResp.class.isRecord());
+        Assert.assertTrue(UserAddReq.class.isRecord());
+        Assert.assertTrue(MenuApiSaveReq.class.isRecord());
+    }
+
+    @Test
     public void userListResponseFieldsMatchOriginalEntityResponse() throws Exception {
-        Assert.assertEquals(fieldNames(new SysUser()), fieldNames(new UserBasicResp()));
+        Assert.assertEquals(fieldNames(new SysUser()), recordFields(UserBasicResp.class));
     }
 
     @Test
     public void deptAndRoleListResponseFieldsMatchOriginalEntityResponse() throws Exception {
-        Assert.assertEquals(fieldNames(new SysDept()), fieldNames(new DeptBasicResp()));
-        Assert.assertEquals(fieldNames(new SysRole()), fieldNames(new RoleBasicResp()));
+        Assert.assertEquals(fieldNames(new SysDept()), recordFields(DeptBasicResp.class));
+        Assert.assertEquals(fieldNames(new SysRole()), recordFields(RoleBasicResp.class));
     }
 
     @Test
     public void detailResponseFieldsKeepOriginalNestedSummaryShape() throws Exception {
-        Set<String> userFields = fieldNames(new UserResp());
+        Set<String> userFields = recordFields(UserResp.class);
         Set<String> expectedUserFields = new TreeSet<>(fieldNames(new SysUser()));
         expectedUserFields.addAll(Arrays.asList("depts", "roles"));
         Assert.assertEquals(expectedUserFields, userFields);
 
-        Set<String> deptFields = fieldNames(new DeptResp());
+        Set<String> deptFields = recordFields(DeptResp.class);
         Set<String> expectedDeptFields = new TreeSet<>(fieldNames(new SysDept()));
         expectedDeptFields.add("userCount");
         Assert.assertEquals(expectedDeptFields, deptFields);
 
-        Set<String> roleFields = fieldNames(new RoleResp());
+        Set<String> roleFields = recordFields(RoleResp.class);
         Set<String> expectedRoleFields = new TreeSet<>(fieldNames(new SysRole()));
         expectedRoleFields.add("userCount");
         Assert.assertEquals(expectedRoleFields, roleFields);
@@ -129,6 +141,14 @@ public class ApiJsonContractTest {
 
     private Set<String> fieldNames(Object value) throws Exception {
         return fieldNames(mapper.readTree(mapper.writeValueAsString(value)));
+    }
+
+    private Set<String> recordFields(Class<?> recordType) {
+        Set<String> fields = new TreeSet<>();
+        for (java.lang.reflect.RecordComponent component : recordType.getRecordComponents()) {
+            fields.add(component.getName());
+        }
+        return fields;
     }
 
     private Set<String> fieldNames(JsonNode node) {

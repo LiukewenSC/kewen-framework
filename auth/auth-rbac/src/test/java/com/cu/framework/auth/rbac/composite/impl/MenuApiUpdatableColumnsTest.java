@@ -45,13 +45,7 @@ public class MenuApiUpdatableColumnsTest {
 
     @Test
     public void sqlSetCarriesWhitelistedColumnsAndNeverTheRequestPath() {
-        MenuApiSaveReq req = new MenuApiSaveReq();
-        req.setId(1L);
-        req.setPath("/hijacked/path");
-        req.setName("菜单名");
-        req.setRemark("备注");
-        req.setAuthType(1);
-        req.setParentId(0L);
+        MenuApiSaveReq req = new MenuApiSaveReq(1L, "菜单名", "/hijacked/path", 0L, "备注", 1, null);
 
         String sqlSet = DefaultSysAuthMenuComposite.buildUpdatableWrapper(req).getSqlSet();
 
@@ -64,10 +58,7 @@ public class MenuApiUpdatableColumnsTest {
 
     @Test
     public void nullValuedColumnsAreNotWritten() {
-        MenuApiSaveReq req = new MenuApiSaveReq();
-        req.setId(1L);
-        req.setPath("/hijacked/path");
-        req.setRemark("只改备注");
+        MenuApiSaveReq req = new MenuApiSaveReq(1L, null, "/hijacked/path", null, "只改备注", null, null);
 
         LambdaUpdateWrapper<SysMenuApi> wrapper = DefaultSysAuthMenuComposite.buildUpdatableWrapper(req);
 

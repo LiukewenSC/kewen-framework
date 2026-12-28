@@ -1,7 +1,5 @@
 package com.cu.framework.auth.rbac.controller;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.rbac.extension.RbacOrganizationService;
@@ -26,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -36,12 +33,8 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/rbac/role")
-@RequiredArgsConstructor
 public class RbacRoleController {
-
-
     private final SysRoleMpService sysRoleMpService;
-
     private final RbacOrganizationService rbacOrganizationService;
 
     /**
@@ -51,10 +44,11 @@ public class RbacRoleController {
     @GetMapping("/list")
     @AuthMenu
     @AuthMenuDoc(name = "角色列表")
-    public Result<List<RoleBasicResp>> listRole(){
+    public Result<List<RoleBasicResp>> listRole() {
         List<RoleBasicResp> list = rbacOrganizationService.toRoleBasicResps(sysRoleMpService.list());
         return Result.success(list);
     }
+
     /**
      * 分页查询角色（GET /rbac/role/page，菜单权限"角色分页"），保持原始轻量响应，不查询关联用户数
      * @param req 分页请求参数
@@ -63,11 +57,11 @@ public class RbacRoleController {
     @GetMapping("/page")
     @AuthMenu
     @AuthMenuDoc(name = "角色分页")
-    public Result<PageResult<RoleBasicResp>> pageRole(@Validated PageReq req){
-        PageResult<RoleBasicResp> pageResult = MybatisPageExecutor.pageAndConvert(
-                req, sysRoleMpService, null, rbacOrganizationService::toRoleBasicResps);
+    public Result<PageResult<RoleBasicResp>> pageRole(@Validated PageReq req) {
+        PageResult<RoleBasicResp> pageResult = MybatisPageExecutor.pageAndConvert(req, sysRoleMpService, null, rbacOrganizationService::toRoleBasicResps);
         return Result.success(pageResult);
     }
+
     /**
      * 查询全部角色详情列表（GET /rbac/role/detail/list，菜单权限继承角色相关），附带关联用户数
      * @return 角色详情列表
@@ -75,10 +69,11 @@ public class RbacRoleController {
     @GetMapping("/detail/list")
     @AuthMenu
     @AuthMenuDoc(name = "角色详情列表")
-    public Result<List<RoleResp>> listRoleDetail(){
+    public Result<List<RoleResp>> listRoleDetail() {
         List<SysRole> list = sysRoleMpService.list();
         return Result.success(rbacOrganizationService.toRoleResps(list));
     }
+
     /**
      * 分页查询角色详情（GET /rbac/role/detail/page，菜单权限继承角色相关），附带关联用户数
      * @param req 分页请求参数
@@ -87,11 +82,11 @@ public class RbacRoleController {
     @GetMapping("/detail/page")
     @AuthMenu
     @AuthMenuDoc(name = "角色详情分页")
-    public Result<PageResult<RoleResp>> pageRoleDetail(@Validated PageReq req){
-        PageResult<RoleResp> pageResult = MybatisPageExecutor.pageAndConvert(
-                req, sysRoleMpService, null, rbacOrganizationService::toRoleResps);
+    public Result<PageResult<RoleResp>> pageRoleDetail(@Validated PageReq req) {
+        PageResult<RoleResp> pageResult = MybatisPageExecutor.pageAndConvert(req, sysRoleMpService, null, rbacOrganizationService::toRoleResps);
         return Result.success(pageResult);
     }
+
     /**
      * 新增角色（POST /rbac/role/add，菜单权限"添加角色"）
      * @param sysRole 待新增的角色
@@ -100,10 +95,11 @@ public class RbacRoleController {
     @PostMapping("/add")
     @AuthMenu
     @AuthMenuDoc(name = "添加角色")
-    public Result<Boolean> add(@RequestBody @Validated RoleAddReq req){
+    public Result<Boolean> add(@RequestBody @Validated RoleAddReq req) {
         boolean b = rbacOrganizationService.addRole(req);
         return Result.success(b);
     }
+
     /**
      * 按 ID 修改角色（POST /rbac/role/update，菜单权限"修改角色"），请求体未携带 ID 时抛出异常
      * @param sysRole 待更新的角色，ID 必填
@@ -112,10 +108,11 @@ public class RbacRoleController {
     @PostMapping("/update")
     @AuthMenu
     @AuthMenuDoc(name = "修改角色")
-    public Result<Boolean> update(@RequestBody @Validated RoleUpdateReq req){
+    public Result<Boolean> update(@RequestBody @Validated RoleUpdateReq req) {
         boolean b = rbacOrganizationService.updateRole(req);
         return Result.success(b);
     }
+
     /**
      * 按 ID 删除角色（POST /rbac/role/delete，菜单权限"删除角色"），同时清理其用户关联
      * @param idReq 携带角色 ID 的请求体
@@ -124,7 +121,7 @@ public class RbacRoleController {
     @PostMapping("/delete")
     @AuthMenu
     @AuthMenuDoc(name = "删除角色")
-    public Result<Boolean> delete(@RequestBody @Validated IdReq idReq){
+    public Result<Boolean> delete(@RequestBody @Validated IdReq idReq) {
         boolean b = rbacOrganizationService.deleteRole(idReq.getId());
         return Result.success(b);
     }
@@ -137,7 +134,7 @@ public class RbacRoleController {
     @GetMapping("/user/list")
     @AuthMenu
     @AuthMenuDoc(name = "角色用户列表")
-    public Result<List<UserResp>> listRoleUsers(@RequestParam("roleId") Long roleId){
+    public Result<List<UserResp>> listRoleUsers(@RequestParam("roleId") Long roleId) {
         return Result.success(rbacOrganizationService.listRoleUsers(roleId));
     }
 
@@ -149,11 +146,15 @@ public class RbacRoleController {
     @PostMapping("/user/save")
     @AuthMenu
     @AuthMenuDoc(name = "保存角色用户")
-    public Result<Boolean> saveRoleUsers(@RequestBody @Validated RoleUserSaveReq req){
+    public Result<Boolean> saveRoleUsers(@RequestBody @Validated RoleUserSaveReq req) {
         if (req == null) {
             throw new BizException("请求不能为空");
         }
-        rbacOrganizationService.saveRoleUsers(req.getRoleId(), req.getUserIds());
+        rbacOrganizationService.saveRoleUsers(req.roleId(), req.userIds());
         return Result.success(true);
+    }
+    public RbacRoleController(final SysRoleMpService sysRoleMpService, final RbacOrganizationService rbacOrganizationService) {
+        this.sysRoleMpService = sysRoleMpService;
+        this.rbacOrganizationService = rbacOrganizationService;
     }
 }

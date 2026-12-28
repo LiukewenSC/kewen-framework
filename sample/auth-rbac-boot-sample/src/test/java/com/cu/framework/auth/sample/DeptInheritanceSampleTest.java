@@ -101,7 +101,7 @@ public class DeptInheritanceSampleTest extends AbstractRbacSampleWebTest {
         // 且映射修正后用户部分真的被灌上了值
         UserAuthObject object = sysUserComposite.getUserAuthObjectByUsername("admin2");
         Assertions.assertNotNull(object);
-        UserAuthInfo authInfo = object.getAuthInfo();
+        UserAuthInfo authInfo = object.authInfo();
         Assertions.assertNotNull(authInfo, "有凭证的用户应装载出权限体");
         Assertions.assertNotNull(authInfo.getUser(), "映射到单个用户后 user 不再是空");
         Assertions.assertEquals(Long.valueOf(2L), authInfo.getUser().getId());

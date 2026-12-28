@@ -6,10 +6,8 @@ import com.cu.framework.auth.core.entity.CurrentUser;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
 import com.cu.framework.auth.rbac.composite.model.UserAuthInfo;
 import com.cu.framework.auth.rbac.model.UserAuthObject;
-import lombok.Setter;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
 import java.util.Collection;
 import java.util.Collections;
 
@@ -23,15 +21,15 @@ import java.util.Collections;
  * @author kewen
  * @since 2026-10-15
  */
-@Setter
 public class AuthBootSampleCurrentUserContextHolder implements AuthCurrentUserContextHolder {
-
-    /** 声明本次请求以哪个用户身份装载权限 */
+    /**
+     * 声明本次请求以哪个用户身份装载权限
+     */
     private static final String USER_HEADER = "X-Demo-User";
-
-    /** 不带身份头时的缺省用户 */
+    /**
+     * 不带身份头时的缺省用户
+     */
     private static final String DEFAULT_USERNAME = "admin";
-
     private SysUserComposite sysUserComposite;
 
     @Override
@@ -42,18 +40,18 @@ public class AuthBootSampleCurrentUserContextHolder implements AuthCurrentUserCo
     @Override
     public Collection<FlatteningAuthority> getAuths() {
         UserAuthObject authObject = getUserAuthObjectByUsername(getUsername());
-        if (authObject == null){
+        if (authObject == null) {
             return Collections.emptyList();
         }
         // 无凭证的用户装载不出权限体，这里给出空权限而不是让它解引用爆掉
-        UserAuthInfo authInfo = authObject.getAuthInfo();
+        UserAuthInfo authInfo = authObject.authInfo();
         if (authInfo == null) {
             return Collections.emptyList();
         }
         return authInfo.listBaseAuth();
     }
 
-    public UserAuthObject getUserAuthObjectByUsername(String username){
+    public UserAuthObject getUserAuthObjectByUsername(String username) {
         return sysUserComposite.getUserAuthObjectByUsername(username);
     }
 
@@ -63,8 +61,7 @@ public class AuthBootSampleCurrentUserContextHolder implements AuthCurrentUserCo
      * @return 请求头给出的用户名，缺省为 admin
      */
     private String getUsername() {
-        ServletRequestAttributes attributes =
-                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (attributes == null) {
             return DEFAULT_USERNAME;
         }
@@ -73,5 +70,8 @@ public class AuthBootSampleCurrentUserContextHolder implements AuthCurrentUserCo
             return DEFAULT_USERNAME;
         }
         return username.trim();
+    }
+    public void setSysUserComposite(final SysUserComposite sysUserComposite) {
+        this.sysUserComposite = sysUserComposite;
     }
 }

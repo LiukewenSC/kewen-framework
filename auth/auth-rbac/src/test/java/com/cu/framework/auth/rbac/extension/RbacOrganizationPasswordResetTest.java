@@ -138,8 +138,8 @@ public class RbacOrganizationPasswordResetTest {
         CredentialState state = new CredentialState();
         UserResetPasswordResp resp = service(user(7L), state).resetPassword(7L, "abc123");
 
-        Assert.assertEquals(Boolean.FALSE, resp.getGenerated());
-        Assert.assertNull("指定密码时不得回传明文", resp.getPassword());
+        Assert.assertEquals(Boolean.FALSE, resp.generated());
+        Assert.assertNull("指定密码时不得回传明文", resp.password());
         Assert.assertEquals(1, state.saveCount);
         Assert.assertEquals(0, state.updateCount);
         Assert.assertEquals(Long.valueOf(7L), state.stored.getUserId());
@@ -153,15 +153,15 @@ public class RbacOrganizationPasswordResetTest {
             CredentialState state = new CredentialState();
             UserResetPasswordResp resp = service(user(7L), state).resetPassword(7L, blank);
 
-            Assert.assertEquals("空白密码应走后台生成: [" + blank + "]", Boolean.TRUE, resp.getGenerated());
-            Assert.assertNotNull(resp.getPassword());
-            Assert.assertEquals(12, resp.getPassword().length());
-            for (char ch : resp.getPassword().toCharArray()) {
+            Assert.assertEquals("空白密码应走后台生成: [" + blank + "]", Boolean.TRUE, resp.generated());
+            Assert.assertNotNull(resp.password());
+            Assert.assertEquals(12, resp.password().length());
+            for (char ch : resp.password().toCharArray()) {
                 Assert.assertTrue("生成密码不应包含易混淆字符: " + ch,
                         RbacOrganizationService.GENERATED_PASSWORD_ALPHABET.indexOf(ch) >= 0);
             }
             Assert.assertEquals("存储的应是编码后的生成密码",
-                    "ENC(" + resp.getPassword() + ")", state.stored.getPassword());
+                    "ENC(" + resp.password() + ")", state.stored.getPassword());
             Assert.assertEquals(Boolean.TRUE, state.stored.getEnabled());
             Assert.assertEquals(1, state.saveCount);
         }
@@ -211,8 +211,8 @@ public class RbacOrganizationPasswordResetTest {
 
         UserResetPasswordResp resp = service(user(7L), state).resetPassword(7L, "newpass");
 
-        Assert.assertEquals(Boolean.FALSE, resp.getGenerated());
-        Assert.assertNull(resp.getPassword());
+        Assert.assertEquals(Boolean.FALSE, resp.generated());
+        Assert.assertNull(resp.password());
         Assert.assertEquals("已有凭证应更新而非新增", 0, state.saveCount);
         Assert.assertEquals(1, state.updateCount);
         Assert.assertNotNull(state.lastUpdateWrapper);

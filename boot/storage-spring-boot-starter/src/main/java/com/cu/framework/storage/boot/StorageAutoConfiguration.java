@@ -1,7 +1,5 @@
 package com.cu.framework.storage.boot;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.storage.core.StorageTemplate;
 import com.cu.framework.storage.core.qiniu.QiNiuStorageTemplate;
 import com.cu.framework.storage.web.FileResponseBodyAdvance;
@@ -18,7 +16,6 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 
 /**
- * 
  * @author kewen
  * @since 2023-04-24
  */
@@ -26,30 +23,16 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 @EnableConfigurationProperties({StorageProperties.class})
 @MapperScan("com.cu.framework.storage.web.mp.mapper")
 @ComponentScan("com.cu.framework.storage.web.mp")
-@RequiredArgsConstructor
 public class StorageAutoConfiguration {
-
     private final StorageProperties storageProperties;
-
 
     /**
      * 配置存储模板
      * @return 七牛云存储模板
      */
     @Bean
-    StorageTemplate storageTemplate(){
-        return new QiNiuStorageTemplate(
-                storageProperties.getAccessKey(),
-                storageProperties.getSecretKey(),
-                resolveRegion(storageProperties.getRegion()),
-                storageProperties.getBucket(),
-                storageProperties.getRootPath(),
-                storageProperties.getPublicSpaceEnabled(),
-                storageProperties.getDownloadDomain(),
-                storageProperties.getUploadCallbackUrl(),
-                storageProperties.getPersistentNotifyUrl(),
-                Boolean.TRUE.equals(storageProperties.getUseHttpsDownload())
-        );
+    StorageTemplate storageTemplate() {
+        return new QiNiuStorageTemplate(storageProperties.getAccessKey(), storageProperties.getSecretKey(), resolveRegion(storageProperties.getRegion()), storageProperties.getBucket(), storageProperties.getRootPath(), storageProperties.getPublicSpaceEnabled(), storageProperties.getDownloadDomain(), storageProperties.getUploadCallbackUrl(), storageProperties.getPersistentNotifyUrl(), Boolean.TRUE.equals(storageProperties.getUseHttpsDownload()));
     }
 
     /**
@@ -62,42 +45,49 @@ public class StorageAutoConfiguration {
     private static Region resolveRegion(String region) {
         String key = region == null ? "" : region.trim().toLowerCase();
         switch (key) {
-            case "region0": case "huadong":
-                return Region.region0();
-            case "region1": case "huabei":
-                return Region.region1();
-            case "region2": case "huanan":
-                return Region.region2();
-            case "region3": case "beimei":
-                return Region.beimei();
-            case "region4": case "xinjiapo":
-                return Region.xinjiapo();
-            case "auto": case "autoregion":
-                return Region.autoRegion();
-            default:
-                throw new IllegalArgumentException("无法识别的存储区域配置 cu.storage.region=" + region
-                        + "，可选值：region0/huadong、region1/huabei、region2/huanan、"
-                        + "region3/beimei、region4/xinjiapo、auto");
+        case "region0": 
+        case "huadong": 
+            return Region.region0();
+        case "region1": 
+        case "huabei": 
+            return Region.region1();
+        case "region2": 
+        case "huanan": 
+            return Region.region2();
+        case "region3": 
+        case "beimei": 
+            return Region.beimei();
+        case "region4": 
+        case "xinjiapo": 
+            return Region.xinjiapo();
+        case "auto": 
+        case "autoregion": 
+            return Region.autoRegion();
+        default: 
+            throw new IllegalArgumentException("无法识别的存储区域配置 cu.storage.region=" + region + "，可选值：region0/huadong、region1/huabei、region2/huanan、" + "region3/beimei、region4/xinjiapo、auto");
         }
     }
 
     @Bean
-    FileStorageEndpoint storageController(FileStorageProcessor fileStorageProcessor){
+    FileStorageEndpoint storageController(FileStorageProcessor fileStorageProcessor) {
         return new FileStorageEndpoint(fileStorageProcessor);
     }
+
     @Bean
-    FileStorageCallbackEndpoint storageUploadCallback(FileStorageProcessor fileStorageProcessor){
+    FileStorageCallbackEndpoint storageUploadCallback(FileStorageProcessor fileStorageProcessor) {
         return new FileStorageCallbackEndpoint(fileStorageProcessor);
     }
 
     @Bean
-    FileResponseBodyAdvance fileResponseBodyAdvance(FileStorageProcessor fileStorageProcessor){
+    FileResponseBodyAdvance fileResponseBodyAdvance(FileStorageProcessor fileStorageProcessor) {
         return new FileResponseBodyAdvance(fileStorageProcessor);
     }
 
     @Bean
-    FileStorageProcessor storageService(StorageTemplate storageTemplate,
-                                        SysStorageFileMpService sysStorageFileMpService){
+    FileStorageProcessor storageService(StorageTemplate storageTemplate, SysStorageFileMpService sysStorageFileMpService) {
         return new DefaultFileStorageProcessor(storageTemplate, sysStorageFileMpService);
+    }
+    public StorageAutoConfiguration(final StorageProperties storageProperties) {
+        this.storageProperties = storageProperties;
     }
 }

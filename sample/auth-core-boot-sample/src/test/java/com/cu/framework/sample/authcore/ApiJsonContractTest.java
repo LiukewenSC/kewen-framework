@@ -32,18 +32,27 @@ public class ApiJsonContractTest {
 
     @Test
     public void responseModelsMatchOriginalEntityResponseFields() throws Exception {
-        Assertions.assertEquals(fieldNames(new Asset()), fieldNames(new AssetResp()));
-        Assertions.assertEquals(fieldNames(new WorkOrder()), fieldNames(new WorkOrderResp()));
-        Assertions.assertEquals(fieldNames(new MenuApiPO()), fieldNames(new MenuApiPOResp()));
-        Assertions.assertEquals(fieldNames(new AuthDataRow()), fieldNames(new AuthDataRowResp()));
-        Assertions.assertEquals(fieldNames(new TableCount()), fieldNames(new TableCountResp()));
-        Assertions.assertEquals(fieldNames(new ExecutionLog()), fieldNames(new ExecutionLogResp()));
+        Assertions.assertTrue(AssetResp.class.isRecord());
+        Assertions.assertEquals(fieldNames(new Asset()), recordFields(AssetResp.class));
+        Assertions.assertEquals(fieldNames(new WorkOrder()), recordFields(WorkOrderResp.class));
+        Assertions.assertEquals(fieldNames(new MenuApiPO()), recordFields(MenuApiPOResp.class));
+        Assertions.assertEquals(fieldNames(new AuthDataRow()), recordFields(AuthDataRowResp.class));
+        Assertions.assertEquals(fieldNames(new TableCount()), recordFields(TableCountResp.class));
+        Assertions.assertEquals(fieldNames(new ExecutionLog()), recordFields(ExecutionLogResp.class));
     }
 
     private Set<String> fieldNames(Object value) throws Exception {
         JsonNode node = mapper.readTree(mapper.writeValueAsString(value));
         Set<String> fields = new TreeSet<>();
         fields.addAll(node.propertyNames());
+        return fields;
+    }
+
+    private Set<String> recordFields(Class<?> type) {
+        Set<String> fields = new TreeSet<>();
+        for (java.lang.reflect.RecordComponent component : type.getRecordComponents()) {
+            fields.add(component.getName());
+        }
         return fields;
     }
 }

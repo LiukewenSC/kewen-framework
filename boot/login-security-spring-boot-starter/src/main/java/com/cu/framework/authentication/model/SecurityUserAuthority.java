@@ -1,6 +1,5 @@
 package com.cu.framework.authentication.model;
 
-import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 
 public class SecurityUserAuthority implements GrantedAuthority {

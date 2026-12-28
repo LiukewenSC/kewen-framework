@@ -1,5 +1,9 @@
 package com.cu.framework.basic.logger;
 
+import org.slf4j.LoggerFactory;
+
+import org.slf4j.Logger;
+
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.cu.framework.basic.filter.EarlyRequestFilter;
@@ -8,13 +12,11 @@ import com.cu.framework.basic.logger.request.RequestLoggerEvent;
 import com.cu.framework.basic.logger.request.RequestLogger;
 import com.cu.framework.basic.logger.trace.TraceContext;
 import com.cu.framework.basic.utils.RequestIpUtil;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationEventPublisherAware;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.support.RequestContext;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,9 +32,8 @@ import java.util.Map;
  * @since 2023-04-26
  */
 @Order(3)
-@Slf4j
-public class RequestLoggerFilter implements EarlyRequestFilter , ApplicationEventPublisherAware {
-
+public class RequestLoggerFilter implements EarlyRequestFilter, ApplicationEventPublisherAware {
+    private static final Logger log = LoggerFactory.getLogger(RequestLoggerFilter.class);
     ApplicationEventPublisher applicationEventPublisher;
 
     /**
@@ -42,40 +43,19 @@ public class RequestLoggerFilter implements EarlyRequestFilter , ApplicationEven
      */
     @Override
     public void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-
         Map<String, String> headers = parseHeaders(request);
-
         String params = parsParams(request);
-
         BodyHttpServletRequest innerRequest = new BodyHttpServletRequest(request);
-
-        RequestLogger requestLogger = new RequestLogger()
-                .setTraceId(TraceContext.get())
-                .setIp(RequestIpUtil.getIp(request))
-                .setUrl(request.getRequestURI())
-                .setMethod(request.getMethod())
-                .setParams(params)
-                .setBody(parseBody(innerRequest))
-                .setHeaders(headers)
-                ;
-
-        log.info("请求ip:{},请求路径:{},请求方法{},请求params参数:{},请求body参数:{}",
-                requestLogger.getIp(),
-                requestLogger.getUrl(),
-                requestLogger.getMethod(),
-                requestLogger.getParams(),
-                requestLogger.getBody()
-        );
-
+        RequestLogger requestLogger = new RequestLogger().setTraceId(TraceContext.get()).setIp(RequestIpUtil.getIp(request)).setUrl(request.getRequestURI()).setMethod(request.getMethod()).setParams(params).setBody(parseBody(innerRequest)).setHeaders(headers);
+        log.info("请求ip:{},请求路径:{},请求方法{},请求params参数:{},请求body参数:{}", requestLogger.getIp(), requestLogger.getUrl(), requestLogger.getMethod(), requestLogger.getParams(), requestLogger.getBody());
         //记录请求和时长
         long start = System.currentTimeMillis();
         try {
-            filterChain.doFilter(innerRequest,response);
+            filterChain.doFilter(innerRequest, response);
         } finally {
             long end = System.currentTimeMillis();
             int millisecond = (int) (end - start);
             requestLogger.setExecMillisecond(millisecond);
-
             //发布请求持久化事件
             applicationEventPublisher.publishEvent(new RequestLoggerEvent(requestLogger));
         }
@@ -86,12 +66,12 @@ public class RequestLoggerFilter implements EarlyRequestFilter , ApplicationEven
      * @param request
      * @return
      */
-    private Map<String, String> parseHeaders(HttpServletRequest request){
+    private Map<String, String> parseHeaders(HttpServletRequest request) {
         Map<String, String> headers = new HashMap<>();
         Enumeration<String> headerNames = request.getHeaderNames();
         while (headerNames.hasMoreElements()) {
             String element = headerNames.nextElement();
-            headers.put(element,request.getHeader(element));
+            headers.put(element, request.getHeader(element));
         }
         return headers;
     }
@@ -101,19 +81,19 @@ public class RequestLoggerFilter implements EarlyRequestFilter , ApplicationEven
      * @param request
      * @return
      */
-    private String parsParams(HttpServletRequest request){
+    private String parsParams(HttpServletRequest request) {
         Map<String, String[]> parameterMaps = request.getParameterMap();
         HashMap<Object, Object> parameterMap = new HashMap<>(parameterMaps.size());
         for (Map.Entry<String, String[]> entry : parameterMaps.entrySet()) {
             String key = entry.getKey();
             String[] values = entry.getValue();
-            if (values.length==1){
-                parameterMap.put(key,values[0]);
+            if (values.length == 1) {
+                parameterMap.put(key, values[0]);
             } else {
-                parameterMap.put(key,values);
+                parameterMap.put(key, values);
             }
         }
-        return parameterMap.isEmpty()?null:JSONObject.toJSONString(parameterMap);
+        return parameterMap.isEmpty() ? null : JSONObject.toJSONString(parameterMap);
     }
 
     /**
@@ -121,13 +101,13 @@ public class RequestLoggerFilter implements EarlyRequestFilter , ApplicationEven
      * @param request
      * @return
      */
-    private Object parseBody(BodyHttpServletRequest request){
+    private Object parseBody(BodyHttpServletRequest request) {
         byte[] body = request.getBody();
-        return body==null? null:JSON.parse(body);
+        return body == null ? null : JSON.parse(body);
     }
 
     @Override
     public void setApplicationEventPublisher(ApplicationEventPublisher applicationEventPublisher) {
-        this.applicationEventPublisher=applicationEventPublisher;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 }

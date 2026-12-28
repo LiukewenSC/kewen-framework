@@ -61,16 +61,14 @@ public class RbacSecurityUserDetailsServiceTest {
     }
 
     private static UserAuthObject userAuthObject(boolean withCredential, UserAuthInfo authInfo) {
-        UserAuthObject object = new UserAuthObject();
-        object.setSysUser(new SysUser().setId(7L).setName("使用者").setUsername("user7"));
+        SysUser sysUser = new SysUser().setId(7L).setName("使用者").setUsername("user7");
+        SysUserCredential credential = null;
         if (withCredential) {
-            SysUserCredential credential = new SysUserCredential();
+            credential = new SysUserCredential();
             credential.setPassword("{noop}pw");
             credential.setEnabled(true);
-            object.setSysUserCredential(credential);
         }
-        object.setAuthInfo(authInfo);
-        return object;
+        return new UserAuthObject(sysUser, credential, authInfo);
     }
 
     private static RbacSecurityUserDetailsService service(UserAuthObject userAuthObject) {

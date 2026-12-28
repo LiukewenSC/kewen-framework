@@ -52,7 +52,7 @@ Kewen Framework 是一个 Java + Spring Boot 多模块框架，专注解决企�
 | 持久层 | MyBatis-Plus / MySQL | 3.5.18 / 8.0+ |
 | SQL 解析 | JSQLParser | 4.9（由 MyBatis-Plus 管理） |
 | JSON | FastJSON2 / Jackson | 2.0.66 / 3.x |
-| 工具 | Hutool / Lombok / Guava | 随项目 BOM |
+| 工具 | Hutool / Guava | 随项目 BOM |
 | 会话 | spring-session-jdbc | 随 Spring Boot BOM |
 | 单点登录 | spring-security-oauth2-client / spring-security-saml2-service-provider | 随 Spring Security BOM |
 

@@ -143,7 +143,7 @@ public class RbacOrganizationService {
         if (req == null) {
             throw new BizException("用户信息不能为空");
         }
-        UserDeptAssignment assignment = normalizeUserDeptAssignment(req.getPrimaryDeptId(), req.getExtraDeptIds());
+        UserDeptAssignment assignment = normalizeUserDeptAssignment(req.primaryDeptId(), req.extraDeptIds());
         requireDeptsExist(assignment.allDeptIds());
         SysUser user = BeanUtil.toBean(req, SysUser.class);
         boolean saved = sysUserMpService.save(user);
@@ -191,10 +191,7 @@ public class RbacOrganizationService {
                 throw new BizException("重置密码失败");
             }
         }
-        UserResetPasswordResp resp = new UserResetPasswordResp();
-        resp.setGenerated(generated);
-        resp.setPassword(generated ? plainPassword : null);
-        return resp;
+        return new UserResetPasswordResp(generated, generated ? plainPassword : null);
     }
 
     /**
@@ -308,7 +305,7 @@ public class RbacOrganizationService {
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean updateUser(UserUpdateReq req) {
-        if (req == null || req.getId() == null) {
+        if (req == null || req.id() == null) {
             throw new BizException("用户ID为空");
         }
         SysUser user = BeanUtil.toBean(req, SysUser.class);
@@ -331,7 +328,7 @@ public class RbacOrganizationService {
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean updateRole(RoleUpdateReq req) {
-        if (req == null || req.getId() == null) {
+        if (req == null || req.id() == null) {
             throw new BizException("角色ID为空");
         }
         return sysRoleMpService.updateById(BeanUtil.toBean(req, SysRole.class));
@@ -376,9 +373,8 @@ public class RbacOrganizationService {
         final Map<Long, SysRole> finalRoleMap = roleMap;
         List<UserResp> result = new ArrayList<>(users.size());
         for (SysUser user : users) {
-            UserResp resp = BeanUtil.toBean(user, UserResp.class);
             List<SysUserDept> deptRows = finalDeptsByUser.getOrDefault(user.getId(), Collections.emptyList());
-            resp.setDepts(buildUserDeptResps(deptRows, finalDeptMap::get));
+            UserResp resp = UserResp.from(user).withDepts(buildUserDeptResps(deptRows, finalDeptMap::get));
             List<RoleBasicResp> roles = new ArrayList<>();
             Set<Long> seenRoleIds = new HashSet<>();
             for (SysUserRole userRole : finalRolesByUser.getOrDefault(user.getId(), Collections.emptyList())) {
@@ -387,9 +383,8 @@ public class RbacOrganizationService {
                     roles.add(RoleBasicResp.from(role));
                 }
             }
-            roles.sort(Comparator.comparing(RoleBasicResp::getId, Comparator.nullsLast(Long::compareTo)));
-            resp.setRoles(roles);
-            result.add(resp);
+            roles.sort(Comparator.comparing(RoleBasicResp::id, Comparator.nullsLast(Long::compareTo)));
+            result.add(resp.withRoles(roles));
         }
         return result;
     }
@@ -413,8 +408,7 @@ public class RbacOrganizationService {
         List<RoleResp> result = new ArrayList<>(roles.size());
         for (SysRole role : roles) {
             RoleResp resp = RoleResp.from(role);
-            resp.setUserCount(userCounts.getOrDefault(role.getId(), 0));
-            result.add(resp);
+            result.add(resp.withUserCount(userCounts.getOrDefault(role.getId(), 0)));
         }
         return result;
     }
@@ -438,8 +432,7 @@ public class RbacOrganizationService {
         List<DeptResp> result = new ArrayList<>(depts.size());
         for (SysDept dept : depts) {
             DeptResp resp = DeptResp.from(dept);
-            resp.setUserCount(userCounts.getOrDefault(dept.getId(), 0));
-            result.add(resp);
+            result.add(resp.withUserCount(userCounts.getOrDefault(dept.getId(), 0)));
         }
         return result;
     }
@@ -496,7 +489,7 @@ public class RbacOrganizationService {
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean updateDept(DeptUpdateReq req) {
-        if (req == null || req.getId() == null) {
+        if (req == null || req.id() == null) {
             throw new BizException("部门ID为空");
         }
         SysDept dept = BeanUtil.toBean(req, SysDept.class);
@@ -611,16 +604,11 @@ public class RbacOrganizationService {
             if (dept == null) {
                 continue;
             }
-            UserDeptResp resp = new UserDeptResp();
-            resp.setDeptId(dept.getId());
-            resp.setName(dept.getName());
-            resp.setParentId(dept.getParentId());
-            resp.setIsPrimary(entry.getValue());
-            result.add(resp);
+            result.add(new UserDeptResp(dept.getId(), dept.getName(), dept.getParentId(), entry.getValue()));
         }
         result.sort(Comparator
-                .comparing((UserDeptResp r) -> !Objects.equals(r.getIsPrimary(), PRIMARY))
-                .thenComparing(UserDeptResp::getDeptId, Comparator.nullsLast(Long::compareTo)));
+                .comparing((UserDeptResp r) -> !Objects.equals(r.isPrimary(), PRIMARY))
+                .thenComparing(UserDeptResp::deptId, Comparator.nullsLast(Long::compareTo)));
         return result;
     }
 

@@ -34,16 +34,16 @@ public class LoginSuccessResultTest {
 
         LoginSuccessResult result = LoginSuccessResult.of(securityUser);
 
-        Assert.assertEquals("管理员", result.getName());
-        Assert.assertEquals("老铁", result.getNickName());
-        Assert.assertEquals("admin", result.getUsername());
-        Assert.assertEquals("13800000000", result.getPhone());
-        Assert.assertEquals("admin@example.com", result.getEmail());
-        Assert.assertEquals(Long.valueOf(66L), result.getAvatarFileId());
-        Assert.assertEquals("1", result.getGender());
-        Assert.assertEquals("ROLE_ADMIN", result.getAuthorities().iterator().next().getAuthority());
-        Assert.assertEquals(securityUser.getLoginTime(), result.getLoginTime());
-        Assert.assertNull("响应体不得带出密码", result.getPassword());
-        Assert.assertNull("会话标识由成功处理器写入", result.getToken());
+        Assert.assertEquals("管理员", result.name());
+        Assert.assertEquals("老铁", result.nickName());
+        Assert.assertEquals("admin", result.username());
+        Assert.assertEquals("13800000000", result.phone());
+        Assert.assertEquals("admin@example.com", result.email());
+        Assert.assertEquals(Long.valueOf(66L), result.avatarFileId());
+        Assert.assertEquals("1", result.gender());
+        Assert.assertEquals("ROLE_ADMIN", result.authorities().iterator().next().getAuthority());
+        Assert.assertEquals(securityUser.getLoginTime(), result.loginTime());
+        Assert.assertNull("响应体不得带出密码", result.password());
+        Assert.assertNull("会话标识由成功处理器写入", result.token());
     }
 }

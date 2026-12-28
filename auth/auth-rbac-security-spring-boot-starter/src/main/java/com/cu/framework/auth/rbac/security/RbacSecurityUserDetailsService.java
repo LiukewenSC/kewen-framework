@@ -9,7 +9,6 @@ import com.cu.framework.auth.rbac.mp.entity.SysUserCredential;
 import com.cu.framework.authentication.model.SecurityUser;
 import com.cu.framework.authentication.model.SecurityUserAuthority;
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
-import lombok.Setter;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
@@ -25,10 +24,13 @@ import java.util.stream.Collectors;
  * @since 2024-07-02
  */
 
-@Setter
 public class RbacSecurityUserDetailsService implements SecurityUserDetailsService {
 
     private SysUserComposite sysUserComposite;
+
+    public void setSysUserComposite(SysUserComposite sysUserComposite) {
+        this.sysUserComposite = sysUserComposite;
+    }
 
     public UserAuthObject getUserAuthObjectByUsername(String username) {
         return sysUserComposite.getUserAuthObjectByUsername(username);
@@ -48,7 +50,7 @@ public class RbacSecurityUserDetailsService implements SecurityUserDetailsServic
         if (userAuthObject == null) {
             throw new UsernameNotFoundException("未找到用户");
         }
-        SysUser sysUser = userAuthObject.getSysUser();
+        SysUser sysUser = userAuthObject.sysUser();
 
         SecurityUser securityUser = new SecurityUser()
                 .setId(sysUser.getId())
@@ -62,8 +64,8 @@ public class RbacSecurityUserDetailsService implements SecurityUserDetailsServic
                 .setGender(sysUser.getGender() == null ? null : String.valueOf(sysUser.getGender()))
                 .setCreateTime(sysUser.getCreateTime())
                 .setUpdateTime(sysUser.getUpdateTime());
-        SysUserCredential credential = userAuthObject.getSysUserCredential();
-        UserAuthInfo userAuthInfo = userAuthObject.getAuthInfo();
+        SysUserCredential credential = userAuthObject.sysUserCredential();
+        UserAuthInfo userAuthInfo = userAuthObject.authInfo();
         // 无凭证的用户不会被装载出权限体，这是合法状态而不是异常：给出空权限，让它继续走装载流程
         Collection<FlatteningAuthority> baseAuths = userAuthInfo == null
                 ? Collections.<FlatteningAuthority>emptyList()

@@ -53,12 +53,12 @@ public class FangTangMessageClient {
             String url = domain + "/" + key + ".send";
 
             Map<String, Object> body = MapBuilder.create(new HashMap<String, Object>())
-                    .put("title", entity.getTitle())
-                    .put(entity.getDesp() != null, "desp", entity.getDesp())
-                    .put(entity.getShortDesp() != null, "short", entity.getShortDesp())
-                    .put(entity.getNoip() != null, "noip", entity.getNoip())
-                    .put(entity.getChannel() != null, "channel", entity.getChannel())
-                    .put(entity.getOpenid() != null, "openid", entity.getOpenid())
+                    .put("title", entity.title())
+                    .put(entity.desp() != null, "desp", entity.desp())
+                    .put(entity.shortDesp() != null, "short", entity.shortDesp())
+                    .put(entity.noip() != null, "noip", entity.noip())
+                    .put(entity.channel() != null, "channel", entity.channel())
+                    .put(entity.openid() != null, "openid", entity.openid())
                     .build();
 
             String result = HttpUtil.createPost(url)

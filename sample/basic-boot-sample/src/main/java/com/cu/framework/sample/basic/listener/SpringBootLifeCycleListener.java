@@ -1,13 +1,15 @@
 package com.cu.framework.sample.basic.listener;
 
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.LoggerFactory;
+
+import org.slf4j.Logger;
+
 import org.springframework.boot.bootstrap.ConfigurableBootstrapContext;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringApplicationRunListener;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
-
 import java.time.Duration;
 
 /**
@@ -16,13 +18,15 @@ import java.time.Duration;
  * @author kewen
  * @since 2024-08-29
  */
-@Slf4j
 public class SpringBootLifeCycleListener implements SpringApplicationRunListener, Ordered {
-
-    /** 正在启动的 SpringApplication 实例，由框架按约定构造器签名注入 */
+    private static final Logger log = LoggerFactory.getLogger(SpringBootLifeCycleListener.class);
+    /**
+     * 正在启动的 SpringApplication 实例，由框架按约定构造器签名注入
+     */
     private final SpringApplication application;
-
-    /** 启动参数，由框架按约定构造器签名注入 */
+    /**
+     * 启动参数，由框架按约定构造器签名注入
+     */
     private final String[] args;
 
     /**
@@ -46,32 +50,26 @@ public class SpringBootLifeCycleListener implements SpringApplicationRunListener
 
     @Override
     public void environmentPrepared(ConfigurableBootstrapContext bootstrapContext, ConfigurableEnvironment environment) {
-
     }
 
     @Override
     public void contextPrepared(ConfigurableApplicationContext context) {
-
     }
 
     @Override
     public void contextLoaded(ConfigurableApplicationContext context) {
-
     }
 
     @Override
     public void started(ConfigurableApplicationContext context, Duration timeTaken) {
-
     }
 
     @Override
     public void ready(ConfigurableApplicationContext context, Duration timeTaken) {
-
     }
 
     @Override
     public void failed(ConfigurableApplicationContext context, Throwable exception) {
-
     }
 
     @Override

@@ -1,12 +1,13 @@
 package com.cu.framework.storage.web;
 
+import org.slf4j.LoggerFactory;
 
-import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.model.Result;
 import com.cu.framework.storage.core.model.FileFillSupport;
 import com.cu.framework.storage.core.model.FileInfo;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -15,7 +16,6 @@ import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -33,12 +33,10 @@ import java.util.stream.Collectors;
  * @author kewen
  * @since 2023-04-28
  */
-@Slf4j
 @ControllerAdvice
 @Order(8000)
-@RequiredArgsConstructor
 public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
-
+    private static final Logger log = LoggerFactory.getLogger(FileResponseBodyAdvance.class);
     private final FileStorageProcessor fileStorageProcessor;
 
     /**
@@ -64,46 +62,39 @@ public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
      */
     @Override
     public Result beforeBodyWrite(Result body, MethodParameter returnType, MediaType selectedContentType, Class<? extends HttpMessageConverter<?>> selectedConverterType, ServerHttpRequest request, ServerHttpResponse response) {
-
         fillFile(body.getData());
-
         return body;
-
     }
 
     /**
-     *  填充文件
+     * 填充文件
      * @param data
      */
-    private void fillFile(Object data){
-        if (data==null){
+    private void fillFile(Object data) {
+        if (data == null) {
             return;
         }
-
         // key； 需要组装的对象 value:对应的fileId ，找到之后将对应的对象加入到其中，后续可以设值
         List<FileFillSupport> needFills = new ArrayList<>();
-
-
         //1返回对象为List的情况
         if (data instanceof Collection) {
             for (Object datum : ((Collection<?>) data)) {
                 fetchFileFill(needFills, datum);
             }
-        }
+        } else 
         //2 返回对象为Page的情况
-        else if (data instanceof PageResult) {
+        if (data instanceof PageResult) {
             List<?> records = ((PageResult<?>) data).getData();
-            if (records != null){
+            if (records != null) {
                 for (Object record : records) {
                     fetchFileFill(needFills, record);
                 }
             }
-        }
+        } else 
         //3 返回对象直接为 Object的
-        else {
+        {
             fetchFileFill(needFills, data);
         }
-
         // 组装值
         if (!needFills.isEmpty()) {
             //查询到文件列表
@@ -112,19 +103,19 @@ public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
             //变化成map方便取用
             Map<Long, FileInfo> fileInfoMap = new HashMap<>();
             for (FileInfo fileInfo : fileInfos) {
-                if (fileInfo ==null){
+                if (fileInfo == null) {
                     continue;
                 }
-                fileInfoMap.putIfAbsent(fileInfo.getFileId(), fileInfo);
+                fileInfoMap.putIfAbsent(fileInfo.fileId(), fileInfo);
             }
             //循环组装
             for (FileFillSupport needFill : needFills) {
                 Long fileId = needFill.getFileId();
-                if (fileId==null){
+                if (fileId == null) {
                     continue;
                 }
                 FileInfo fileInfo = fileInfoMap.get(fileId);
-                if (fileInfo==null){
+                if (fileInfo == null) {
                     continue;
                 }
                 needFill.setFileInfo(fileInfo);
@@ -133,7 +124,7 @@ public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
     }
 
     /**
-     *  获取对象是否有实现 FileFillSupport 或 属性是否实现FileFillSupport，加入待组装集合中
+     * 获取对象是否有实现 FileFillSupport 或 属性是否实现FileFillSupport，加入待组装集合中
      * @param needFills
      * @param data
      */
@@ -143,11 +134,8 @@ public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
                 FileFillSupport fileFill = (FileFillSupport) data;
                 needFills.add(fileFill);
             }
-
             //设置值
             Field[] fields = data.getClass().getDeclaredFields();
-
-
             for (Field field : fields) {
                 Type genericType = field.getGenericType();
                 //对象型，可以直接获取到类型
@@ -157,15 +145,12 @@ public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
                     if (o != null) {
                         needFills.add(((FileFillSupport) o));
                     }
-
-                }
+                } else 
                 // ParameterizedTypeImpl 带泛型型（泛型可以是对象泛型，也可以是集合泛型，这里主要处理集合泛型），需要将集合拿出
-                else if (genericType instanceof ParameterizedType) {
+                if (genericType instanceof ParameterizedType) {
                     ParameterizedType parameterizedType = (ParameterizedType) genericType;
-
                     //判定是不是集合，是集合则继续执行
-                    if (parameterizedType.getRawType() instanceof Class
-                            && Collection.class.isAssignableFrom((Class<?>) parameterizedType.getRawType())) {
+                    if (parameterizedType.getRawType() instanceof Class && Collection.class.isAssignableFrom((Class<?>) parameterizedType.getRawType())) {
                         //获取实际的泛型，集合因只有一个泛型，则直接取[0]位置判断泛型是否符合文件类型
                         Type[] actualTypeArguments = parameterizedType.getActualTypeArguments();
                         Type actualTypeArgument = actualTypeArguments[0];
@@ -184,5 +169,8 @@ public class FileResponseBodyAdvance implements ResponseBodyAdvice<Result> {
         } catch (Throwable e) {
             log.error("获取文信息件异常", e);
         }
+    }
+    public FileResponseBodyAdvance(final FileStorageProcessor fileStorageProcessor) {
+        this.fileStorageProcessor = fileStorageProcessor;
     }
 }

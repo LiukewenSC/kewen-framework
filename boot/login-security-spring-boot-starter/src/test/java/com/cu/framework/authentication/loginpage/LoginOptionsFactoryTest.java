@@ -76,15 +76,15 @@ public class LoginOptionsFactoryTest {
                 Collections.singletonList(oauth2Client("demo-oauth2", OauthProtocolType.OAUTH2, "演示 OAuth2")),
                 Collections.singletonList(samlRegistration("demo-saml", "企业单点登录"))).create();
 
-        Assert.assertEquals(2, options.getSso().size());
-        Assert.assertEquals("oauth2", options.getSso().get(0).getProtocol());
-        Assert.assertEquals("saml", options.getSso().get(1).getProtocol());
-        Assert.assertEquals("演示 OAuth2", options.getSso().get(0).getDisplayName());
-        Assert.assertEquals("企业单点登录", options.getSso().get(1).getDisplayName());
+        Assert.assertEquals(2, options.sso().size());
+        Assert.assertEquals("oauth2", options.sso().get(0).protocol());
+        Assert.assertEquals("saml", options.sso().get(1).protocol());
+        Assert.assertEquals("演示 OAuth2", options.sso().get(0).displayName());
+        Assert.assertEquals("企业单点登录", options.sso().get(1).displayName());
 
-        Assert.assertEquals("/login", options.getPassword().getLoginUrl());
-        Assert.assertEquals("username", options.getPassword().getUsernameParameter());
-        Assert.assertEquals("password", options.getPassword().getPasswordParameter());
+        Assert.assertEquals("/login", options.password().loginUrl());
+        Assert.assertEquals("username", options.password().usernameParameter());
+        Assert.assertEquals("password", options.password().passwordParameter());
     }
 
     /**
@@ -97,11 +97,11 @@ public class LoginOptionsFactoryTest {
                         oauth2Client("second", OauthProtocolType.OIDC, null)),
                 Collections.singletonList(samlRegistration("demo-saml", null))).create();
 
-        Assert.assertEquals(3, options.getSso().size());
-        Assert.assertEquals("oidc", options.getSso().get(1).getProtocol());
-        Assert.assertEquals("first", options.getSso().get(0).getDisplayName());
-        Assert.assertEquals("second", options.getSso().get(1).getDisplayName());
-        Assert.assertEquals("demo-saml", options.getSso().get(2).getDisplayName());
+        Assert.assertEquals(3, options.sso().size());
+        Assert.assertEquals("oidc", options.sso().get(1).protocol());
+        Assert.assertEquals("first", options.sso().get(0).displayName());
+        Assert.assertEquals("second", options.sso().get(1).displayName());
+        Assert.assertEquals("demo-saml", options.sso().get(2).displayName());
     }
 
     /**
@@ -112,9 +112,9 @@ public class LoginOptionsFactoryTest {
         LoginOptions options = factoryOf(
                 Collections.singletonList(oauth2Client("demo-oauth2", OauthProtocolType.OAUTH2, null)),
                 new ArrayList<>()).create();
-        LoginOptions.Sso entry = options.getSso().get(0);
-        Assert.assertEquals("demo-oauth2", entry.getDisplayName());
-        Assert.assertEquals("/oauth2/authorization/demo-oauth2", entry.getLoginUrl());
+        LoginOptions.Sso entry = options.sso().get(0);
+        Assert.assertEquals("demo-oauth2", entry.displayName());
+        Assert.assertEquals("/oauth2/authorization/demo-oauth2", entry.loginUrl());
     }
 
     /**
@@ -125,8 +125,8 @@ public class LoginOptionsFactoryTest {
         LoginOptions options = factoryOf(
                 Collections.singletonList(oauth2Client("demo-oauth2", OauthProtocolType.OAUTH2, null)),
                 Collections.singletonList(samlRegistration("demo-saml", null))).create();
-        Assert.assertEquals("/oauth2/authorization/demo-oauth2", options.getSso().get(0).getLoginUrl());
-        Assert.assertEquals("/saml2/authenticate/demo-saml", options.getSso().get(1).getLoginUrl());
+        Assert.assertEquals("/oauth2/authorization/demo-oauth2", options.sso().get(0).loginUrl());
+        Assert.assertEquals("/saml2/authenticate/demo-saml", options.sso().get(1).loginUrl());
     }
 
     /**
@@ -136,9 +136,9 @@ public class LoginOptionsFactoryTest {
     public void samlFallsBackToSpEntityId() {
         LoginOptions options = factoryOf(new ArrayList<>(),
                 Collections.singletonList(samlRegistration(null, null))).create();
-        Assert.assertEquals(1, options.getSso().size());
-        Assert.assertEquals("cu-framework-local", options.getSso().get(0).getRegistrationId());
-        Assert.assertEquals("/saml2/authenticate/cu-framework-local", options.getSso().get(0).getLoginUrl());
+        Assert.assertEquals(1, options.sso().size());
+        Assert.assertEquals("cu-framework-local", options.sso().get(0).registrationId());
+        Assert.assertEquals("/saml2/authenticate/cu-framework-local", options.sso().get(0).loginUrl());
     }
 
     /**
@@ -150,8 +150,8 @@ public class LoginOptionsFactoryTest {
                 Arrays.asList(oauth2Client(null, OauthProtocolType.OAUTH2, null),
                         oauth2Client("ok-client", OauthProtocolType.OAUTH2, null)),
                 new ArrayList<>()).create();
-        Assert.assertEquals(1, options.getSso().size());
-        Assert.assertEquals("ok-client", options.getSso().get(0).getRegistrationId());
+        Assert.assertEquals(1, options.sso().size());
+        Assert.assertEquals("ok-client", options.sso().get(0).registrationId());
     }
 
     /**
@@ -179,7 +179,7 @@ public class LoginOptionsFactoryTest {
     @Test
     public void absentConfigYieldsEmptySsoList() {
         LoginOptions options = factoryOf(null, null).create();
-        Assert.assertTrue(options.getSso().isEmpty());
-        Assert.assertEquals("/login", options.getPassword().getLoginUrl());
+        Assert.assertTrue(options.sso().isEmpty());
+        Assert.assertEquals("/login", options.password().loginUrl());
     }
 }

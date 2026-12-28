@@ -1,7 +1,5 @@
 package com.cu.framework.authentication.config;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.authentication.properties.SecurityProperties;
 import com.cu.framework.authentication.response.SecurityAuthenticationExceptionResolverHandler;
 import com.cu.framework.authentication.response.SecurityAuthenticationSuccessHandler;
@@ -20,7 +18,6 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,15 +28,10 @@ import java.util.List;
  */
 @AutoConfiguration
 @EnableConfigurationProperties({SecurityProperties.class})
-@RequiredArgsConstructor
 public class SecurityConfig {
-
     private final SecurityAuthenticationSuccessHandler successHandler;
-
     private final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler;
-
     private final ObjectProvider<HttpSecurityCustomizer> httpSecurityCustomizers;
-
     private final ObjectProvider<UrlSecurityCustomizer> urlSecurityCustomizers;
 
     /**
@@ -56,8 +48,7 @@ public class SecurityConfig {
      * AuthenticationManager 由 Spring Security 基于该 Provider 统一装配
      */
     @Bean
-    DaoAuthenticationProvider daoAuthenticationProvider(SecurityUserDetailsService securityUserDetailsService,
-                                                        PasswordEncoder passwordEncoder) {
+    DaoAuthenticationProvider daoAuthenticationProvider(SecurityUserDetailsService securityUserDetailsService, PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(securityUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder);
         return provider;
@@ -68,8 +59,7 @@ public class SecurityConfig {
      */
     @Bean
     WebSecurityCustomizer webSecurityCustomizer() {
-        return web -> web.ignoring()
-                .requestMatchers("/static/**", "/js/**", "/css/**", "/image/**", "/**/*.html");
+        return web -> web.ignoring().requestMatchers("/static/**", "/js/**", "/css/**", "/image/**", "/**/*.html");
     }
 
     /**
@@ -83,32 +73,23 @@ public class SecurityConfig {
         for (UrlSecurityCustomizer urlSecurityCustomizer : urlSecurityCustomizers) {
             permitList.addAll(urlSecurityCustomizer.permitAll());
         }
-        http
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(permitList.toArray(new String[0])).permitAll()
-                        .anyRequest().authenticated())
-                .logout(logout -> logout.logoutSuccessHandler(successHandler))
-                .exceptionHandling(exceptionHandling -> exceptionHandling
-                        .accessDeniedHandler(exceptionResolverHandler)
-                        .authenticationEntryPoint(exceptionResolverHandler))
-                //见 {@link SessionConfig#httpSecurityCustomizer}
-                /*.sessionManagement(session -> session
+        
+        //见 {@link SessionConfig#httpSecurityCustomizer}
+        /*.sessionManagement(session -> session
                         .sessionFixation().changeSessionId()  //这里改为none则不会出现postman连续登录会报session过多 ， 要么就是允许挤下线
                         .sessionFixation().none()  //这里改为none则不会出现postman连续登录会报session过多
                         .maximumSessions(securityProperties.getMaximumSessions())
                         .maxSessionsPreventsLogin(securityProperties.getMaxSessionsPreventsLogin())
 
                 )*/
-                .csrf(AbstractHttpConfigurer::disable)
-                //.cors(cors -> cors.configurationSource(corsConfigurationSource()))
-        ;
+        http.authorizeHttpRequests(authorize -> authorize.requestMatchers(permitList.toArray(new String[0])).permitAll().anyRequest().authenticated()).logout(logout -> logout.logoutSuccessHandler(successHandler)).exceptionHandling(exceptionHandling -> exceptionHandling.accessDeniedHandler(exceptionResolverHandler).authenticationEntryPoint(exceptionResolverHandler)).csrf(AbstractHttpConfigurer::disable);
+        //.cors(cors -> cors.configurationSource(corsConfigurationSource()))
         //如果有自定义配置就继续执行自定义的，会覆盖当前的配置
         for (HttpSecurityCustomizer httpSecurityCustomizer : httpSecurityCustomizers) {
             httpSecurityCustomizer.customizer(http);
         }
         return http.build();
     }
-
 
     /**
      * 跨域（CORS）配置源：定义浏览器跨域访问本服务时的放行策略。
@@ -124,7 +105,7 @@ public class SecurityConfig {
      *
      * @return 绑定到 /** 全路径的跨域配置源
      */
-    private CorsConfigurationSource corsConfigurationSource(){
+    private CorsConfigurationSource corsConfigurationSource() {
         // 声明一套跨域规则
         CorsConfiguration corsConfiguration = new CorsConfiguration();
         // 允许跨域请求携带凭证（Cookie、Session、Authorization 等），前后端分离登录必需
@@ -135,12 +116,16 @@ public class SecurityConfig {
         corsConfiguration.addAllowedHeader("*");
         // 允许任意 HTTP 方法（GET/POST/PUT/DELETE/OPTIONS 等）
         corsConfiguration.addAllowedMethod("*");
-
         // 按 URL 路径注册跨域规则
         UrlBasedCorsConfigurationSource corsConfigurationSource = new UrlBasedCorsConfigurationSource();
         // 将上述规则应用到所有路径，使整个服务的接口都遵循这套跨域策略
-        corsConfigurationSource.registerCorsConfiguration("/**",corsConfiguration);
+        corsConfigurationSource.registerCorsConfiguration("/**", corsConfiguration);
         return corsConfigurationSource;
     }
-
+    public SecurityConfig(final SecurityAuthenticationSuccessHandler successHandler, final SecurityAuthenticationExceptionResolverHandler exceptionResolverHandler, final ObjectProvider<HttpSecurityCustomizer> httpSecurityCustomizers, final ObjectProvider<UrlSecurityCustomizer> urlSecurityCustomizers) {
+        this.successHandler = successHandler;
+        this.exceptionResolverHandler = exceptionResolverHandler;
+        this.httpSecurityCustomizers = httpSecurityCustomizers;
+        this.urlSecurityCustomizers = urlSecurityCustomizers;
+    }
 }

@@ -5,8 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
-import lombok.Data;
-import lombok.experimental.Accessors;
 
 import java.util.List;
 import java.util.function.Consumer;

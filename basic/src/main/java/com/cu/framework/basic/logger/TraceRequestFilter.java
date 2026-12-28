@@ -1,14 +1,15 @@
 package com.cu.framework.basic.logger;
 
+import org.slf4j.LoggerFactory;
+
+import org.slf4j.Logger;
 
 import com.cu.framework.basic.filter.EarlyRequestFilter;
 import com.cu.framework.basic.logger.trace.HeaderTraceIdProcessor;
 import com.cu.framework.basic.logger.trace.TraceContext;
 import com.cu.framework.basic.logger.trace.TraceIdProcessor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.annotation.Order;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -16,15 +17,16 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- *  全局跟踪号过滤器
+ * 全局跟踪号过滤器
  * @author kewen
  * @since 2023-04-26
  */
-@Slf4j
 @Order(1)
 public class TraceRequestFilter implements EarlyRequestFilter {
-
-    /** 流水号处理器，容器中无 TraceIdProcessor 时默认为基于请求头的 HeaderTraceIdProcessor */
+    private static final Logger log = LoggerFactory.getLogger(TraceRequestFilter.class);
+    /**
+     * 流水号处理器，容器中无 TraceIdProcessor 时默认为基于请求头的 HeaderTraceIdProcessor
+     */
     private final TraceIdProcessor traceIdProcessor;
 
     /**
@@ -46,13 +48,11 @@ public class TraceRequestFilter implements EarlyRequestFilter {
      */
     @Override
     public void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-
         //获取请求头流水号
         String traceId = traceIdProcessor.getTraceId(request);
-
         TraceContext.set(traceId);
         try {
-            filterChain.doFilter(request,response);
+            filterChain.doFilter(request, response);
         } finally {
             TraceContext.remove();
         }

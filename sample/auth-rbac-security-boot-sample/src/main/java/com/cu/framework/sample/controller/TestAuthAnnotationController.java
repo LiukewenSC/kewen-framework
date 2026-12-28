@@ -10,14 +10,12 @@ import com.cu.framework.basic.model.Result;
 import com.cu.framework.basic.utils.BeanUtil;
 import com.cu.framework.sample.model.SampleBusinessResp;
 import com.cu.framework.sample.mp.service.SampleBusinessMpService;
-import lombok.Data;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import jakarta.validation.constraints.NotNull;
 import java.util.Collection;
 import java.util.Collections;
@@ -34,7 +32,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/test")
 public class TestAuthAnnotationController {
-
     private final SampleBusinessMpService sampleBusinessMpService;
 
     public TestAuthAnnotationController(SampleBusinessMpService sampleBusinessMpService) {
@@ -60,10 +57,8 @@ public class TestAuthAnnotationController {
      */
     @GetMapping("/pageDataRange")
     public Result<PageResult<SampleBusinessResp>> pageDataRange(@Validated PageReq pageReq) {
-        PageResult<com.cu.framework.sample.mp.entity.SampleBusiness> page =
-                sampleBusinessMpService.pageAuthRange(pageReq);
-        PageResult<SampleBusinessResp> result = PageResult.of(page.getPage(), page.getSize(), page.getTotal(),
-                BeanUtil.toList(page.getData(), SampleBusinessResp.class));
+        PageResult<com.cu.framework.sample.mp.entity.SampleBusiness> page = sampleBusinessMpService.pageAuthRange(pageReq);
+        PageResult<SampleBusinessResp> result = PageResult.of(page.getPage(), page.getSize(), page.getTotal(), BeanUtil.toList(page.getData(), SampleBusinessResp.class));
         return Result.success(result);
     }
 
@@ -105,18 +100,14 @@ public class TestAuthAnnotationController {
         return Result.success("没有权限执行");
     }
 
+
     /**
      * 数据编辑请求体，实现 DataIdCarrier 交出业务数据 ID。
+     *
+     * @param id   业务数据 ID
+     * @param name 演示字段
      */
-    @Data
-    public static class DataEditReq implements DataIdCarrier<Long> {
-
-        /** 业务数据 ID */
-        @NotNull
-        private Long id;
-
-        /** 演示字段 */
-        private String name;
+    public record DataEditReq(@NotNull Long id, String name) implements DataIdCarrier<Long> {
 
         @Override
         public Collection<Long> getDataIds() {

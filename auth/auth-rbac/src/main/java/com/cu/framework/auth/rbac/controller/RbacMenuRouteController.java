@@ -1,7 +1,5 @@
 package com.cu.framework.auth.rbac.controller;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.rbac.composite.SysAuthMenuComposite;
@@ -10,7 +8,6 @@ import com.cu.framework.basic.model.Result;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 
 /**
@@ -22,9 +19,7 @@ import java.util.List;
 @RequestMapping("/menu/route")
 @AuthMenu
 @AuthMenuDoc(name = "菜单路由相关接口")
-@RequiredArgsConstructor
 public class RbacMenuRouteController {
-
     private final SysAuthMenuComposite sysAuthMenuComposite;
 
     /**
@@ -32,9 +27,11 @@ public class RbacMenuRouteController {
      * @return
      */
     @GetMapping("/tree")
-    public Result<List<MenuRouteResp>> routeTrees(){
+    public Result<List<MenuRouteResp>> routeTrees() {
         List<MenuRouteResp> menuTree = sysAuthMenuComposite.getRouteAuthMenuTree(true);
         return Result.success(menuTree);
     }
-
+    public RbacMenuRouteController(final SysAuthMenuComposite sysAuthMenuComposite) {
+        this.sysAuthMenuComposite = sysAuthMenuComposite;
+    }
 }

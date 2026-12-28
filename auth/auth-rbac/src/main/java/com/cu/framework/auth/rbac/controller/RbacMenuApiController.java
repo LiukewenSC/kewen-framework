@@ -1,7 +1,5 @@
 package com.cu.framework.auth.rbac.controller;
 
-
-import lombok.RequiredArgsConstructor;
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
@@ -17,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import java.util.List;
 import java.util.Objects;
 
@@ -30,22 +27,20 @@ import java.util.Objects;
 @RequestMapping("/menu/api")
 @AuthMenu
 @AuthMenuDoc(name = "菜单路径相关接口")
-@RequiredArgsConstructor
 public class RbacMenuApiController {
-
     private final SysAuthMenuComposite sysAuthMenuComposite;
     private final AuthCurrentUserContextHolder authCurrentUserContextHolder;
-
 
     /**
      * 获取全部 API 菜单树（GET /menu/api/tree），包含已删除的菜单
      * @return API 菜单树，节点上附带各自的权限集合体
      */
     @GetMapping("/tree")
-    public Result<List<MenuApiAndAuthResp>> menuTree(){
+    public Result<List<MenuApiAndAuthResp>> menuTree() {
         List<MenuApiAndAuthResp> menuTree = sysAuthMenuComposite.getApiAuthMenuTree(true);
         return Result.success(menuTree);
     }
+
     /**
      * 更新菜单 API 及其权限集合体（POST /menu/api/update）；
      * 权限类型为 OWNER（基于自身权限）时要求权限集合体非空，否则抛出异常
@@ -53,8 +48,8 @@ public class RbacMenuApiController {
      * @return 操作结果，data 恒为 null
      */
     @PostMapping("/update")
-    public Result<Void> updateMenu(@RequestBody @Validated MenuApiSaveReq req){
-        if (isOwnerWithoutAuthObject(req)){
+    public Result<Void> updateMenu(@RequestBody @Validated MenuApiSaveReq req) {
+        if (isOwnerWithoutAuthObject(req)) {
             throw new BizException("这样谁都没有权限查看了");
         }
         sysAuthMenuComposite.updateMenu(req);
@@ -68,7 +63,10 @@ public class RbacMenuApiController {
      * @return 需要拒绝该请求时为 true
      */
     static boolean isOwnerWithoutAuthObject(MenuApiSaveReq req) {
-        return Objects.equals(req.getAuthType(), MenuTypeConstant.AuthType.OWNER.getCode())
-                && (req.getAuthObject() == null || req.getAuthObject().isEmpty());
+        return Objects.equals(req.authType(), MenuTypeConstant.AuthType.OWNER.getCode()) && (req.authObject() == null || req.authObject().isEmpty());
+    }
+    public RbacMenuApiController(final SysAuthMenuComposite sysAuthMenuComposite, final AuthCurrentUserContextHolder authCurrentUserContextHolder) {
+        this.sysAuthMenuComposite = sysAuthMenuComposite;
+        this.authCurrentUserContextHolder = authCurrentUserContextHolder;
     }
 }

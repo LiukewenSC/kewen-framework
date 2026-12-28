@@ -1,10 +1,8 @@
 package com.cu.framework.auth.core.entity;
 
 import com.cu.framework.auth.core.exception.AuthEntityException;
-import lombok.Data;
 import org.apache.commons.lang3.tuple.Pair;
 import org.springframework.core.GenericTypeResolver;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,11 +19,8 @@ import java.util.function.Function;
  * @author kewen
  * @since 2023-12-26
  */
-@Data
 public abstract class AbstractIdNameFlagAuthEntity<ID> implements IFlagAuthEntity {
-
     private static final long serialVersionUID = 5347275476740629152L;
-
     /**
      * ID 类型转换器注册表，支持扩展新类型只需 put 即可
      */
@@ -43,12 +38,10 @@ public abstract class AbstractIdNameFlagAuthEntity<ID> implements IFlagAuthEntit
      * 缓存每个具体子类解析出的 ID 转换器，避免重复反射
      */
     private static final ConcurrentHashMap<Class<?>, Function<String, ?>> CONVERTER_MAP = new ConcurrentHashMap<>();
-
     /**
      * ID
      */
     protected ID id;
-
     /**
      * 名字
      */
@@ -87,5 +80,40 @@ public abstract class AbstractIdNameFlagAuthEntity<ID> implements IFlagAuthEntit
     @Override
     public int hashCode() {
         return Objects.hash(id);
+    }
+    public AbstractIdNameFlagAuthEntity() {
+    }
+
+    /**
+     * ID
+     */
+    public ID getId() {
+        return this.id;
+    }
+
+    /**
+     * 名字
+     */
+    public String getName() {
+        return this.name;
+    }
+
+    /**
+     * ID
+     */
+    public void setId(final ID id) {
+        this.id = id;
+    }
+
+    /**
+     * 名字
+     */
+    public void setName(final String name) {
+        this.name = name;
+    }
+
+    @Override
+    public String toString() {
+        return "AbstractIdNameFlagAuthEntity(id=" + this.getId() + ", name=" + this.getName() + ")";
     }
 }
