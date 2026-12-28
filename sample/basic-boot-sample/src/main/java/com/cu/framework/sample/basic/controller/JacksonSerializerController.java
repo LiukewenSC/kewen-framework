@@ -34,6 +34,8 @@ public class JacksonSerializerController {
         Map<String, Object> body = MapUtil.<String, Object>builder()
                 .put("localDate", localDate)
                 .put("localDateTime", localDateTime)
+                .put("localDateNew", LocalDate.now())
+                .put("localDateTimeNew", LocalDateTime.now())
                 .build();
         return Result.success(body);
     }
