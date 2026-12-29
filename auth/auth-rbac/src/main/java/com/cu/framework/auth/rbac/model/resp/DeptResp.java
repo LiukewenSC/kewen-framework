@@ -4,9 +4,10 @@ import com.cu.framework.auth.rbac.mp.entity.SysDept;
 import com.cu.framework.basic.utils.BeanUtil;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
- * 部门响应：部门基础字段加直属成员数
+ * 部门响应：部门基础字段加直属成员数与扩展字典值
  *
  * @author kewen
  * @since 2026-12-26
@@ -17,7 +18,8 @@ public record DeptResp(
         Long parentId,
         LocalDateTime createTime,
         LocalDateTime updateTime,
-        Integer userCount) {
+        Integer userCount,
+        Map<String, String> dicts) {
 
     /**
      * 从部门实体转换详情响应基础字段
@@ -30,6 +32,10 @@ public record DeptResp(
     }
 
     public DeptResp withUserCount(Integer userCount) {
-        return new DeptResp(id, name, parentId, createTime, updateTime, userCount);
+        return new DeptResp(id, name, parentId, createTime, updateTime, userCount, dicts);
+    }
+
+    public DeptResp withDicts(Map<String, String> dicts) {
+        return new DeptResp(id, name, parentId, createTime, updateTime, userCount, dicts);
     }
 }

@@ -1,10 +1,10 @@
 # RBAC 模型与扩展
 
-本文说明 `auth-rbac` 的默认权限模型：十张表的关系、权限串怎么编解码、部门继承权限的语义，以及要替换默认实现或新增权限维度时改哪里。只使用注解、不关心 RBAC 的读者可以先看 [annotations.md](annotations.md)。
+本文说明 `auth-rbac` 的默认权限模型：十二张表的关系、权限串怎么编解码、部门继承权限的语义，以及要替换默认实现或新增权限维度时改哪里。只使用注解、不关心 RBAC 的读者可以先看 [annotations.md](annotations.md)。
 
-## 十张表
+## 十二张表
 
-建表脚本在 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)，共 10 张表和一个查看视图 `view_menu_api_auth`。
+建表脚本在 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)，共 12 张表和一个查看视图 `view_menu_api_auth`。
 
 | 表 | 作用 | 关键关系 |
 | --- | --- | --- |
@@ -18,6 +18,8 @@
 | `sys_menu_api` | API 菜单 | `path` 是鉴权身份，`parent_id` 形成菜单树 |
 | `sys_auth_menu` | 菜单权限 | `api_id` -> `authority` |
 | `sys_menu_route` | 前端路由 | 路由树，可通过 `api_id` 关联 API 菜单 |
+| `sys_dict_define` | 数据字典定义 | `(type, code)` 唯一，`type` 为 `USER`/`DEPT`/`ROLE`，值类型目前固定 `TEXT` |
+| `sys_dict_value` | 数据字典值 | `(dict_id, target_id)` 唯一，一个对象在一个定义下至多一个文本值 |
 
 权限数据不写死在代码里：菜单能访问谁由 `sys_auth_menu` 决定，某条业务数据能编辑/预约由 `sys_auth_data` 决定。
 
@@ -95,6 +97,7 @@
 | `SysUserComposite` | `SysUserCompositeImpl` | 声明自己的 `SysUserComposite` Bean |
 | `SysAuthMenuComposite` | `DefaultSysAuthMenuComposite` | 声明自己的 `SysAuthMenuComposite` Bean |
 | `AuthMenuStore` | `MemoryExpiredAuthMenuStore`（10 分钟过期） | 声明 `AuthMenuStore` Bean，例如 Redis 实现 |
+| `DictValueStrategy` | `DefaultDictValueStrategy`（读写 `sys_dict_value`，支持 `USER`/`DEPT`/`ROLE`） | 声明 `DictValueStrategy` Bean，按 `supports(type)` 优先接管某类型 |
 
 `RbacAnnotationAuthHandler` 只实现 `AuthMenuHandler`，不处理数据权限；数据权限的默认实现是 `auth-core` 的 `JdbcAuthDataHandler`。
 
@@ -117,6 +120,13 @@
 - 实现 `SysUserComposite`，返回 `UserAuthObject`（含 `SysUser`、`SysUserCredential`、`UserAuthInfo`）。
 - 声明为 Bean；`auth-rbac-spring-boot-starter` 的扫描会使用它。
 - 保持 `UserAuthInfo.listBaseAuth()` 的语义：用户缺失时返回空集合，不抛异常。
+
+### 数据字典值存储策略
+
+- 字典定义存 `sys_dict_define`，值存 `sys_dict_value`；值以 `(dict_id, target_id)` 唯一，同一对象在一个定义下至多一个文本值。`type` 为 `USER`/`DEPT`/`ROLE`，值类型目前仅 `TEXT`。
+- 字典定义通过 `/rbac/dict/*` 管理；字典值不暴露独立 Controller，由用户、部门、角色各自的业务接口以 `dicts`（`code -> value`）读写。
+- 值的读、写、删统一经 `DictValueService` 按 `type` 选择 `DictValueStrategy`：自定义策略 Bean 优先，默认策略 `DefaultDictValueStrategy` 兜底读写 `sys_dict_value`；多个自定义策略按 `@Order` 取第一个。
+- 把某类型（如 `USER`）的值拆到独立表：新增一个 `DictValueStrategy` 实现并声明为 Bean，使 `supports("USER")` 返回 `true`；再把存量 `sys_dict_value` 中该类型定义对应的行迁移到新存储。业务端点与字典定义接口无需改动。
 
 ## 相关文档
 

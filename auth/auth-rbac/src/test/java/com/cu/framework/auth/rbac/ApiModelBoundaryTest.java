@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.spring.activerecord.Model;
 import com.cu.framework.auth.rbac.controller.RbacCurrentUserController;
 import com.cu.framework.auth.rbac.controller.RbacDeptController;
+import com.cu.framework.auth.rbac.controller.RbacDictController;
 import com.cu.framework.auth.rbac.controller.RbacMenuApiController;
 import com.cu.framework.auth.rbac.controller.RbacMenuRouteController;
 import com.cu.framework.auth.rbac.controller.RbacRoleController;
@@ -32,6 +33,7 @@ public class ApiModelBoundaryTest {
     private static final Class<?>[] CONTROLLERS = {
             RbacCurrentUserController.class,
             RbacDeptController.class,
+            RbacDictController.class,
             RbacMenuApiController.class,
             RbacMenuRouteController.class,
             RbacRoleController.class,

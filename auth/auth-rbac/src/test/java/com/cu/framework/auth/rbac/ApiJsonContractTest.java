@@ -76,23 +76,26 @@ public class ApiJsonContractTest {
     public void deptAndRoleListResponseFieldsMatchOriginalEntityResponse() throws Exception {
         Assert.assertEquals(fieldNames(new SysDept()), recordFields(DeptBasicResp.class));
         Assert.assertEquals(fieldNames(new SysRole()), recordFields(RoleBasicResp.class));
+        Assert.assertFalse("轻量用户列表响应不得包含 dicts", recordFields(UserBasicResp.class).contains("dicts"));
+        Assert.assertFalse("轻量部门列表响应不得包含 dicts", recordFields(DeptBasicResp.class).contains("dicts"));
+        Assert.assertFalse("轻量角色列表响应不得包含 dicts", recordFields(RoleBasicResp.class).contains("dicts"));
     }
 
     @Test
     public void detailResponseFieldsKeepOriginalNestedSummaryShape() throws Exception {
         Set<String> userFields = recordFields(UserResp.class);
         Set<String> expectedUserFields = new TreeSet<>(fieldNames(new SysUser()));
-        expectedUserFields.addAll(Arrays.asList("depts", "roles"));
+        expectedUserFields.addAll(Arrays.asList("depts", "roles", "dicts"));
         Assert.assertEquals(expectedUserFields, userFields);
 
         Set<String> deptFields = recordFields(DeptResp.class);
         Set<String> expectedDeptFields = new TreeSet<>(fieldNames(new SysDept()));
-        expectedDeptFields.add("userCount");
+        expectedDeptFields.addAll(Arrays.asList("userCount", "dicts"));
         Assert.assertEquals(expectedDeptFields, deptFields);
 
         Set<String> roleFields = recordFields(RoleResp.class);
         Set<String> expectedRoleFields = new TreeSet<>(fieldNames(new SysRole()));
-        expectedRoleFields.add("userCount");
+        expectedRoleFields.addAll(Arrays.asList("userCount", "dicts"));
         Assert.assertEquals(expectedRoleFields, roleFields);
     }
 
@@ -123,19 +126,21 @@ public class ApiJsonContractTest {
     @Test
     public void requestModelsDeclareOnlyContractFields() {
         Set<String> userFields = fields(UserAddReq.class);
-        Assert.assertTrue(userFields.containsAll(Arrays.asList("name", "username", "primaryDeptId", "extraDeptIds")));
+        Assert.assertTrue(userFields.containsAll(Arrays.asList("name", "username", "primaryDeptId", "extraDeptIds", "dicts")));
         Assert.assertFalse(userFields.contains("createTime"));
         Assert.assertFalse(userFields.contains("updateTime"));
 
         Set<String> updateFields = fields(UserUpdateReq.class);
-        Assert.assertTrue(updateFields.contains("id"));
+        Assert.assertTrue(updateFields.containsAll(Arrays.asList("id", "dicts")));
         Assert.assertFalse(updateFields.contains("createTime"));
 
         Set<String> deptAddFields = fields(DeptAddReq.class);
-        Assert.assertTrue(deptAddFields.containsAll(Arrays.asList("name", "parentId")));
+        Assert.assertTrue(deptAddFields.containsAll(Arrays.asList("name", "parentId", "dicts")));
         Assert.assertTrue(fields(DeptUpdateReq.class).contains("id"));
-        Assert.assertTrue(fields(RoleAddReq.class).contains("name"));
+        Assert.assertTrue(fields(DeptUpdateReq.class).contains("dicts"));
+        Assert.assertTrue(fields(RoleAddReq.class).containsAll(Arrays.asList("name", "dicts")));
         Assert.assertTrue(fields(RoleUpdateReq.class).contains("id"));
+        Assert.assertTrue(fields(RoleUpdateReq.class).contains("dicts"));
         Assert.assertFalse(fields(MenuApiSaveReq.class).contains("deleted"));
     }
 

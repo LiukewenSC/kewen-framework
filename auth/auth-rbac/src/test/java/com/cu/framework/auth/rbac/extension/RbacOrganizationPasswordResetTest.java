@@ -62,7 +62,8 @@ public class RbacOrganizationPasswordResetTest {
                 null,
                 null,
                 credentialService(state),
-                ENCODER);
+                ENCODER,
+                null);
     }
 
     private static SysUserMpService userService(SysUser user) {

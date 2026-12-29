@@ -4,9 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
+import java.util.Map;
 
 /**
- * 新增用户请求：携带用户基础字段、主要部门与可选的兼任部门
+ * 新增用户请求：携带用户基础字段、主要部门与可选的兼任部门、可选的用户扩展字典值
  *
  * @param name          姓名
  * @param nickName      用户昵称
@@ -17,6 +18,7 @@ import java.util.List;
  * @param gender        性别
  * @param primaryDeptId 主要部门 ID，必填
  * @param extraDeptIds  兼任部门 ID 列表，可为空
+ * @param dicts         用户扩展字典值，key 为字典 code，value 为文本值，可为空
  * @author kewen
  * @since 2026-12-26
  */
@@ -29,5 +31,6 @@ public record UserAddReq(
         Long avatarFileId,
         Integer gender,
         @NotNull(message = "主要部门不能为空") Long primaryDeptId,
-        List<Long> extraDeptIds) {
+        List<Long> extraDeptIds,
+        Map<String, String> dicts) {
 }

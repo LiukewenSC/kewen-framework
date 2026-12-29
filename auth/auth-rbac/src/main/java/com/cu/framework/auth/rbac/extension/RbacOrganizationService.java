@@ -6,6 +6,7 @@ import com.cu.framework.auth.rbac.model.req.DeptAddReq;
 import com.cu.framework.auth.rbac.model.req.DeptUpdateReq;
 import com.cu.framework.auth.rbac.model.req.RoleAddReq;
 import com.cu.framework.auth.rbac.model.req.RoleUpdateReq;
+import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.auth.rbac.model.req.UserAddReq;
 import com.cu.framework.auth.rbac.model.req.UserUpdateReq;
 import com.cu.framework.auth.rbac.model.resp.DeptBasicResp;
@@ -86,6 +87,7 @@ public class RbacOrganizationService {
     private final SysUserRoleMpService sysUserRoleMpService;
     private final SysUserCredentialMpService sysUserCredentialMpService;
     private final PasswordEncoder passwordEncoder;
+    private final DictValueService dictValueService;
 
     public RbacOrganizationService(SysUserMpService sysUserMpService,
                                    SysRoleMpService sysRoleMpService,
@@ -93,7 +95,8 @@ public class RbacOrganizationService {
                                    SysUserDeptMpService sysUserDeptMpService,
                                    SysUserRoleMpService sysUserRoleMpService,
                                    SysUserCredentialMpService sysUserCredentialMpService,
-                                   PasswordEncoder passwordEncoder) {
+                                   PasswordEncoder passwordEncoder,
+                                   DictValueService dictValueService) {
         this.sysUserMpService = sysUserMpService;
         this.sysRoleMpService = sysRoleMpService;
         this.sysDeptMpService = sysDeptMpService;
@@ -101,6 +104,7 @@ public class RbacOrganizationService {
         this.sysUserRoleMpService = sysUserRoleMpService;
         this.sysUserCredentialMpService = sysUserCredentialMpService;
         this.passwordEncoder = passwordEncoder;
+        this.dictValueService = dictValueService;
     }
 
     // ---------------------------------------------------------------------
@@ -151,6 +155,7 @@ public class RbacOrganizationService {
             throw new BizException("新增用户失败");
         }
         replaceUserDepts(user.getId(), assignment);
+        dictValueService.replaceValues(DictTypeConstant.USER, user.getId(), req.dicts());
         return true;
     }
 
@@ -309,7 +314,11 @@ public class RbacOrganizationService {
             throw new BizException("用户ID为空");
         }
         SysUser user = BeanUtil.toBean(req, SysUser.class);
-        return sysUserMpService.updateById(user);
+        boolean updated = sysUserMpService.updateById(user);
+        if (updated) {
+            dictValueService.replaceValues(DictTypeConstant.USER, req.id(), req.dicts());
+        }
+        return updated;
     }
 
     /**
@@ -320,7 +329,12 @@ public class RbacOrganizationService {
         if (req == null) {
             throw new BizException("角色信息不能为空");
         }
-        return sysRoleMpService.save(BeanUtil.toBean(req, SysRole.class));
+        SysRole role = BeanUtil.toBean(req, SysRole.class);
+        boolean saved = sysRoleMpService.save(role);
+        if (saved && role.getId() != null) {
+            dictValueService.replaceValues(DictTypeConstant.ROLE, role.getId(), req.dicts());
+        }
+        return saved;
     }
 
     /**
@@ -331,7 +345,11 @@ public class RbacOrganizationService {
         if (req == null || req.id() == null) {
             throw new BizException("角色ID为空");
         }
-        return sysRoleMpService.updateById(BeanUtil.toBean(req, SysRole.class));
+        boolean updated = sysRoleMpService.updateById(BeanUtil.toBean(req, SysRole.class));
+        if (updated) {
+            dictValueService.replaceValues(DictTypeConstant.ROLE, req.id(), req.dicts());
+        }
+        return updated;
     }
 
     public List<UserResp> toUserResps(List<SysUser> users) {
@@ -371,6 +389,8 @@ public class RbacOrganizationService {
         final Map<Long, SysDept> finalDeptMap = deptMap;
         final Map<Long, List<SysUserRole>> finalRolesByUser = rolesByUser;
         final Map<Long, SysRole> finalRoleMap = roleMap;
+        Map<Long, Map<String, String>> dictsByUser =
+                dictValueService.mapValuesByTargets(DictTypeConstant.USER, userIds);
         List<UserResp> result = new ArrayList<>(users.size());
         for (SysUser user : users) {
             List<SysUserDept> deptRows = finalDeptsByUser.getOrDefault(user.getId(), Collections.emptyList());
@@ -384,7 +404,8 @@ public class RbacOrganizationService {
                 }
             }
             roles.sort(Comparator.comparing(RoleBasicResp::id, Comparator.nullsLast(Long::compareTo)));
-            result.add(resp.withRoles(roles));
+            result.add(resp.withRoles(roles)
+                    .withDicts(dictsByUser.getOrDefault(user.getId(), Collections.emptyMap())));
         }
         return result;
     }
@@ -405,10 +426,13 @@ public class RbacOrganizationService {
                 ? Collections.emptyMap()
                 : countDistinctUsersByRole(sysUserRoleMpService.list(
                 new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getRoleId, roleIds)));
+        Map<Long, Map<String, String>> dictsByRole =
+                dictValueService.mapValuesByTargets(DictTypeConstant.ROLE, roleIds);
         List<RoleResp> result = new ArrayList<>(roles.size());
         for (SysRole role : roles) {
             RoleResp resp = RoleResp.from(role);
-            result.add(resp.withUserCount(userCounts.getOrDefault(role.getId(), 0)));
+            result.add(resp.withUserCount(userCounts.getOrDefault(role.getId(), 0))
+                    .withDicts(dictsByRole.getOrDefault(role.getId(), Collections.emptyMap())));
         }
         return result;
     }
@@ -429,10 +453,13 @@ public class RbacOrganizationService {
                 ? Collections.emptyMap()
                 : countDistinctUsersByDept(sysUserDeptMpService.list(
                 new LambdaQueryWrapper<SysUserDept>().in(SysUserDept::getDeptId, deptIds)));
+        Map<Long, Map<String, String>> dictsByDept =
+                dictValueService.mapValuesByTargets(DictTypeConstant.DEPT, deptIds);
         List<DeptResp> result = new ArrayList<>(depts.size());
         for (SysDept dept : depts) {
             DeptResp resp = DeptResp.from(dept);
-            result.add(resp.withUserCount(userCounts.getOrDefault(dept.getId(), 0)));
+            result.add(resp.withUserCount(userCounts.getOrDefault(dept.getId(), 0))
+                    .withDicts(dictsByDept.getOrDefault(dept.getId(), Collections.emptyMap())));
         }
         return result;
     }
@@ -453,11 +480,13 @@ public class RbacOrganizationService {
         sysUserRoleMpService.remove(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, userId));
         sysUserCredentialMpService.remove(
                 new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, userId));
-        return sysUserMpService.removeById(userId);
+        boolean removed = sysUserMpService.removeById(userId);
+        dictValueService.deleteByTarget(DictTypeConstant.USER, userId);
+        return removed;
     }
 
     /**
-     * 删除角色并清理其用户关联
+     * 删除角色并清理其用户关联与字典值
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteRole(Long roleId) {
@@ -465,7 +494,9 @@ public class RbacOrganizationService {
             throw new BizException("角色ID不能为空");
         }
         sysUserRoleMpService.remove(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getRoleId, roleId));
-        return sysRoleMpService.removeById(roleId);
+        boolean removed = sysRoleMpService.removeById(roleId);
+        dictValueService.deleteByTarget(DictTypeConstant.ROLE, roleId);
+        return removed;
     }
 
     /**
@@ -481,7 +512,11 @@ public class RbacOrganizationService {
         validateDeptParentChange(null, parentId, this::findDept);
         ensureSingleRootAllowed(parentId, countOtherRootDepts(null));
         dept.setParentId(parentId);
-        return sysDeptMpService.save(dept);
+        boolean saved = sysDeptMpService.save(dept);
+        if (saved && dept.getId() != null) {
+            dictValueService.replaceValues(DictTypeConstant.DEPT, dept.getId(), req.dicts());
+        }
+        return saved;
     }
 
     /**
@@ -501,11 +536,15 @@ public class RbacOrganizationService {
         validateDeptParentChange(dept.getId(), parentId, this::findDept);
         ensureSingleRootAllowed(parentId, countOtherRootDepts(dept.getId()));
         dept.setParentId(parentId);
-        return sysDeptMpService.updateById(dept);
+        boolean updated = sysDeptMpService.updateById(dept);
+        if (updated) {
+            dictValueService.replaceValues(DictTypeConstant.DEPT, dept.getId(), req.dicts());
+        }
+        return updated;
     }
 
     /**
-     * 删除部门：有子部门或任何用户归属时拒绝
+     * 删除部门：有子部门或任何用户归属时拒绝；删除成功时一并清理部门字典值
      */
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteDept(Long deptId) {
@@ -517,7 +556,11 @@ public class RbacOrganizationService {
         long memberCount = sysUserDeptMpService.count(
                 new LambdaQueryWrapper<SysUserDept>().eq(SysUserDept::getDeptId, deptId));
         ensureDeptDeletable(childCount, memberCount);
-        return sysDeptMpService.removeById(deptId);
+        boolean removed = sysDeptMpService.removeById(deptId);
+        if (removed) {
+            dictValueService.deleteByTarget(DictTypeConstant.DEPT, deptId);
+        }
+        return removed;
     }
 
     // ---------------------------------------------------------------------

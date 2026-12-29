@@ -4,9 +4,10 @@ import com.cu.framework.auth.rbac.mp.entity.SysRole;
 import com.cu.framework.basic.utils.BeanUtil;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
- * 角色响应：角色基础字段加关联用户数
+ * 角色响应：角色基础字段加关联用户数与扩展字典值
  *
  * @author kewen
  * @since 2026-12-26
@@ -16,7 +17,8 @@ public record RoleResp(
         String name,
         LocalDateTime createTime,
         LocalDateTime updateTime,
-        Integer userCount) {
+        Integer userCount,
+        Map<String, String> dicts) {
 
     /**
      * 从角色实体转换详情响应基础字段
@@ -29,6 +31,10 @@ public record RoleResp(
     }
 
     public RoleResp withUserCount(Integer userCount) {
-        return new RoleResp(id, name, createTime, updateTime, userCount);
+        return new RoleResp(id, name, createTime, updateTime, userCount, dicts);
+    }
+
+    public RoleResp withDicts(Map<String, String> dicts) {
+        return new RoleResp(id, name, createTime, updateTime, userCount, dicts);
     }
 }

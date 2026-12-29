@@ -6,7 +6,7 @@
 
 | 脚本 | 归属模块 | 用途 |
 | --- | --- | --- |
-| [auth-rbac/auth-rbac.sql](auth-rbac/auth-rbac.sql) | `auth-rbac` | 权限体系 10 张表与 `view_menu_api_auth` 视图 |
+| [auth-rbac/auth-rbac.sql](auth-rbac/auth-rbac.sql) | `auth-rbac` | 权限体系与数据字典 12 张表及 `view_menu_api_auth` 视图 |
 | [basic-support/basic-support.sql](basic-support/basic-support.sql) | `basic-support` | 文件存储 3 张表与请求日志表 `sys_request_log` |
 | [login-security/spring-session-mysql.sql](login-security/spring-session-mysql.sql) | `login-security` | Spring Session JDBC 的会话表 |
 

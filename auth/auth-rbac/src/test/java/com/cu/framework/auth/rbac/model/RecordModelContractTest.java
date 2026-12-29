@@ -21,7 +21,8 @@ public class RecordModelContractTest {
     @Test
     public void recordRequestConvertsToEntityAndRecordResponseConvertsFromEntity() {
         UserAddReq req = new UserAddReq("张三", "昵称", "zhangsan", "13800138000",
-                "zhangsan@example.com", 9L, 1, 2L, Arrays.asList(3L, 4L));
+                "zhangsan@example.com", 9L, 1, 2L, Arrays.asList(3L, 4L),
+                java.util.Collections.singletonMap("employee_no", "A001"));
 
         SysUser user = BeanUtil.toBean(req, SysUser.class);
         Assert.assertEquals("张三", user.getName());

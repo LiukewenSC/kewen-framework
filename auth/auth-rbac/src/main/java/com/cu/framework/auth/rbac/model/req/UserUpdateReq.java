@@ -2,8 +2,10 @@ package com.cu.framework.auth.rbac.model.req;
 
 import jakarta.validation.constraints.NotNull;
 
+import java.util.Map;
+
 /**
- * 修改用户请求：ID 必填，其余字段为待修改的用户基础资料
+ * 修改用户请求：ID 必填，其余字段为待修改的用户基础资料与可选的扩展字典值
  *
  * @param id           用户 ID
  * @param name         姓名
@@ -13,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
  * @param email        邮箱
  * @param avatarFileId 头像文件 ID
  * @param gender       性别
+ * @param dicts        用户扩展字典值，key 为字典 code，value 为文本值；为空时保持原值不变
  * @author kewen
  * @since 2026-12-26
  */
@@ -24,5 +27,6 @@ public record UserUpdateReq(
         String phone,
         String email,
         Long avatarFileId,
-        Integer gender) {
+        Integer gender,
+        Map<String, String> dicts) {
 }

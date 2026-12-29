@@ -31,7 +31,7 @@
 </dependencies>
 ```
 
-**建表**：执行 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)，共 10 张表 + `view_menu_api_auth` 视图。
+**建表**：执行 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)，共 12 张表 + `view_menu_api_auth` 视图。
 
 **最小 Bean**：本 starter 不提供 `PasswordEncoder` 与 `AuthCurrentUserContextHolder`，需要自己声明；`AuthMenuHandler` 由 RBAC 默认提供。
 

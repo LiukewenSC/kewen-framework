@@ -10,9 +10,9 @@
 | `composite.impl` | 默认实现：`SysUserCompositeImpl`、`DefaultSysAuthMenuComposite`、`MemoryExpiredAuthMenuStore` |
 | `composite.mapper` | 用户-角色-部门联合查询 `SysUserUnionCompositeMapper` |
 | `composite.model` | 权限实体与权限体：`User`、`Role`、`Dept`、`ParentDept`、`DeptRole`、`SimpleAuthObject`、`UserAuthInfo` |
-| `mp` | MyBatis-Plus 的实体、Mapper、Service：`sys_user*`、`sys_role`、`sys_dept`、`sys_auth_data`、`sys_auth_menu`、`sys_menu_api`、`sys_menu_route` |
-| `controller` | RBAC 管理端点：用户、角色、部门、菜单 API、菜单路由、当前用户路由与改密 |
-| `extension` | `RbacCurrentUserService`、`RbacMenuApiService` 等对 core 接缝的实现 |
+| `mp` | MyBatis-Plus 的实体、Mapper、Service：`sys_user*`、`sys_role`、`sys_dept`、`sys_auth_data`、`sys_auth_menu`、`sys_menu_api`、`sys_menu_route`、`sys_dict_define`、`sys_dict_value` |
+| `controller` | RBAC 管理端点：用户、角色、部门、数据字典定义、菜单 API、菜单路由、当前用户路由与改密 |
+| `extension` | `RbacCurrentUserService`、`RbacMenuApiService`、`RbacOrganizationService`、`RbacDictService`、`DictValueService` 与 `DictValueStrategy` 等接缝实现 |
 | `model` | 请求/响应模型、菜单类型常量、`UserAuthObject` |
 | `RbacAnnotationAuthHandler` | 菜单权限的默认处理器，只实现 `AuthMenuHandler` |
 
@@ -27,7 +27,10 @@
 | `AuthDataAdaptor` | `auth-core` 的 `AuthDataAdaptor` | 由 `auth-rbac-spring-boot-starter` 用 `AuthDataHandler` 组装 |
 | `RbacCurrentUserService` | `auth-rbac` 自带 | 当前用户、改密等扩展服务 |
 | `RbacMenuApiService` | `auth-rbac` 自带 | 菜单 API 的持久化实现 |
-| `RbacOrganizationService` | `auth-rbac` 自带 | 用户-部门、角色-用户关联维护，列表关联摘要，部门层级与删除守卫 |
+| `RbacOrganizationService` | `auth-rbac` 自带 | 用户-部门、角色-用户关联维护，列表关联摘要，部门层级与删除守卫，业务字典值联动 |
+| `RbacDictService` | `auth-rbac` 自带 | 数据字典定义的增删改查与删除级联清值 |
+| `DictValueService` | `auth-rbac` 自带 | 按字典类型选择策略分发值读写删 |
+| `DictValueStrategy` | `DefaultDictValueStrategy` | 读写 `sys_dict_value`，支持 `USER` / `DEPT` / `ROLE`；宿主自定义 Bean 优先 |
 
 `auth-rbac` 不提供 `AuthCurrentUserContextHolder`，也不提供 `PasswordEncoder`。只用本模块时这两个 Bean 需要使用方自己声明；接 Spring Security 登录态时由 [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md) 提供默认实现。
 
@@ -36,20 +39,22 @@
 | 路径 | 用途 |
 | --- | --- |
 | `/rbac/user/list`、`/rbac/user/page` | 用户列表与分页（保持原始轻量响应字段，由独立接口响应模型输出，不查询关联摘要） |
-| `/rbac/user/detail/list`、`/rbac/user/detail/page` | 用户详情列表与分页（附带所属部门与角色摘要） |
-| `/rbac/user/add`、`update`、`delete` | 新增（必须携带主要部门与可选兼任部门）、修改基础资料、删除（清理关联） |
+| `/rbac/user/detail/list`、`/rbac/user/detail/page` | 用户详情列表与分页（附带所属部门、角色摘要与 `dicts` 扩展字典值） |
+| `/rbac/user/add`、`update`、`delete` | 新增（必须携带主要部门与可选兼任部门，可带 `dicts`）、修改基础资料与 `dicts`、删除（清理关联与字典值） |
 | `/rbac/user/dept/list` | 查询用户所属部门（主要部门排在首位） |
 | `/rbac/user/dept/save` | 全量保存用户部门归属：一个主要部门 + 可选兼任部门 |
 | `/rbac/user/resetPassword` | 管理员重置用户密码：可指定 6–64 位密码，留空由后台生成 12 位随机密码并仅本次回传明文 |
 | `/rbac/role/list`、`/rbac/role/page` | 角色列表与分页（保持原始轻量响应字段，由独立接口响应模型输出，不查询关联用户数） |
-| `/rbac/role/detail/list`、`/rbac/role/detail/page` | 角色详情列表与分页（附带关联用户数） |
-| `/rbac/role/add`、`update`、`delete` | 新增、修改、删除（清理用户关联） |
+| `/rbac/role/detail/list`、`/rbac/role/detail/page` | 角色详情列表与分页（附带关联用户数与 `dicts` 扩展字典值） |
+| `/rbac/role/add`、`update`、`delete` | 新增、修改（可带 `dicts`）、删除（清理用户关联与字典值） |
 | `/rbac/role/user/list` | 查询角色关联用户（含部门摘要） |
 | `/rbac/role/user/save` | 全量保存角色关联用户 |
 | `/rbac/dept/list`、`/rbac/dept/page` | 部门列表与分页（保持原始轻量响应字段，由独立接口响应模型输出，不查询直属成员数） |
-| `/rbac/dept/detail/list`、`/rbac/dept/detail/page` | 部门详情列表与分页（附带直属成员数） |
-| `/rbac/dept/add`、`update`、`delete` | 新增、修改（上级校验、禁止成环、仅允许一个根部门）、删除（有子部门或成员时拒绝） |
+| `/rbac/dept/detail/list`、`/rbac/dept/detail/page` | 部门详情列表与分页（附带直属成员数与 `dicts` 扩展字典值） |
+| `/rbac/dept/add`、`update`、`delete` | 新增、修改（上级校验、禁止成环、仅允许一个根部门，可带 `dicts`）、删除（有子部门或成员时拒绝；成功时清理字典值） |
 | `/rbac/dept/user/list` | 查询部门直属成员（含部门摘要） |
+| `/rbac/dict/list`、`/rbac/dict/page` | 数据字典定义列表与分页（可按 `type` 过滤，不返回字典值） |
+| `/rbac/dict/add`、`update`、`delete` | 新增、修改（仅 `name`/`remark`，`type`/`code` 不可改）、删除（清理该定义的全部值）；`type` 为 `USER`/`DEPT`/`ROLE`，值类型目前仅 `TEXT` |
 | `/menu/api/tree` | API 菜单树（含权限） |
 | `/menu/api/update` | 更新菜单名称、备注、权限类型、父节点与权限；请求路径不可改 |
 | `/menu/route/tree` | 前端路由树 |
@@ -62,11 +67,18 @@
 
 ## 数据表
 
-依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) 的 10 张表；表关系、权限串编码与部门继承语义见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md)。
+依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) 的 12 张表；表关系、权限串编码与部门继承语义见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md)。
 
 用户-部门与角色-用户关联通过 `RbacOrganizationService` 维护：如果用户有部门归属，则必须至少关联一个部门，且有且只有一个主要部门（`is_primary=1`）；两类关联保存均为事务内去重全量替换。删除用户或角色会清理对应关联行；删除部门前校验子部门与直属成员，修改部门上级时禁止自引用与成环。
 
 重置密码同样由 `RbacOrganizationService` 处理：`POST /rbac/user/resetPassword` 请求体为 `{ userId, password? }`，`password` 为空或空白时由后台生成 12 位无易混字符随机密码；指定密码要求 6–64 位。密码经 `PasswordEncoder` 编码后按 `userId` upsert `sys_user_credential`（无凭证则新建并 `enabled=1`，已有凭证仅更新密码，不修改 `enabled` 与锁定截止时间）。响应 `data.generated` 标识是否后台生成，`data.password` 仅在后台生成时回传一次性明文，指定密码时不回传明文或哈希。该端点启动后自动登记为 `/rbac/user` 的子节点并继承父菜单权限；重置密码不强制失效目标用户已有会话，旧 token 在自然过期前仍可使用。
+
+数据字典用于保存用户、部门、角色的额外文本信息：定义存 `sys_dict_define`（`(type, code)` 唯一，值类型目前仅 `TEXT`），值存 `sys_dict_value`（`(dict_id, target_id)` 唯一，一个对象在一个定义下至多一个文本值）。字典值不提供独立 Controller，随各业务接口进出：
+
+- 新增与修改用户/部门/角色请求可携带可选 `dicts`（key 为字典 `code`，value 为文本值）。新增时与主对象同事务写入；修改时 `dicts` 缺失或为 `null` 保持原值不变，传入映射则按该类型全量替换（未出现的已存 `code` 删除，值为 `null` 或空白视为清除）；未知 `code` 或类型不匹配抛业务异常并回滚。
+- 详情响应（`UserResp` / `DeptResp` / `RoleResp`）携带 `dicts` 映射，只包含该对象在当前类型下已保存的非空白值；轻量列表/分页响应不含 `dicts`。`UserResp` 被部门成员列表与角色用户列表复用，这两个接口同样返回 `dicts`。
+- 删除用户/部门/角色时在同一事务内清除其对应类型的字典值；删除字典定义时先清除该定义的全部值再删定义。
+- 值读写删经 `DictValueStrategy` 按 `type` 分发：默认实现读写 `sys_dict_value`，自定义策略 Bean 优先接管某类型，业务接口无需改动即可切换到独立值表（详见 [RBAC 模型与扩展](../docs/rbac-and-extension.md#数据字典值存储策略)）。
 
 ## 替换点
 
@@ -74,6 +86,7 @@
 - 换菜单实现或缓存：实现 `SysAuthMenuComposite` 或 `AuthMenuStore`。
 - 换菜单鉴权：实现 `AuthMenuHandler`；`RbacAnnotationAuthHandler` 会在使用方已提供时让位。
 - 换数据权限存储：实现 `AuthDataHandler`；默认 `JdbcAuthDataHandler` 会在使用方已提供时让位。
+- 换某类型字典值存储：实现 `DictValueStrategy` 并声明为 Bean，按 `supports(type)` 接管，默认实现让位。
 - 自定义权限维度（岗位等）：见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md#新增一个权限维度以岗位为例)。
 
 ## 相关文档

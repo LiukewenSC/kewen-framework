@@ -49,7 +49,7 @@ curl -H "X-Demo-User: admin" http://localhost:8081/meetingRoom/page
 
 | 脚本 | 内容 |
 | --- | --- |
-| [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) | 权限框架 10 张表 + `view_menu_api_auth` 视图（`CREATE TABLE IF NOT EXISTS` / `CREATE OR REPLACE VIEW`） |
+| [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) | 权限框架与数据字典 12 张表 + `view_menu_api_auth` 视图（`CREATE TABLE IF NOT EXISTS` / `CREATE OR REPLACE VIEW`） |
 | `sql/schema.sql` | 示例业务表 `meeting_room`、`testauth_annotation_business` 与种子守卫表 `seed_state` |
 | `sql/sample.sql` | 上述两表与框架表的幂等种子，整份归入 `seed_state` 种子组 `auth-rbac-demo-v1` |
 
