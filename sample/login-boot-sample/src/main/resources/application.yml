@@ -77,145 +77,22 @@ cu:
         sso-authorization-uri: /oauth2/authorization
         # IDP 回调处理端点（Ant 通配，与 starter 里的默认值一致）
         login-processing-url: /login/oauth2/code/*
-        # clients 无默认值；留空时不装配 OAuth2/OIDC，纯密码登录可直接删掉本节。
-        # 配置后至少一条；下面是 protocol-type=oauth2 的手动端点模式（启动时不发网络请求，端点是占位，走真实 IDP 时再改）。
-        # protocol-type=oidc 会改成启动时就去拉 {issuer-uri}/.well-known/openid-configuration，那个 IDP 不在线就起不来。
-        clients:
-          - registration-id: demo-oauth2
-            protocol-type: oauth2                 # oauth2 | oidc，默认 oauth2
-            client-id: client_50d901b5844247df
-            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
-            client-authentication-method: client_secret_basic   # client_secret_basic | client_secret_post | none
-            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scopes:
-              - read
-            authorization-uri: http://localhost:9010/oauth2/authorize
-            token-uri: http://localhost:9010/oauth2/token
-            user-info-uri: http://localhost:9010/oauth2/userinfo
-            user-name-attribute-name: preferred_username   # 该声明的值必须等于本系统用户名，登录后据此定位本地账号
-            client-name: 本地 IDP（OAuth2 手动端点）   # 登录页按钮文案；不配则回退 registration-id
-          # —— 下面两条只为演示"入口数量随配置变化"，端点与上面同指一个 IDP ——
-          # 复制客户端条目是零成本的：protocol-type=oauth2 时启动不发网络请求，端点值只是占位。
-          # 注意 IDP 侧只登记了 demo-oauth2 的回调地址，点这两条会被 IDP 以 invalid_redirect_uri 拒绝；
-          # 要真跑通就在 IDP 后台把对应的 redirect_uris 与 saml_acs_url 加上。
-          - registration-id: demo-oauth2-secondary
-            protocol-type: oauth2
-            client-id: client_50d901b5844247df
-            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
-            client-authentication-method: client_secret_basic
-            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scopes:
-              - read
-            authorization-uri: http://localhost:9010/oauth2/authorize
-            token-uri: http://localhost:9010/oauth2/token
-            user-info-uri: http://localhost:9010/oauth2/userinfo
-            user-name-attribute-name: preferred_username
-            client-name: 第二个 OAuth2 入口
-          - registration-id: demo-oauth2-third
-            protocol-type: oauth2
-            client-id: client_50d901b5844247df
-            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
-            client-authentication-method: client_secret_basic
-            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scopes:
-              - read
-            authorization-uri: http://localhost:9010/oauth2/authorize
-            token-uri: http://localhost:9010/oauth2/token
-            user-info-uri: http://localhost:9010/oauth2/userinfo
-            user-name-attribute-name: preferred_username
-            client-name: 第三个 OAuth2 入口
-            # —— 以下项本 demo 未使用，需要时再打开 ——
-            # issuer-uri:
-            # jwk-set-uri:
-            # authorization-grant-type:           # 当前代码未读取，实际固定用 authorization_code
-            # user-info-authentication-method: header   # 当前代码未读取
-            # ignore-ssl: false                   # true = userinfo 请求跳过证书校验，只用于测试环境
-          # —— OIDC 条目 ——
-          # protocol-type: oidc 会在应用启动构建 ClientRegistration 时就去拉
-          # {issuer-uri}/.well-known/openid-configuration，身份源不在线整个应用直接起不来；
-          # 本地 IDP 的这个文档是在线的（http://localhost:9010/.well-known/openid-configuration）。
-          # scope 必须含 openid，否则 IDP 不发 id_token。
-          # 这条用的仍是上面那个客户端凭据，因此 IDP 侧 application 表的 redirect_uris
-          # 需要额外登记 http://localhost:8080/login/oauth2/code/demo-oidc。
-          # 默认关闭：OIDC 会在启动期拉取 discovery，本地 IDP(9010) 未启动时应用起不来；
-          # 需要联调时取消下面整段注释。
-          # - registration-id: demo-oidc
-          #   protocol-type: oidc
-          #   issuer-uri: http://localhost:9010
-          #   client-id: client_50d901b5844247df
-          #   client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
-          #   scopes:
-          #     - openid
-          #     - profile
-          #     - email
-          #   client-name: 本地 IDP（OIDC 自动发现）
-          #   user-name-attribute-name: preferred_username
-          # —— Identity Hub 联调专用（不影响上面的 demo-oauth2*/demo-oidc 配置）——
-          # OAuth2 测试入口：手动配置 identity-hub 的兼容端点，启动期不发网络请求。
-          # identity-hub 侧 application 表需登记：
-          #   client_id = identity-hub-oauth2-demo
-          #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oauth2
-          - registration-id: identity-hub-oauth2
-            protocol-type: oauth2
-            client-id: identity-hub-oauth2-demo
-            client-secret: identity-hub-oauth2-secret
-            client-authentication-method: client_secret_basic
-            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
-            scopes:
-              - read
-            authorization-uri: http://localhost:9001/oauth/authorize
-            token-uri: http://localhost:9001/oauth/token
-            user-info-uri: http://localhost:9001/oidc/userinfo
-            user-name-attribute-name: preferred_username
-            client-name: Identity Hub（OAuth2 测试）
-          # OIDC 测试入口：启动期会拉取 identity-hub 的 discovery。
-          # identity-hub 侧 application 表需登记：
-          #   client_id = identity-hub-oidc-demo
-          #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oidc
-          # 默认关闭：需要先启动 identity-hub(9001)，否则启动期 discovery 失败。
-          # - registration-id: identity-hub-oidc
-          #   protocol-type: oidc
-          #   issuer-uri: http://localhost:9001
-          #   client-id: identity-hub-oidc-demo
-          #   client-secret: identity-hub-oidc-secret
-          #   client-authentication-method: client_secret_basic
-          #   redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
-          #   scopes:
-          #     - openid
-          #     - profile
-          #     - email
-          #   client-name: Identity Hub（OIDC 测试）
-          #   user-name-attribute-name: preferred_username
+        # 单点登录客户端不在默认配置中声明，未激活 SSO profile 时启动不依赖外部身份源。
+        # 联调时激活对应 profile：
+        #   --profile local-idp     -> application-local-idp.yml（本地 IDP :9010）
+        #   --profile identity-hub  -> application-identity-hub.yml（identity-hub :9001）
+        # 每个 profile 独立声明完整列表；激活后仍保留 starter 启动期解析语义，
+        # OIDC discovery / SAML metadata 拉取失败会阻止应用启动。
 
       saml:
         # SP 侧 ACS（登录回调）地址模板
         login-processing-url: /login/saml2/sso/{registrationId}
         logout-request-url: /logout/saml2/slo
         logout-response-url: /logout/saml2/slo
-        # 留空时不装配 SAML2，纯密码登录可直接删掉本节；配置后至少一条
-        registrations:
-          - registration-id: demo-saml            # 留空时 getter 回退返回 sp-entity-id
-            sp-entity-id: cu-framework-local      # 需与 IDP 侧配置的 SP Audience 一致
-            display-name: 本地 IDP（SAML 单点登录）   # 登录页按钮文案；不配则回退 registration-id
-            metadata-resource: "classpath:saml/metadata/idp-metadata.xml"   # 会解析出 entityId / SSO URL / 验签证书
-            #登录入口：http://localhost:8080/saml2/authenticate/demo-saml
-            #ACS 回调：http://localhost:8080/login/saml2/sso/demo-saml
-            #SP 元数据：http://localhost:8080/saml2/service-provider-metadata/demo-saml
-            #退出：http://localhost:8080/saml2/logout
-          # —— Identity Hub SAML 联调专用 ——
-          # 启动期从 identity-hub 拉取 IdP metadata，因此必须先启动 identity-hub（9001）。
-          # identity-hub 侧应用实例 key / ACS 已由 db/data.sql 种入：
-          #   entityID = identity-hub-saml-sp
-          #   ACS      = http://localhost:8080/login/saml2/sso/identity-hub-saml
-          # 默认关闭：启动期需从 identity-hub(9001) 拉取 IdP metadata；
-          # 需要联调时先启动 identity-hub，再取消下面整段注释。
-          # - registration-id: identity-hub-saml
-          #   sp-entity-id: identity-hub-saml-sp
-          #   display-name: Identity Hub（SAML 测试）
-          #   metadata-resource: "http://localhost:9001/application/saml/metadata"
-          #   # SP 发起：http://localhost:8080/saml2/authenticate/identity-hub-saml
-          #   # ACS 回调：http://localhost:8080/login/saml2/sso/identity-hub-saml
-          #   # IdP 发起：http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp
+        # 单点登录注册项不在默认配置中声明，未激活 SSO profile 时启动不依赖外部身份源。
+        # 联调时激活对应 profile：
+        #   --profile local-idp     -> application-local-idp.yml（demo-saml）
+        #   --profile identity-hub  -> application-identity-hub.yml（identity-hub-saml）
         # SP 签名密钥库：不配则 AuthnRequest / LogoutRequest 不签名。
         # demo 的 idp-metadata.xml 里 WantAuthnRequestsSigned=false，所以留空即可跑通
         sp-signing-keystore:

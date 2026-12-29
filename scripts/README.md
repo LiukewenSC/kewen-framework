@@ -35,12 +35,15 @@ bash scripts/sample-run.sh --sample auth-rbac-security --reset --yes --detach
 bash scripts/sample-run.sh --sample login --init-only
 bash scripts/sample-run.sh --sample basic
 bash scripts/sample-run.sh --sample tenant --detach
+bash scripts/sample-run.sh --sample login --profile local-idp
+bash scripts/sample-run.sh --sample auth-rbac-security --profile sso
 scripts\sample-run.cmd --sample tenant
 ```
 
 - 7 个示例每次都会先执行幂等的 `db-init`：其中 `basic` 使用 `kf_sample_basic` 并执行 `relation/basic-support/basic-support.sql`（请求日志落库 `sys_request_log`）；`tenant` 只创建空库 `kf_sample_tenant`、不执行 SQL。
 - 不带 `--reset` 时重复执行不清库、不重复种子。
 - `--init-only`：只初始化数据库并退出，不要求 jar 已构建，不启动进程。
+- `--profile <name>`：把 Spring profile 透传为应用的 `--spring.profiles.active=<name>`；可重复指定或用逗号分隔（重复指定时按逗号拼接），不传时不追加该参数。例如 `--sample login --profile local-idp`（本地 IDP :9010）、`--sample login --profile identity-hub`（identity-hub :9001）、`--sample auth-rbac-security --profile sso`；`--init-only` 不启动应用，不校验 profile 或身份源。
 - `--detach`：健康检查通过后立即返回，进程留在后台，PID 记录在 `sample/run/<sample>.pid`，日志在 `sample/logs/<sample>.log`。
 - 前台运行时按 Ctrl+C 停止本次启动的进程。
 - 连接覆盖参数同 `db-init`。

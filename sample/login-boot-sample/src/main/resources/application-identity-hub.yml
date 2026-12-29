@@ -1,0 +1,56 @@
+# Identity Hub（:9001）联调 profile：先启动 identity-hub，再以 --profile identity-hub 启动 login 示例。
+# 该 profile 完整声明 Identity Hub 的全部单点登录条目，会整体替换默认配置中缺省的对应列表；
+# identity-hub 不在线时，OIDC discovery 与 SAML metadata 拉取失败，应用无法启动。
+cu:
+  security:
+    login:
+      oauth2:
+        clients:
+          # OAuth2 测试入口：手动配置 identity-hub 的兼容端点，启动期不发网络请求。
+          # identity-hub 侧 application 表需登记：
+          #   client_id = identity-hub-oauth2-demo
+          #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oauth2
+          - registration-id: identity-hub-oauth2
+            protocol-type: oauth2
+            client-id: identity-hub-oauth2-demo
+            client-secret: identity-hub-oauth2-secret
+            client-authentication-method: client_secret_basic
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - read
+            authorization-uri: http://localhost:9001/oauth/authorize
+            token-uri: http://localhost:9001/oauth/token
+            user-info-uri: http://localhost:9001/oidc/userinfo
+            user-name-attribute-name: preferred_username
+            client-name: Identity Hub（OAuth2 测试）
+          # OIDC 测试入口：启动期会拉取 identity-hub 的 discovery。
+          # identity-hub 侧 application 表需登记：
+          #   client_id = identity-hub-oidc-demo
+          #   redirect_uri = http://localhost:8080/login/oauth2/code/identity-hub-oidc
+          - registration-id: identity-hub-oidc
+            protocol-type: oidc
+            issuer-uri: http://localhost:9001
+            client-id: identity-hub-oidc-demo
+            client-secret: identity-hub-oidc-secret
+            client-authentication-method: client_secret_basic
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - openid
+              - profile
+              - email
+            client-name: Identity Hub（OIDC 测试）
+            user-name-attribute-name: preferred_username
+      saml:
+        registrations:
+          # Identity Hub SAML 联调专用：启动期从 identity-hub 拉取 IdP metadata，
+          # 因此必须先启动 identity-hub（9001）。
+          # identity-hub 侧应用实例 key / ACS 已由 db/data.sql 种入：
+          #   entityID = identity-hub-saml-sp
+          #   ACS      = http://localhost:8080/login/saml2/sso/identity-hub-saml
+          - registration-id: identity-hub-saml
+            sp-entity-id: identity-hub-saml-sp
+            display-name: Identity Hub（SAML 测试）
+            metadata-resource: "http://localhost:9001/application/saml/metadata"
+            # SP 发起：http://localhost:8080/saml2/authenticate/identity-hub-saml
+            # ACS 回调：http://localhost:8080/login/saml2/sso/identity-hub-saml
+            # IdP 发起：http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp

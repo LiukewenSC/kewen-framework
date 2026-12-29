@@ -2,7 +2,7 @@
 
 ## 演示什么
 
-`login-security-spring-boot-starter` 的完整登录页示例：账密 JSON 登录、OAuth2 / OIDC / SAML 单点登录入口发现、登录结果回跳与会话保持。使用独立 MySQL 8 示例库保存 Spring Session，端口 8080。
+`login-security-spring-boot-starter` 的完整登录页示例：账密 JSON 登录、按 profile 启用的 OAuth2 / OIDC / SAML 单点登录入口发现、登录结果回跳与会话保持。使用独立 MySQL 8 示例库保存 Spring Session，端口 8080。
 
 示例用户是内存实现，不入库：
 
@@ -15,9 +15,11 @@
 
 ```bash
 mvn -q -DskipTests package
-bash scripts/sample-run.sh --sample login                 # 幂等初始化 kf_sample_login 并启动
-bash scripts/sample-run.sh --sample login --reset --yes   # 清空重建后启动
-bash scripts/sample-stop.sh --sample login                # 停止
+bash scripts/sample-run.sh --sample login                         # 默认：无外部身份源，仅账密登录
+bash scripts/sample-run.sh --sample login --profile local-idp    # 本地 IDP（:9010）单点登录联调
+bash scripts/sample-run.sh --sample login --profile identity-hub # identity-hub（:9001）单点登录联调
+bash scripts/sample-run.sh --sample login --reset --yes          # 清空重建后启动
+bash scripts/sample-stop.sh --sample login                       # 停止
 # Windows: scripts\sample-run.cmd --sample login
 ```
 
@@ -25,21 +27,48 @@ bash scripts/sample-stop.sh --sample login                # 停止
 
 数据库默认 `127.0.0.1:3306/root/root`、库名 `kf_sample_login`（配置在 `sample/config.properties`）。初始化只执行 [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql) 创建会话表；应用配置固定 `spring.session.jdbc.initialize-schema: never`，启动期不执行任何 SQL。
 
-> 需要外部 IDP（9010）或 identity-hub（9001）的 OIDC 客户端与 `identity-hub-saml` 默认已注释关闭，因此没有外部身份源也能启动；需要联调时在 `application.yml` 中取消对应整段注释并先启动相应服务。
+> 默认配置不包含任何单点登录注册项，因此没有本地 IDP（:9010）或 identity-hub（:9001）也能启动，登录页只有账号密码入口。需要联调时通过 `--profile` 显式激活对应身份源：`local-idp` 使用 [application-local-idp.yml](src/main/resources/application-local-idp.yml)，`identity-hub` 使用 [application-identity-hub.yml](src/main/resources/application-identity-hub.yml)。每个 profile 独立声明该身份源的完整 SSO 列表，一次联调选择一个身份源；对应身份源不在线时应用会在启动期失败。
 
 ## 打开什么
 
 | 地址 | 用途 |
 | --- | --- |
-| `/login.html` | 登录页：账密表单 + 按配置渲染的单点登录按钮 |
+| `/login.html` | 登录页：账密表单 + 按配置渲染的单点登录按钮（默认无按钮；激活 SSO profile 后显示对应身份源入口） |
 | `/login/options` | 未认证可访问的登录方式清单 |
 | `/api/me` | 当前会话用户与权限；未登录时返回未认证语义 |
 | `/` 或 `/index.html` | 登录后的首页 |
 | `/logout` | POST 登出 |
 
-## Identity Hub OAuth2 / OIDC 联调
+## 单点登录联调（profile）
 
-`identity-hub-oauth2` 与 `identity-hub-oidc` 是专门用于测试 identity-hub 应用插件的独立客户端，放在 `application.yml` 的 OAuth2 客户端列表末尾。原来的 `demo-oauth2`、`demo-oauth2-secondary`、`demo-oauth2-third` 与 `demo-oidc` 保持原 9010 配置不变，仍可用于原有联调。
+默认 `application.yml` 只保留账号密码登录与 SSO 公共非列表配置（发起端点前缀、回调路径、结果页地址等）。单点登录条目放在按身份源拆分的 profile 文件中，`/login/options` 的入口条数随所激活 profile 的配置变化。
+
+### local-idp（本地 IDP :9010）
+
+先启动本地 IDP（`http://localhost:9010`），再执行：
+
+```bash
+bash scripts/sample-run.sh --sample login --profile local-idp
+```
+
+- 配置位置：[application-local-idp.yml](src/main/resources/application-local-idp.yml)
+- 预期 `/login/options` 返回 5 条单点登录入口：`demo-oauth2`、`demo-oauth2-secondary`、`demo-oauth2-third`（OAuth2 手动端点）、`demo-oidc`（OIDC 自动发现）、`demo-saml`（SAML，classpath 元数据）。
+- 本地 IDP 不在线时，`demo-oidc` 会在启动期拉取 `{issuer-uri}/.well-known/openid-configuration` 失败，应用无法启动。
+- `demo-oauth2-secondary` 与 `demo-oauth2-third` 只为演示入口数量随配置变化；IDP 侧只登记了 `demo-oauth2` 的回调地址，点击这两条会被 IDP 以 `invalid_redirect_uri` 拒绝。`demo-oidc` 的回调地址 `http://localhost:8080/login/oauth2/code/demo-oidc` 也需在 IDP 后台补登记，要真跑通就在 IDP 后台补齐对应的 `redirect_uris` 与 `saml_acs_url`。
+- SAML 入口：`http://localhost:8080/saml2/authenticate/demo-saml`，ACS 回调：`http://localhost:8080/login/saml2/sso/demo-saml`。
+
+### identity-hub（:9001）
+
+先启动 identity-hub（`http://localhost:9001`），再执行：
+
+```bash
+bash scripts/sample-run.sh --sample login --profile identity-hub
+```
+
+- 配置位置：[application-identity-hub.yml](src/main/resources/application-identity-hub.yml)
+- 预期 `/login/options` 返回 3 条单点登录入口：`identity-hub-oauth2`（OAuth2 手动端点）、`identity-hub-oidc`（OIDC 自动发现）、`identity-hub-saml`（SAML）。
+- identity-hub 不在线时，OIDC 启动期 discovery 与 SAML metadata 拉取失败，应用无法启动。
+- identity-hub 侧需分别登记 OAuth2 与 OIDC 应用：
 
 ```text
 # OAuth2 测试入口（手动端点）
@@ -59,11 +88,7 @@ redirect-uri:      http://localhost:8080/login/oauth2/code/identity-hub-oidc
 scopes:            openid profile email
 ```
 
-identity-hub 的 `application` 表需要分别登记 OAuth2 与 OIDC 应用。启动 identity-hub 后，登录页会多出 **Identity Hub（OAuth2 测试）** 与 **Identity Hub（OIDC 测试）** 两个入口。
-
-## Identity Hub SAML 联调
-
-`identity-hub-saml` 是专门用于测试 identity-hub SAML 应用插件的 registration，放在 `application.yml` 的 SAML 列表末尾。它**不修改示例 Java 代码**，只通过标准 SAML 配置接入。
+SAML 侧（`identity-hub-saml`，只通过标准 SAML 配置接入，不修改示例 Java 代码）：
 
 ```text
 registration-id:   identity-hub-saml
@@ -74,11 +99,7 @@ ACS 回调:          http://localhost:8080/login/saml2/sso/identity-hub-saml
 IdP 发起入口:      http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp
 ```
 
-启动顺序：
-
-1. 先启动 identity-hub（`http://localhost:9001`）。示例应用启动时会从 identity-hub 拉取 IdP metadata，identity-hub 不在线会导致示例启动失败。
-2. 再启动本示例（`http://localhost:8080`）。
-3. identity-hub 侧的应用实例 `identity-hub-saml-demo` 已由 `db/data.sql` 种入，`application_plugin_instance_key=identity-hub-saml-sp`，ACS 指向上面的回调地址。
+identity-hub 侧应用实例 `identity-hub-saml-demo` 已由 `db/data.sql` 种入，`application_plugin_instance_key=identity-hub-saml-sp`，ACS 指向上面的回调地址。
 
 验证：
 
@@ -86,12 +107,11 @@ IdP 发起入口:      http://localhost:9001/application/saml/authorize?sp=ident
 - **IdP 发起**：在 identity-hub 已有登录会话的浏览器中打开
   `http://localhost:9001/application/saml/authorize?sp=identity-hub-saml-sp`；
   示例应接受未请求响应并建立会话，`http://localhost:8080/api/me` 应返回 `admin`。
-- 原有 `demo-saml`（指向 9010）保持不变，仍可用于原 IdP 联调。
 
 ## 验证清单
 
 ```bash
-# 1. 登录方式清单
+# 1. 登录方式清单（默认应只有账号密码；激活 profile 后多出对应入口）
 curl http://localhost:8080/login/options
 
 # 2. 账密登录
@@ -109,13 +129,13 @@ curl -X POST http://localhost:8080/logout --cookie cookie.txt
 - `Content-Type` 必须是精确的 `application/json`；带 charset 参数会被当成表单，登录失败。
 - 登录成功后 `/api/me` 返回用户名、展示名与权限列表。
 - `result-url: /login.html` 时，单点登录成功/失败都 302 回登录页并带 `loginState=success|failure`。
-- 单点登录按钮来自配置，不在页面里写死；默认只保留不触发启动期网络请求的入口（OAuth2 手动端点和本地 classpath 元数据的 `demo-saml`）。
+- 单点登录按钮来自所激活 profile 的配置，不在页面里写死；默认配置不含任何单点登录入口，激活 `local-idp` / `identity-hub` 后分别出现对应身份源的 5 条 / 3 条入口。
 
 ## 不覆盖什么
 
 - 不引入 RBAC：用户与权限是内存桩，`/currentUser` 没有消费方；当前用户用示例自己的 `/api/me`。
 - `remember-me` 配置存在但当前未接入过滤器链，示例不演示“记住我”。
-- OAuth2 / OIDC / SAML 的完整联调需要本地 IDP（端口 9010）；示例不包含 IDP 本身。
+- OAuth2 / OIDC / SAML 的完整联调需要本地 IDP（端口 9010）或 identity-hub（端口 9001）；示例不包含 IDP 本身。
 - 不演示分布式会话部署；MySQL 会话表脚本见 [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)。
 
 ## 相关文档

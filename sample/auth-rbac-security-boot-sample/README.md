@@ -123,17 +123,14 @@ curl -s -b target/admin.cookie 'http://localhost:8083/test/pageDataRange?page=1&
 
 默认配置**不包含任何 SSO 客户端**，所以没有本地 IDP 也能启动；登录页显示「当前没有配置单点登录身份源」。
 
-需要联调时使用独立配置档：
+需要联调时使用独立配置档（先启动本地 IDP，默认 `http://localhost:9010`）：
 
 ```bash
-bash scripts/sample-run.sh --sample auth-rbac-security --reset --yes --detach
-java -jar sample/auth-rbac-security-boot-sample/target/auth-rbac-security-boot-sample-0.2.1-exec.jar \
-  --spring.profiles.active=sso \
-  --spring.datasource.url='jdbc:mysql://127.0.0.1:3306/kf_sample_auth_rbac_security?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false' \
-  --spring.datasource.username=root --spring.datasource.password=root
+bash scripts/sample-run.sh --sample auth-rbac-security --profile sso
+# 需要后台运行可追加 --detach；脚本会先幂等初始化数据库，再启动应用并等待健康检查
 ```
 
-- 配置在 [application-sso.yml](src/main/resources/application-sso.yml)，需要本地 IDP（默认 `http://localhost:9010`）在线。
+- 配置在 [application-sso.yml](src/main/resources/application-sso.yml)，只有激活 `sso` profile 时才生效；需要本地 IDP（默认 `http://localhost:9010`）在线。
 - OIDC 条目会在启动期拉取 `{issuer-uri}/.well-known/openid-configuration`，IDP 不在线时整个应用起不来；只联调 OAuth2 / SAML 时把 `demo-oidc` 注释掉。
 - `client-id` / `client-secret` 是占位值（**不要把真实凭据提交进仓库**）。填入与 [login-boot-sample](../login-boot-sample/README.md) 相同的本地 IDP 客户端，或在 IDP 后台登记本示例的回调地址。
 - 本示例默认端口 8083，而 login 示例登记的回调是 8080；直接复用那套客户端时，用 `--server.port=8080` 启动，或把 `http://localhost:8083/login/oauth2/code/{registrationId}` 登记到 IDP。

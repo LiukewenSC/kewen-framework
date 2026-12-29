@@ -19,6 +19,7 @@ RESET=0
 ASSUME_YES=0
 INIT_ONLY=0
 DETACH=0
+PROFILES=""
 
 usage() {
     cat <<EOF
@@ -33,6 +34,7 @@ usage() {
   --yes                    跳过 --reset 的交互确认
   --init-only              只执行数据库初始化，不要求 jar 已构建，不启动进程
   --detach                 启动成功后立即返回，进程留在后台（用 sample-stop 停止）
+  --profile <name>         Spring profile（可重复或逗号分隔，透传为 spring.profiles.active）
   --db-host <host>         MySQL 主机，默认 127.0.0.1
   --db-port <port>         MySQL 端口，默认 3306
   --db-user <user>         MySQL 用户，默认 root
@@ -53,6 +55,7 @@ while [[ $# -gt 0 ]]; do
         --yes) ASSUME_YES=1; shift ;;
         --init-only) INIT_ONLY=1; shift ;;
         --detach) DETACH=1; shift ;;
+        --profile) PROFILES="${PROFILES:+$PROFILES,}$2"; shift 2 ;;
         --db-host) DB_HOST="$2"; shift 2 ;;
         --db-port) DB_PORT="$2"; shift 2 ;;
         --db-user) DB_USER="$2"; shift 2 ;;
@@ -100,12 +103,17 @@ fi
 mkdir -p "$RUN_DIR" "$LOG_DIR"
 MYSQL_URL="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false"
 
-start_java "$SAMPLE" "$JAR_PATH" "$ROOT_DIR" \
-    --server.port="$PORT" \
-    --spring.datasource.url="$MYSQL_URL" \
-    --spring.datasource.username="$DB_USER" \
-    --spring.datasource.password="$DB_PASSWORD" \
+START_ARGS=(
+    --server.port="$PORT"
+    --spring.datasource.url="$MYSQL_URL"
+    --spring.datasource.username="$DB_USER"
+    --spring.datasource.password="$DB_PASSWORD"
     --spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+)
+if [[ -n "$PROFILES" ]]; then
+    START_ARGS+=(--spring.profiles.active="$PROFILES")
+fi
+start_java "$SAMPLE" "$JAR_PATH" "$ROOT_DIR" "${START_ARGS[@]}"
 
 LOG_FILE="$LOG_DIR/$SAMPLE.log"
 HEALTH_URL="$(sample_health_url "$SAMPLE" "$PORT")"

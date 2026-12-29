@@ -1,0 +1,76 @@
+# 本地 IDP（:9010）联调 profile：先启动本地 IDP，再以 --profile local-idp 启动 login 示例。
+# 该 profile 完整声明本地 IDP 的全部单点登录条目，会整体替换默认配置中缺省的对应列表；
+# 本地 IDP 不在线时 OIDC 启动期 discovery 会失败，应用无法启动。
+cu:
+  security:
+    login:
+      oauth2:
+        clients:
+          - registration-id: demo-oauth2
+            protocol-type: oauth2                 # oauth2 | oidc，默认 oauth2
+            client-id: client_50d901b5844247df
+            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
+            client-authentication-method: client_secret_basic   # client_secret_basic | client_secret_post | none
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - read
+            authorization-uri: http://localhost:9010/oauth2/authorize
+            token-uri: http://localhost:9010/oauth2/token
+            user-info-uri: http://localhost:9010/oauth2/userinfo
+            user-name-attribute-name: preferred_username   # 该声明的值必须等于本系统用户名，登录后据此定位本地账号
+            client-name: 本地 IDP（OAuth2 手动端点）   # 登录页按钮文案；不配则回退 registration-id
+          # —— 下面两条只为演示"入口数量随配置变化"，端点与上面同指一个 IDP ——
+          # 复制客户端条目是零成本的：protocol-type=oauth2 时启动不发网络请求，端点值只是占位。
+          # 注意 IDP 侧只登记了 demo-oauth2 的回调地址，点这两条会被 IDP 以 invalid_redirect_uri 拒绝；
+          # 要真跑通就在 IDP 后台把对应的 redirect_uris 与 saml_acs_url 加上。
+          - registration-id: demo-oauth2-secondary
+            protocol-type: oauth2
+            client-id: client_50d901b5844247df
+            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
+            client-authentication-method: client_secret_basic
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - read
+            authorization-uri: http://localhost:9010/oauth2/authorize
+            token-uri: http://localhost:9010/oauth2/token
+            user-info-uri: http://localhost:9010/oauth2/userinfo
+            user-name-attribute-name: preferred_username
+            client-name: 第二个 OAuth2 入口
+          - registration-id: demo-oauth2-third
+            protocol-type: oauth2
+            client-id: client_50d901b5844247df
+            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
+            client-authentication-method: client_secret_basic
+            redirect-uri-template: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scopes:
+              - read
+            authorization-uri: http://localhost:9010/oauth2/authorize
+            token-uri: http://localhost:9010/oauth2/token
+            user-info-uri: http://localhost:9010/oauth2/userinfo
+            user-name-attribute-name: preferred_username
+            client-name: 第三个 OAuth2 入口
+          # OIDC 条目：启动时拉取 {issuer-uri}/.well-known/openid-configuration，
+          # 身份源不在线整个应用直接起不来；scope 必须含 openid，否则 IDP 不发 id_token。
+          # 该条目复用上面的客户端凭据，IDP 侧 application 表的 redirect_uris 需额外登记
+          # http://localhost:8080/login/oauth2/code/demo-oidc。
+          - registration-id: demo-oidc
+            protocol-type: oidc
+            issuer-uri: http://localhost:9010
+            client-id: client_50d901b5844247df
+            client-secret: 35fcd41f49ed477992cc9ff6dbbd4e19d193b4e627ee4030aca195d2dec8a053
+            scopes:
+              - openid
+              - profile
+              - email
+            client-name: 本地 IDP（OIDC 自动发现）
+            user-name-attribute-name: preferred_username
+      saml:
+        registrations:
+          - registration-id: demo-saml            # 留空时 getter 回退返回 sp-entity-id
+            sp-entity-id: cu-framework-local      # 需与 IDP 侧配置的 SP Audience 一致
+            display-name: 本地 IDP（SAML 单点登录）   # 登录页按钮文案；不配则回退 registration-id
+            metadata-resource: "classpath:saml/metadata/idp-metadata.xml"   # 会解析出 entityId / SSO URL / 验签证书
+            # 登录入口：http://localhost:8080/saml2/authenticate/demo-saml
+            # ACS 回调：http://localhost:8080/login/saml2/sso/demo-saml
+            # SP 元数据：http://localhost:8080/saml2/service-provider-metadata/demo-saml
+            # 退出：http://localhost:8080/saml2/logout
