@@ -405,3 +405,59 @@ WHERE m.path = '/menu/api'
 INSERT IGNORE INTO `seed_state` (`id`, `seed_key`, `create_time`, `update_time`)
 SELECT 2, 'auth-rbac-security-web-menu-v1', NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+-- ============================================================
+-- 9. 数据字典联调种子（kewen-web-admin）
+--    使用独立种子组，已有库重复初始化时可增量补齐；
+--    /rbac/dict 根行若已由应用启动自动登记，则按 path 复用其实际 ID。
+-- ============================================================
+INSERT IGNORE INTO `sys_menu_api` (`id`, `path`, `name`, `parent_id`, `auth_type`)
+SELECT 190003, '/rbac/dict', '数据字典', 0, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2035, '数据字典', 2016, '/organization/dict', NULL, 'organization/Dict', NULL, 'el-icon-notebook-2', 0, m.id, 1
+FROM `sys_menu_api` m
+WHERE m.path = '/rbac/dict'
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1')
+  AND NOT EXISTS (SELECT 1 FROM `sys_menu_route` r WHERE r.path = '/organization/dict' OR r.id = 2035);
+
+INSERT IGNORE INTO `sys_auth_menu` (`id`, `api_id`, `authority`, `description`)
+SELECT 10, m.id, 'ROLE__1', 'ROLE__超级管理员'
+FROM `sys_menu_api` m
+WHERE m.path = '/rbac/dict'
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1')
+  AND NOT EXISTS (SELECT 1 FROM `sys_auth_menu` a WHERE a.api_id = m.id AND a.authority = 'ROLE__1');
+
+-- 示例字典定义：USER（工号/职级）、DEPT（成本中心）、ROLE（角色级别）
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
+SELECT 1, 'USER', 'employee_no', '工号', 'TEXT', '员工编号'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
+SELECT 2, 'USER', 'level', '职级', 'TEXT', '用户职级'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
+SELECT 3, 'DEPT', 'cost_center', '成本中心', 'TEXT', '部门成本中心编码'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
+SELECT 4, 'ROLE', 'role_level', '角色级别', 'TEXT', '角色级别标识'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+
+-- 示例字典值：admin(id=1)、总部部门(id=1)、超级管理员角色(id=1)
+INSERT IGNORE INTO `sys_dict_value` (`id`, `dict_id`, `target_id`, `target_value`)
+SELECT 1, 1, 1, 'A001'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+INSERT IGNORE INTO `sys_dict_value` (`id`, `dict_id`, `target_id`, `target_value`)
+SELECT 2, 2, 1, 'P5'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+INSERT IGNORE INTO `sys_dict_value` (`id`, `dict_id`, `target_id`, `target_value`)
+SELECT 3, 3, 1, 'CC-001'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+INSERT IGNORE INTO `sys_dict_value` (`id`, `dict_id`, `target_id`, `target_value`)
+SELECT 4, 4, 1, 'L1'
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+
+-- 组末记录种子组
+INSERT IGNORE INTO `seed_state` (`id`, `seed_key`, `create_time`, `update_time`)
+SELECT 3, 'auth-rbac-security-dict-menu-v1', NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
