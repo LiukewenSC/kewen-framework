@@ -3,13 +3,16 @@ package com.cu.framework.auth.rbac.extension;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
+import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.basic.exception.BizException;
 import org.junit.Assert;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -17,7 +20,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 字典值分发服务测试：策略优先/兜底、类型校验、全量替换、空白清除、批量装配与按定义清理
+ * 字典值分发服务测试：策略优先/兜底、四类型校验与规范化、默认值兜底与相等归一化、
+ * 加密落库/解密读取与批量装配
  *
  * @author kewen
  * @since 2026-12-29
@@ -29,21 +33,57 @@ public class DictValueServiceTest {
         DictTestSupport.initTableInfo();
     }
 
+    private static final class FakeTextCipher implements TextCipher {
+        int encryptCount;
+        int decryptCount;
+
+        @Override
+        public String encrypt(String plaintext) {
+            encryptCount++;
+            return "enc:" + Base64.getEncoder().encodeToString(plaintext.getBytes(StandardCharsets.UTF_8));
+        }
+
+        @Override
+        public String decrypt(String ciphertext) {
+            decryptCount++;
+            if (ciphertext == null || !ciphertext.startsWith("enc:")) {
+                throw new BizException("字典值解密失败");
+            }
+            return new String(Base64.getDecoder().decode(ciphertext.substring(4)), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static SysDictDefine textDefine(long id, String type, String code, int maxLength) {
+        return new SysDictDefine().setId(id).setType(type).setCode(code).setName(code)
+                .setValueType("TEXT").setMaxLength(maxLength).setEncrypted(false);
+    }
+
     private static List<SysDictDefine> defines() {
         return new ArrayList<>(Arrays.asList(
-                new SysDictDefine().setId(1L).setType("USER").setCode("employee_no").setName("工号").setValueType("TEXT"),
-                new SysDictDefine().setId(2L).setType("USER").setCode("title").setName("职级").setValueType("TEXT"),
-                new SysDictDefine().setId(3L).setType("USER").setCode("badge").setName("工牌").setValueType("TEXT"),
-                new SysDictDefine().setId(10L).setType("DEPT").setCode("cost_center").setName("成本中心").setValueType("TEXT"),
-                new SysDictDefine().setId(20L).setType("ROLE").setCode("level").setName("级别").setValueType("TEXT")
+                textDefine(1L, "USER", "employee_no", 64),
+                textDefine(2L, "USER", "title", 64),
+                textDefine(3L, "USER", "badge", 64),
+                textDefine(10L, "DEPT", "cost_center", 64),
+                textDefine(20L, "ROLE", "level", 64)
         ));
     }
 
-    private static DictValueService defaultService(List<SysDictValue> rows) {
+    private static DictValueService service(List<SysDictDefine> defines, List<SysDictValue> rows,
+                                            List<DictValueStrategy> extraStrategies,
+                                            TextCipher textCipher) {
         DefaultDictValueStrategy defaultStrategy =
                 new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
-        return new DictValueService(DictTestSupport.defineService(defines()), defaultStrategy,
-                Collections.singletonList(defaultStrategy));
+        List<DictValueStrategy> strategies = new ArrayList<>();
+        strategies.add(defaultStrategy);
+        if (extraStrategies != null) {
+            strategies.addAll(extraStrategies);
+        }
+        return new DictValueService(DictTestSupport.defineService(defines), defaultStrategy,
+                strategies, textCipher);
+    }
+
+    private static DictValueService defaultService(List<SysDictValue> rows) {
+        return service(defines(), rows, null, new FakeTextCipher());
     }
 
     private static SysDictValue row(long id, long dictId, long targetId, String value) {
@@ -60,16 +100,17 @@ public class DictValueServiceTest {
         }
     }
 
+    private static String encrypted(String plaintext) {
+        return "enc:" + Base64.getEncoder().encodeToString(plaintext.getBytes(StandardCharsets.UTF_8));
+    }
+
     @Test
     public void customUserStrategyTakesOverReadWriteDeleteWhileDefaultHandlesOtherTypes() {
         List<SysDictValue> defaultRows = new ArrayList<>();
-        DefaultDictValueStrategy defaultStrategy =
-                new DefaultDictValueStrategy(DictTestSupport.valueService(defaultRows));
         DictTestSupport.RecordingStrategy customUser = new DictTestSupport.RecordingStrategy("USER");
         DictTestSupport.RecordingStrategy customProject = new DictTestSupport.RecordingStrategy("PROJECT");
-        DictValueService service = new DictValueService(
-                DictTestSupport.defineService(defines()), defaultStrategy,
-                Arrays.asList(defaultStrategy, customUser, customProject));
+        DictValueService service = service(defines(), defaultRows,
+                Arrays.asList(customUser, customProject), new FakeTextCipher());
 
         Assert.assertTrue(service.supportsType("USER"));
         Assert.assertTrue(service.supportsType("DEPT"));
@@ -174,12 +215,23 @@ public class DictValueServiceTest {
     }
 
     @Test
-    public void invalidCodesAndTooLongValuesAreRejectedBeforeAnyWrite() {
+    public void invalidCodesAndInvalidValuesAreRejectedBeforeAnyWrite() {
+        List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(
+                textDefine(1L, "USER", "short_text", 3),
+                new SysDictDefine().setId(2L).setType("USER").setCode("amount").setName("金额")
+                        .setValueType("NUMBER").setMaxValue("100").setEncrypted(false),
+                new SysDictDefine().setId(3L).setType("USER").setCode("level").setName("职级")
+                        .setValueType("LIST")
+                        .setListOptions("[{\"value\":\"HIGH\",\"label\":\"高级\"}]")
+                        .setEncrypted(false),
+                new SysDictDefine().setId(4L).setType("USER").setCode("enabled").setName("启用")
+                        .setValueType("BOOLEAN").setEncrypted(false),
+                textDefine(10L, "DEPT", "cost_center", 64)));
         List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(row(1L, 1L, 100L, "A")));
-        DictValueService service = defaultService(rows);
+        DictValueService service = service(defines, rows, null, new FakeTextCipher());
 
         Map<String, String> unknown = new LinkedHashMap<>();
-        unknown.put("employee_no", "NEW");
+        unknown.put("short_text", "NEW");
         unknown.put("not_exists", "X");
         assertBizException("不存在或类型不匹配", () -> service.replaceValues("USER", 100L, unknown));
         Assert.assertEquals("校验失败不应写入任何值", 1, rows.size());
@@ -196,14 +248,190 @@ public class DictValueServiceTest {
         nullCode.put(null, "X");
         assertBizException("字典编码不能为空", () -> service.replaceValues("USER", 100L, nullCode));
 
-        StringBuilder tooLong = new StringBuilder();
-        for (int i = 0; i < DictValueService.MAX_VALUE_LENGTH + 1; i++) {
-            tooLong.append('a');
-        }
-        assertBizException("512",
-                () -> service.replaceValues("USER", 100L, Collections.singletonMap("title", tooLong.toString())));
-        Assert.assertEquals("超长值不应写入", 1, rows.size());
+        assertBizException("文本长度不能超过3",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("short_text", "abcd")));
+        assertBizException("数字不能超过最大值100",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("amount", "100.01")));
+        assertBizException("数字格式不正确",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("amount", "1e3")));
+        assertBizException("值不在可选列表中",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("level", "高级")));
+        assertBizException("布尔值仅支持true或false",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("enabled", "TRUE")));
+        Assert.assertEquals("非法值校验失败不应写入任何值", 1, rows.size());
         Assert.assertEquals("A", rows.get(0).getTargetValue());
+    }
+
+    @Test
+    public void validatesFourTypesAndNormalizesNumberValues() {
+        List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(
+                textDefine(1L, "USER", "short_text", 3),
+                new SysDictDefine().setId(2L).setType("USER").setCode("amount").setName("金额")
+                        .setValueType("NUMBER").setMaxValue("100.5").setEncrypted(false),
+                new SysDictDefine().setId(3L).setType("USER").setCode("level").setName("职级")
+                        .setValueType("LIST")
+                        .setListOptions("[{\"value\":\"HIGH\",\"label\":\"高级\"},{\"value\":\"LOW\",\"label\":\"低级\"}]")
+                        .setEncrypted(false),
+                new SysDictDefine().setId(4L).setType("USER").setCode("enabled").setName("启用")
+                        .setValueType("BOOLEAN").setEncrypted(false)));
+        List<SysDictValue> rows = new ArrayList<>();
+        DictValueService service = service(defines, rows, null, new FakeTextCipher());
+        Map<String, String> input = new LinkedHashMap<>();
+        input.put("short_text", "文本长");
+        input.put("amount", "0010.50");
+        input.put("level", "HIGH");
+        input.put("enabled", "false");
+
+        service.replaceValues("USER", 100L, input);
+
+        Map<Long, String> stored = new HashMap<>();
+        for (SysDictValue storedRow : rows) {
+            stored.put(storedRow.getDictId(), storedRow.getTargetValue());
+        }
+        Assert.assertEquals("文本长", stored.get(1L));
+        Assert.assertEquals("10.5", stored.get(2L));
+        Assert.assertEquals("HIGH", stored.get(3L));
+        Assert.assertEquals("false", stored.get(4L));
+
+        Map<String, String> effective =
+                service.mapValuesByTargets("USER", Collections.singletonList(100L)).get(100L);
+        Assert.assertEquals("文本长", effective.get("short_text"));
+        Assert.assertEquals("10.5", effective.get("amount"));
+        Assert.assertEquals("HIGH", effective.get("level"));
+        Assert.assertEquals("false", effective.get("enabled"));
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("amount", "-20"));
+        Assert.assertEquals("-20", rows.get(0).getTargetValue());
+    }
+
+    @Test
+    public void defaultValuesFillMissingAndBlankValuesWithoutWritingRows() {
+        SysDictDefine withDefault = textDefine(1L, "USER", "employee_no", 64).setDefaultValue("默认值");
+        SysDictDefine noDefault = textDefine(2L, "USER", "title", 64);
+        SysDictDefine blankDefault = textDefine(3L, "USER", "badge", 64).setDefaultValue("   ");
+        List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(withDefault, noDefault, blankDefault));
+        List<SysDictValue> rows = new ArrayList<>();
+        DictValueService service = service(defines, rows, null, new FakeTextCipher());
+
+        Map<Long, Map<String, String>> effective =
+                service.mapValuesByTargets("USER", Arrays.asList(100L, 101L));
+
+        Assert.assertEquals("默认值应按目标生成映射，即使策略没有存储值", 2, effective.size());
+        Assert.assertEquals(Collections.singletonMap("employee_no", "默认值"), effective.get(100L));
+        Assert.assertEquals(Collections.singletonMap("employee_no", "默认值"), effective.get(101L));
+        Assert.assertTrue("默认值不能回写值表", rows.isEmpty());
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("employee_no", "显式值"));
+        Assert.assertEquals(1, rows.size());
+        Assert.assertEquals("显式值", service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("employee_no"));
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("employee_no", ""));
+        Assert.assertTrue("显式值清除后应回退默认值", rows.isEmpty());
+        Assert.assertEquals("默认值", service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("employee_no"));
+    }
+
+    @Test
+    public void normalizedValueEqualToDefaultIsNotStored() {
+        SysDictDefine numberDefine = new SysDictDefine().setId(2L).setType("USER").setCode("amount")
+                .setName("金额").setValueType("NUMBER").setMaxValue("100").setDefaultValue("10")
+                .setEncrypted(false);
+        List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(numberDefine));
+        List<SysDictValue> rows = new ArrayList<>();
+        DictValueService service = service(defines, rows, null, new FakeTextCipher());
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("amount", "010.0"));
+        Assert.assertTrue("规范化后等于默认值不应写显式值", rows.isEmpty());
+        Assert.assertEquals("10", service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("amount"));
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("amount", "20.0"));
+        Assert.assertEquals(1, rows.size());
+        Assert.assertEquals("20", rows.get(0).getTargetValue());
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("amount", "10.00"));
+        Assert.assertTrue("等于默认值的已有显式值应被清除", rows.isEmpty());
+        Assert.assertEquals("10", service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("amount"));
+    }
+
+    @Test
+    public void encryptedValuesAndDefaultsAreStoredAsCiphertextAndReadAsPlaintext() {
+        SysDictDefine encryptedDefine = textDefine(1L, "USER", "secret", 10)
+                .setEncrypted(true).setDefaultValue(encrypted("默认密文"));
+        List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(encryptedDefine));
+        List<SysDictValue> rows = new ArrayList<>();
+        FakeTextCipher textCipher = new FakeTextCipher();
+        DictValueService service = service(defines, rows, null, textCipher);
+
+        Assert.assertEquals("默认密文应解密后返回", "默认密文",
+                service.mapValuesByTargets("USER", Collections.singletonList(100L)).get(100L).get("secret"));
+
+        String boundary = "1234567890";
+        service.replaceValues("USER", 100L, Collections.singletonMap("secret", boundary));
+        Assert.assertEquals(1, rows.size());
+        Assert.assertEquals(encrypted(boundary), rows.get(0).getTargetValue());
+        Assert.assertNotEquals(boundary, rows.get(0).getTargetValue());
+        Assert.assertTrue(rows.get(0).getTargetValue().length() > boundary.length());
+        Assert.assertEquals(boundary, service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("secret"));
+        Assert.assertTrue(textCipher.encryptCount >= 1);
+        Assert.assertTrue(textCipher.decryptCount >= 2);
+
+        assertBizException("文本长度不能超过10",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("secret", "12345678901")));
+        Assert.assertEquals("超长明文应在加密前被拒绝", encrypted(boundary), rows.get(0).getTargetValue());
+    }
+
+    @Test
+    public void customStrategyReceivesCiphertextForEncryptedDefinitionAndMappingReturnsPlaintext() {
+        SysDictDefine encryptedDefine = textDefine(1L, "USER", "secret", 64).setEncrypted(true);
+        List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(encryptedDefine));
+        DictTestSupport.RecordingStrategy customUser = new DictTestSupport.RecordingStrategy("USER");
+        DictValueService service = service(defines, new ArrayList<>(), Collections.singletonList(customUser),
+                new FakeTextCipher());
+
+        service.replaceValues("USER", 100L, Collections.singletonMap("secret", "敏感值"));
+
+        String stored = customUser.values.get(100L).get(1L);
+        Assert.assertEquals(encrypted("敏感值"), stored);
+        Assert.assertNotEquals("敏感值", stored);
+        Assert.assertEquals("敏感值", service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("secret"));
+    }
+
+    @Test
+    public void missingTextCipherFailsClosed() {
+        SysDictDefine encryptedDefine = textDefine(1L, "USER", "secret", 64).setEncrypted(true)
+                .setDefaultValue(encrypted("默认值"));
+        List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(encryptedDefine));
+        List<SysDictValue> rows = new ArrayList<>();
+        DictValueService service = service(defines, rows, null, null);
+
+        assertBizException("加密服务未配置",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("secret", "明文")));
+        assertBizException("加密服务未配置",
+                () -> service.mapValuesByTargets("USER", Collections.singletonList(100L)));
+        Assert.assertTrue(rows.isEmpty());
+    }
+
+    @Test
+    public void removedListOptionKeepsOldValueReadableButRejectsResave() {
+        SysDictDefine listDefine = new SysDictDefine().setId(3L).setType("USER").setCode("level")
+                .setName("职级").setValueType("LIST")
+                .setListOptions("[{\"value\":\"HIGH\",\"label\":\"高级\"}]")
+                .setEncrypted(false);
+        List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(listDefine));
+        List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(row(1L, 3L, 100L, "LOW")));
+        DictValueService service = service(defines, rows, null, new FakeTextCipher());
+
+        Assert.assertEquals("LOW", service.mapValuesByTargets("USER", Collections.singletonList(100L))
+                .get(100L).get("level"));
+        assertBizException("值不在可选列表中",
+                () -> service.replaceValues("USER", 100L, Collections.singletonMap("level", "LOW")));
+        Assert.assertEquals(1, rows.size());
+        Assert.assertEquals("LOW", rows.get(0).getTargetValue());
     }
 
     @Test
@@ -217,7 +445,7 @@ public class DictValueServiceTest {
 
         Map<Long, Map<String, String>> userDicts =
                 service.mapValuesByTargets("USER", Arrays.asList(100L, 101L, 102L));
-        Assert.assertEquals("只应包含有 USER 值的对象", 1, userDicts.size());
+        Assert.assertEquals("只应包含有有效 USER 值的对象", 1, userDicts.size());
         Assert.assertEquals(Collections.singletonMap("employee_no", "A"), userDicts.get(100L));
         Assert.assertFalse("DEPT 定义的值不得混入 USER 映射", userDicts.get(100L).containsKey("cost_center"));
         Assert.assertFalse("空白值不应出现", userDicts.containsKey(101L));
@@ -241,5 +469,8 @@ public class DictValueServiceTest {
         Assert.assertEquals("DEPT", DictTypeConstant.DEPT);
         Assert.assertEquals("ROLE", DictTypeConstant.ROLE);
         Assert.assertEquals("TEXT", DictTypeConstant.VALUE_TYPE_TEXT);
+        Assert.assertEquals("NUMBER", DictTypeConstant.VALUE_TYPE_NUMBER);
+        Assert.assertEquals("LIST", DictTypeConstant.VALUE_TYPE_LIST);
+        Assert.assertEquals("BOOLEAN", DictTypeConstant.VALUE_TYPE_BOOLEAN);
     }
 }

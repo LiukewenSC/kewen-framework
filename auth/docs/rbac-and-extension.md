@@ -18,8 +18,8 @@
 | `sys_menu_api` | API 菜单 | `path` 是鉴权身份，`parent_id` 形成菜单树 |
 | `sys_auth_menu` | 菜单权限 | `api_id` -> `authority` |
 | `sys_menu_route` | 前端路由 | 路由树，可通过 `api_id` 关联 API 菜单 |
-| `sys_dict_define` | 数据字典定义 | `(type, code)` 唯一，`type` 为 `USER`/`DEPT`/`ROLE`，值类型目前固定 `TEXT` |
-| `sys_dict_value` | 数据字典值 | `(dict_id, target_id)` 唯一，一个对象在一个定义下至多一个文本值 |
+| `sys_dict_define` | 数据字典定义 | `(type, code)` 唯一，`type` 为 `USER`/`DEPT`/`ROLE`，值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`，保存大小限制、`LIST` 选项、加密标记与默认值 |
+| `sys_dict_value` | 数据字典值 | `(dict_id, target_id)` 唯一，一个对象在一个定义下至多一个字符串值（加密定义存密文） |
 
 权限数据不写死在代码里：菜单能访问谁由 `sys_auth_menu` 决定，某条业务数据能编辑/预约由 `sys_auth_data` 决定。
 
@@ -123,10 +123,12 @@
 
 ### 数据字典值存储策略
 
-- 字典定义存 `sys_dict_define`，值存 `sys_dict_value`；值以 `(dict_id, target_id)` 唯一，同一对象在一个定义下至多一个文本值。`type` 为 `USER`/`DEPT`/`ROLE`，值类型目前仅 `TEXT`。
-- 字典定义通过 `/rbac/dict/*` 管理；字典值不暴露独立 Controller，由用户、部门、角色各自的业务接口以 `dicts`（`code -> value`）读写。
-- 值的读、写、删统一经 `DictValueService` 按 `type` 选择 `DictValueStrategy`：自定义策略 Bean 优先，默认策略 `DefaultDictValueStrategy` 兜底读写 `sys_dict_value`；多个自定义策略按 `@Order` 取第一个。
+- 字典定义存 `sys_dict_define`，值存 `sys_dict_value`；值以 `(dict_id, target_id)` 唯一，同一对象在一个定义下至多一个字符串值。`type` 为 `USER`/`DEPT`/`ROLE`，值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`。
+- 字典定义通过 `/rbac/dict/*` 管理；字典值不暴露独立 Controller，由用户、部门、角色各自的业务接口以 `dicts`（`code -> value`）读写。读取时已保存值优先，否则返回非空默认值；显式值等于当前默认值时按未覆盖处理，默认值不会回写值表。
+- 值的校验、规范化、默认值兜底、相等归一化与加解密统一由 `DictValueService` 处理；`DictValueStrategy` 只负责存取原始字符串（未加密为明文，加密为密文），不感知加密实现。
+- 值的读、写、删按 `type` 选择 `DictValueStrategy`：自定义策略 Bean 优先，默认策略 `DefaultDictValueStrategy` 兜底读写 `sys_dict_value`；多个自定义策略按 `@Order` 取第一个。
 - 把某类型（如 `USER`）的值拆到独立表：新增一个 `DictValueStrategy` 实现并声明为 Bean，使 `supports("USER")` 返回 `true`；再把存量 `sys_dict_value` 中该类型定义对应的行迁移到新存储。业务端点与字典定义接口无需改动。
+- 加密定义（`encrypted=true`）的字典值与默认值经独立 `TextCipher` 加解密，默认实现是 `basic` 模块 `com.cu.framework.basic.crypto` 包下的 `AesGcmCipher`（AES-256-GCM 与带版本的密文格式），由 `basic-spring-boot-starter` 的 `CryptoConfig` 注册 Bean；密钥通过 `cu.crypto.text-cipher-key` 配置（Base64 编码的 32 字节）。宿主声明自定义 `TextCipher` Bean 即可完全替换默认实现，字典校验、存储策略与接口无需修改；密钥缺失、密文损坏或解密失败直接报错，不回退明文。
 
 ## 相关文档
 

@@ -63,7 +63,7 @@ public class RbacOrganizationDictionaryTest {
         Long lastDeleteTarget;
 
         RecordingDictValueService() {
-            super(null, null, null);
+            super(null, null, null, null);
         }
 
         @Override
@@ -262,11 +262,12 @@ public class RbacOrganizationDictionaryTest {
     @Test
     public void addUserWithUnknownDictCodeThrowsBizExceptionWithoutWritingDictValues() {
         List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(
-                new SysDictDefine().setId(1L).setType("USER").setCode("employee_no").setName("工号").setValueType("TEXT")));
+                new SysDictDefine().setId(1L).setType("USER").setCode("employee_no").setName("工号")
+                        .setValueType("TEXT").setMaxLength(64)));
         List<SysDictValue> rows = new ArrayList<>();
         DefaultDictValueStrategy defaultStrategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         DictValueService realDictService = new DictValueService(
-                DictTestSupport.defineService(defines), defaultStrategy, Collections.singletonList(defaultStrategy));
+                DictTestSupport.defineService(defines), defaultStrategy, Collections.singletonList(defaultStrategy), null);
         SysDept primaryDept = new SysDept().setId(2L).setName("研发部").setParentId(0L);
         RbacOrganizationService service = organizationService(
                 userService(user -> user.setId(100L), true, true, null),

@@ -10,6 +10,7 @@
 | `com.cu.framework.basic.exception` | `BackendException`、`BizException`、`ExceptionConstant`、`ErrorType`、`ErrorLog`、`GlobalExceptionHandlerAdvice` |
 | `com.cu.framework.basic.filter` | `EarlyRequestFilter` 与统一执行代理 `EarlyRequestFilterProxy` |
 | `com.cu.framework.basic.logger` | `TraceRequestFilter`、`RequestLoggerFilter`、`LoggerConstant`；`request` 与 `trace` 子包 |
+| `com.cu.framework.basic.crypto` | `TextCipher` 文本加解密接口与 `AesGcmCipher` AES-256-GCM 默认实现 |
 | `com.cu.framework.basic.utils` | `BeanUtil`、`CopyObject`、`FileUtils`、`MapUtil`、`RegUtil`、`RequestIpUtil`、`TreeUtil`、`YmlUtils` |
 
 ## 统一响应
@@ -66,6 +67,12 @@ Result.failed(400, "参数错误");    // 兼容旧用法：指定 code，不带
 - `FileUtils`、`MapUtil`、`RegUtil`、`RequestIpUtil`、`YmlUtils`：文件、Map、正则、IP、YAML 的常用封装。
 
 工具类没有自动装配，直接静态调用；依赖 `basic` 即可使用。
+
+## 文本加解密
+
+- `TextCipher` 是只处理字符串的加解密扩展接口，提供 `encrypt(String)` 与 `decrypt(String)`，不绑定具体业务模型。
+- `AesGcmCipher` 是默认实现：AES-256-GCM、随机 12 字节 IV、带版本前缀的 Base64 密文包；构造参数为 Base64 编码的 32 字节密钥，密钥缺失或非法时在首次加解密时报错，不回退明文。
+- `basic` 本身不注册 Spring Bean；`basic-spring-boot-starter` 会自动注册默认 `TextCipher` Bean，密钥通过 `cu.crypto.text-cipher-key` 配置。宿主也可以自行创建实例，或声明自定义 `TextCipher` Bean 替换默认算法。
 
 ## 最小依赖
 

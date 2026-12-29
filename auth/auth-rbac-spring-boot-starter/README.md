@@ -12,7 +12,7 @@
 
 ## 5 分钟接入
 
-**依赖**：`auth-rbac-spring-boot-starter` 会传递 `auth-core-spring-boot-starter`；再加 `basic-spring-boot-starter` 与数据库驱动。
+**依赖**：`auth-rbac-spring-boot-starter` 会传递 `auth-core-spring-boot-starter` 与 `basic-spring-boot-starter`；再加数据库驱动。
 
 ```xml
 <dependencies>
@@ -98,6 +98,7 @@ spring:
 - 需要 MyBatis-Plus 与 DataSource；建表脚本见 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)。
 - 需要 `PasswordEncoder` 与 `AuthCurrentUserContextHolder`；单独使用本 starter 时由使用方提供，或改用 [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md)（它提供两者）。
 - `cu.auth.cache-auth=true` 时菜单与权限写入 `AuthMenuStore`，默认 `MemoryExpiredAuthMenuStore`；替换为 Redis 等实现时声明自己的 `AuthMenuStore` Bean。
+- 数据字典默认加密实现来自传递依赖的 `basic-spring-boot-starter`：其 `CryptoConfig` 注册 `basic` 模块的 `AesGcmCipher`（AES-256-GCM），使用 `cu.crypto.text-cipher-key` 配置 Base64 编码的 32 字节密钥；宿主声明自己的 `TextCipher` Bean 即可完全替换，不需要修改字典服务。缺少密钥或密文解密失败时直接报错，不回退明文。
 - 默认 `AuthMenuHandler` 是 `RbacAnnotationAuthHandler`，只做菜单；数据权限默认由 `auth-core` 的 `JdbcAuthDataHandler` 处理。
 - 当前没有 `@AuthDataAuthEdit`；数据权限编辑用 `AuthDataAdaptor`，见 [auth/docs/annotations.md](../docs/annotations.md)。
 - 无其他“空转”键。

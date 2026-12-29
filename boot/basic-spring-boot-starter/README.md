@@ -2,7 +2,7 @@
 
 ## 这是什么
 
-基础 Web 能力的自动装配：异步线程池、请求追踪与请求日志、统一异常/响应格式、MyBatis-Plus 分页、方糖消息通知。它是大多数项目的第一个依赖。
+基础 Web 能力的自动装配：异步线程池、请求追踪与请求日志、统一异常/响应格式、MyBatis-Plus 分页、方糖消息通知、默认文本加解密组件。它是大多数项目的第一个依赖。
 
 ## 何时使用
 
@@ -55,6 +55,7 @@ curl http://localhost:8080/request/visitStatistic
 | --- | --- | --- |
 | `AsyncConfig` | 无 | `@EnableAsync` + `asyncExecutor`（核心 2×CPU+1、最大 5×CPU、队列 2×CPU、`CallerRunsPolicy`）与异步异常打印 |
 | `BasicSupportConfig` | 无 | 扫描 `com.cu.framework.basic.support` 及其 Mapper；按开关注册请求日志落库监听器、方糖通知监听器 |
+| `CryptoConfig` | 无 | 默认 `TextCipher` Bean（`AesGcmCipher`，AES-256-GCM）；宿主自定义 `TextCipher` Bean 时让位 |
 | `EarlyFilterConfig` | 无 | `TraceRequestFilter`、`RequestLoggerFilter`、`EarlyRequestFilterProxy` |
 | `FangTangMessageConfig` | `cu.notify.fang-tang.enabled=true` | `FangTangMessageClient`；`key` 或 `domain` 为空会启动失败 |
 | `MybatisPlusConfig` | 无 | `MybatisPlusInterceptor`（MySQL 分页） |
@@ -69,6 +70,7 @@ curl http://localhost:8080/request/visitStatistic
 | `cu.notify.fang-tang.enabled` | `false` | 否 | 是否创建方糖消息客户端；false 时不创建 |
 | `cu.notify.fang-tang.key` | — | `enabled=true` 时必填 | 方糖 SendKey；为空会启动失败 |
 | `cu.notify.fang-tang.domain` | `https://sctapi.ftqq.com` | 否 | 方糖推送接口域名 |
+| `cu.crypto.text-cipher-key` | — | 使用加密能力时必填 | 文本加解密密钥，Base64 编码的 32 字节 AES-256 密钥；缺失或非法时相关加解密报错 |
 
 完整键表见 [docs/application.yml](../../docs/application.yml)。
 

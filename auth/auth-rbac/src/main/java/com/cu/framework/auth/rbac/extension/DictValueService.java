@@ -3,6 +3,7 @@ package com.cu.framework.auth.rbac.extension;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
+import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.basic.exception.BizException;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 
@@ -16,7 +17,8 @@ import java.util.Map;
 
 /**
  * 数据字典值分发服务：按字典定义 type 选择策略（自定义策略优先、默认策略兜底），
- * 对业务侧提供值替换、批量装配映射与按定义/目标清理的统一入口。
+ * 在服务层统一完成类型校验、大小限制、规范化、默认值兜底与加解密；
+ * DictValueStrategy 只负责读写原始字符串（未加密为明文，加密为密文）。
  * 不暴露独立 Controller；由各业务服务在自身事务内调用。
  *
  * @author kewen
@@ -24,18 +26,18 @@ import java.util.Map;
  */
 public class DictValueService {
 
-    /** 文本值最大长度，与 sys_dict_value.target_value 列长度一致 */
-    public static final int MAX_VALUE_LENGTH = 512;
-
     private final SysDictDefineMpService sysDictDefineMpService;
     private final DefaultDictValueStrategy defaultDictValueStrategy;
     private final List<DictValueStrategy> customStrategies;
+    private final TextCipher textCipher;
 
     public DictValueService(SysDictDefineMpService sysDictDefineMpService,
                             DefaultDictValueStrategy defaultDictValueStrategy,
-                            List<DictValueStrategy> strategies) {
+                            List<DictValueStrategy> strategies,
+                            TextCipher textCipher) {
         this.sysDictDefineMpService = sysDictDefineMpService;
         this.defaultDictValueStrategy = defaultDictValueStrategy;
+        this.textCipher = textCipher;
         List<DictValueStrategy> customs = new ArrayList<>();
         if (strategies != null) {
             for (DictValueStrategy strategy : strategies) {
@@ -63,13 +65,14 @@ public class DictValueService {
 
     /**
      * 按业务类型全量替换目标对象的字典值。
-     * dicts 为 null 时不做任何修改；传映射（含空映射）时按 type 全量替换，
-     * 出现的 code 保存或覆盖，未出现的已存值删除，值为 null 或空白视为清除。
+     * dicts 为 null 时不做任何修改；传映射（含空映射）时按 type 全量替换：
+     * 出现的 code 经定义校验与规范化后保存或覆盖，未出现的已存值删除；
+     * 值为 null、空白，或规范化后等于当前默认值的 code 按未覆盖处理并清除显式值；
      * 未知 code 或不属于该类型的 code 抛 BizException。
      *
      * @param type     字典类型
      * @param targetId 目标对象 ID
-     * @param dicts    code -> 文本值
+     * @param dicts    code -> 字符串值
      */
     public void replaceValues(String type, Long targetId, Map<String, String> dicts) {
         if (dicts == null) {
@@ -79,33 +82,35 @@ public class DictValueService {
             throw new BizException("目标ID不能为空");
         }
         DictValueStrategy strategy = requireStrategy(type);
-        List<SysDictDefine> defines = listDefines(type);
-        Map<String, SysDictDefine> definesByCode = new HashMap<>();
-        for (SysDictDefine define : defines) {
-            definesByCode.put(define.getCode(), define);
+        List<ResolvedDefine> resolvedDefines = resolveDefines(type);
+        Map<String, ResolvedDefine> definesByCode = new HashMap<>();
+        for (ResolvedDefine resolved : resolvedDefines) {
+            definesByCode.put(resolved.define.getCode(), resolved);
         }
         Map<Long, String> upserts = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : dicts.entrySet()) {
             String code = entry.getKey();
-            if (isBlank(code)) {
+            if (DictValueRules.isBlank(code)) {
                 throw new BizException("字典编码不能为空");
             }
-            SysDictDefine define = definesByCode.get(code);
-            if (define == null) {
+            ResolvedDefine resolved = definesByCode.get(code);
+            if (resolved == null) {
                 throw new BizException("字典编码不存在或类型不匹配: " + code);
             }
-            String value = entry.getValue();
-            if (isBlank(value)) {
+            String normalized = DictValueRules.normalizeValue(resolved.spec, entry.getValue());
+            if (normalized == null) {
                 continue;
             }
-            if (value.length() > MAX_VALUE_LENGTH) {
-                throw new BizException("字典值长度不能超过" + MAX_VALUE_LENGTH);
+            if (normalized.equals(resolved.defaultValue)) {
+                continue;
             }
-            upserts.put(define.getId(), value);
+            boolean encrypted = Boolean.TRUE.equals(resolved.define.getEncrypted());
+            String stored = encrypted ? encrypt(normalized) : normalized;
+            upserts.put(resolved.define.getId(), stored);
         }
         Map<Long, String> existing = Collections.emptyMap();
-        if (!defines.isEmpty()) {
-            List<Long> dictIds = collectDefineIds(defines);
+        if (!resolvedDefines.isEmpty()) {
+            List<Long> dictIds = collectDefineIds(resolvedDefines);
             Map<Long, Map<Long, String>> valuesByTarget =
                     strategy.listValues(dictIds, Collections.singletonList(targetId));
             if (valuesByTarget != null) {
@@ -126,40 +131,45 @@ public class DictValueService {
     }
 
     /**
-     * 批量装配目标对象的字典值映射：targetId -> (code -> value)，仅包含非空白值
+     * 批量装配目标对象的字典值映射：targetId -> (code -> value)。
+     * 已保存值优先（加密定义先解密），否则返回非空默认值；空白值与无默认值的未保存定义不出现。
+     * 即使策略没有返回任何值，只要存在默认值也必须为目标生成映射。
      *
      * @param type      字典类型
      * @param targetIds 目标对象 ID 集合
-     * @return 有值的对象的 code -> value 映射
+     * @return 有有效值的对象的 code -> value 映射
      */
     public Map<Long, Map<String, String>> mapValuesByTargets(String type, Collection<Long> targetIds) {
         if (targetIds == null || targetIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<SysDictDefine> defines = listDefines(type);
-        if (defines.isEmpty()) {
+        List<ResolvedDefine> resolvedDefines = resolveDefines(type);
+        if (resolvedDefines.isEmpty()) {
             return Collections.emptyMap();
         }
         DictValueStrategy strategy = requireStrategy(type);
-        List<Long> dictIds = collectDefineIds(defines);
+        List<Long> dictIds = collectDefineIds(resolvedDefines);
         Map<Long, Map<Long, String>> raw = strategy.listValues(dictIds, targetIds);
-        if (raw == null || raw.isEmpty()) {
-            return Collections.emptyMap();
+        if (raw == null) {
+            raw = Collections.emptyMap();
         }
         Map<Long, Map<String, String>> result = new LinkedHashMap<>();
-        for (Map.Entry<Long, Map<Long, String>> targetEntry : raw.entrySet()) {
-            if (targetEntry.getKey() == null || targetEntry.getValue() == null) {
+        for (Long targetId : targetIds) {
+            if (targetId == null) {
                 continue;
             }
+            Map<Long, String> storedByDict = raw.get(targetId);
             Map<String, String> values = new LinkedHashMap<>();
-            for (SysDictDefine define : defines) {
-                String value = targetEntry.getValue().get(define.getId());
-                if (!isBlank(value)) {
-                    values.put(define.getCode(), value);
+            for (ResolvedDefine resolved : resolvedDefines) {
+                String stored = storedByDict == null ? null : storedByDict.get(resolved.define.getId());
+                String plain = readStoredValue(resolved.define, stored);
+                String effective = !DictValueRules.isBlank(plain) ? plain : resolved.defaultValue;
+                if (!DictValueRules.isBlank(effective)) {
+                    values.put(resolved.define.getCode(), effective);
                 }
             }
             if (!values.isEmpty()) {
-                result.put(targetEntry.getKey(), values);
+                result.put(targetId, values);
             }
         }
         return result;
@@ -208,6 +218,49 @@ public class DictValueService {
         return defines == null ? Collections.emptyList() : defines;
     }
 
+    private List<ResolvedDefine> resolveDefines(String type) {
+        List<SysDictDefine> defines = listDefines(type);
+        if (defines.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<ResolvedDefine> resolved = new ArrayList<>(defines.size());
+        for (SysDictDefine define : defines) {
+            DictValueRules.ValueSpec spec = DictValueRules.normalizeSpec(
+                    define.getValueType(),
+                    define.getMaxLength(),
+                    define.getMaxValue(),
+                    DictValueRules.deserializeOptions(define.getListOptions()));
+            String plainDefault = readStoredValue(define, define.getDefaultValue());
+            String normalizedDefault = DictValueRules.normalizeValue(spec, plainDefault);
+            resolved.add(new ResolvedDefine(define, spec, normalizedDefault));
+        }
+        return resolved;
+    }
+
+    private String readStoredValue(SysDictDefine define, String stored) {
+        if (DictValueRules.isBlank(stored)) {
+            return null;
+        }
+        if (Boolean.TRUE.equals(define.getEncrypted())) {
+            return decrypt(stored);
+        }
+        return stored;
+    }
+
+    private String encrypt(String plaintext) {
+        if (textCipher == null) {
+            throw new BizException("加密服务未配置");
+        }
+        return textCipher.encrypt(plaintext);
+    }
+
+    private String decrypt(String ciphertext) {
+        if (textCipher == null) {
+            throw new BizException("加密服务未配置");
+        }
+        return textCipher.decrypt(ciphertext);
+    }
+
     private DictValueStrategy resolveStrategyOrNull(String type) {
         for (DictValueStrategy strategy : customStrategies) {
             if (strategy.supports(type)) {
@@ -228,15 +281,27 @@ public class DictValueService {
         return strategy;
     }
 
-    private static List<Long> collectDefineIds(List<SysDictDefine> defines) {
+    private static List<Long> collectDefineIds(List<ResolvedDefine> defines) {
         List<Long> ids = new ArrayList<>(defines.size());
-        for (SysDictDefine define : defines) {
-            ids.add(define.getId());
+        for (ResolvedDefine resolved : defines) {
+            ids.add(resolved.define.getId());
         }
         return ids;
     }
 
     static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
+        return DictValueRules.isBlank(value);
+    }
+
+    private static final class ResolvedDefine {
+        private final SysDictDefine define;
+        private final DictValueRules.ValueSpec spec;
+        private final String defaultValue;
+
+        private ResolvedDefine(SysDictDefine define, DictValueRules.ValueSpec spec, String defaultValue) {
+            this.define = define;
+            this.spec = spec;
+            this.defaultValue = defaultValue;
+        }
     }
 }

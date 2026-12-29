@@ -22,4 +22,13 @@ public final class DictTypeConstant {
 
     /** 文本值类型 */
     public static final String VALUE_TYPE_TEXT = "TEXT";
+
+    /** 数字值类型 */
+    public static final String VALUE_TYPE_NUMBER = "NUMBER";
+
+    /** 单选列表值类型 */
+    public static final String VALUE_TYPE_LIST = "LIST";
+
+    /** 布尔值类型 */
+    public static final String VALUE_TYPE_BOOLEAN = "BOOLEAN";
 }
