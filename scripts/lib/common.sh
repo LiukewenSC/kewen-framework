@@ -41,13 +41,13 @@ declare -A SAMPLE_PORT=(
     [tenant]="8080"
 )
 declare -A SAMPLE_JAR=(
-    [auth-core]="sample/auth-core-boot-sample/target/auth-core-boot-sample-0.2.1-exec.jar"
-    [auth-rbac]="sample/auth-rbac-boot-sample/target/auth-rbac-boot-sample-0.2.1-exec.jar"
-    [auth-rbac-security]="sample/auth-rbac-security-boot-sample/target/auth-rbac-security-boot-sample-0.2.1-exec.jar"
-    [basic]="sample/basic-boot-sample/target/basic-boot-sample-0.2.1-exec.jar"
-    [login]="sample/login-boot-sample/target/login-boot-sample-0.2.1-exec.jar"
-    [storage]="sample/storage-boot-sample/target/storage-boot-sample-0.2.1-exec.jar"
-    [tenant]="sample/tenant-boot-sample/target/tenant-boot-sample-0.2.1-exec.jar"
+    [auth-core]="sample/auth-core-boot-sample/target/auth-core-boot-sample-0.3.0-exec.jar"
+    [auth-rbac]="sample/auth-rbac-boot-sample/target/auth-rbac-boot-sample-0.3.0-exec.jar"
+    [auth-rbac-security]="sample/auth-rbac-security-boot-sample/target/auth-rbac-security-boot-sample-0.3.0-exec.jar"
+    [basic]="sample/basic-boot-sample/target/basic-boot-sample-0.3.0-exec.jar"
+    [login]="sample/login-boot-sample/target/login-boot-sample-0.3.0-exec.jar"
+    [storage]="sample/storage-boot-sample/target/storage-boot-sample-0.3.0-exec.jar"
+    [tenant]="sample/tenant-boot-sample/target/tenant-boot-sample-0.3.0-exec.jar"
 )
 
 MYSQL_BIN=""

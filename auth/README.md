@@ -49,7 +49,7 @@
         <dependency>
             <groupId>com.cu.framework</groupId>
             <artifactId>cu-dependencies</artifactId>
-            <version>0.2.1</version>
+            <version>0.3.0</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
