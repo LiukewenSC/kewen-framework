@@ -24,6 +24,7 @@ import com.cu.framework.auth.rbac.mp.service.SysUserCredentialMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserDeptMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserRoleMpService;
+import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.boot.auth.core.config.AuthCoreConfig;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -119,8 +120,10 @@ public class AuthRbacConfig {
     @Bean
     DictValueService dictValueService(SysDictDefineMpService sysDictDefineMpService,
                                       DefaultDictValueStrategy defaultDictValueStrategy,
-                                      List<DictValueStrategy> dictValueStrategies) {
-        return new DictValueService(sysDictDefineMpService, defaultDictValueStrategy, dictValueStrategies);
+                                      List<DictValueStrategy> dictValueStrategies,
+                                      TextCipher textCipher) {
+        return new DictValueService(sysDictDefineMpService, defaultDictValueStrategy, dictValueStrategies,
+                textCipher);
     }
 
     /**
@@ -129,8 +132,9 @@ public class AuthRbacConfig {
      */
     @Bean
     RbacDictService rbacDictService(SysDictDefineMpService sysDictDefineMpService,
-                                    DictValueService dictValueService) {
-        return new RbacDictService(sysDictDefineMpService, dictValueService);
+                                    DictValueService dictValueService,
+                                    TextCipher textCipher) {
+        return new RbacDictService(sysDictDefineMpService, dictValueService, textCipher);
     }
 
     /**

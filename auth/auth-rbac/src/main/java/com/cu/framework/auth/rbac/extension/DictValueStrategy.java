@@ -6,6 +6,8 @@ import java.util.Map;
 /**
  * 字典值存储策略：按字典定义 type 选择实现，负责该类型值的读、写、删。
  * 默认实现读写 sys_dict_value；宿主声明自定义实现可接管某类型（如 USER）并把值存到独立表。
+ * 策略只存取原始字符串：未加密定义存取明文，加密定义存取密文；
+ * 类型校验、大小限制、默认值兜底、相等归一化与加解密均由 DictValueService 在策略外层完成。
  *
  * @author kewen
  * @since 2026-12-29
@@ -43,7 +45,7 @@ public interface DictValueStrategy {
      *
      * @param dictId   字典定义 ID
      * @param targetId 目标对象 ID
-     * @param value    文本值
+     * @param value    原始字符串值（未加密为明文，加密为密文）
      */
     void save(Long dictId, Long targetId, String value);
 

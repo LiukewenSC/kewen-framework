@@ -1,18 +1,30 @@
 package com.cu.framework.auth.rbac.model.req;
 
+import com.cu.framework.auth.rbac.model.DictOption;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.List;
+
 /**
- * 修改数据字典定义请求：type 与 code 建档后不可修改，只允许修改名称与备注
+ * 修改数据字典定义请求：type、code 与 encrypted 建档后不可修改；
+ * 仅可修改 name、remark、大小限制、options 与 defaultValue。
  *
- * @param id     字典定义 ID
- * @param name   字典名称，为空时保持不变
- * @param remark 备注，为空时保持不变
+ * @param id           字典定义 ID
+ * @param name         字典名称，为空时保持不变
+ * @param remark       备注，为 null 时保持不变，空字符串清除
+ * @param maxLength    TEXT 最大明文长度，为 null 时保持不变
+ * @param maxValue     NUMBER 最大十进制值，为 null 时保持不变
+ * @param options      LIST 选项，为 null 时保持不变
+ * @param defaultValue 默认值，为 null 时保持不变，空字符串清除
  * @author kewen
  * @since 2026-12-29
  */
 public record DictDefineUpdateReq(
         @NotNull(message = "字典定义ID为空") Long id,
         String name,
-        String remark) {
+        String remark,
+        Integer maxLength,
+        String maxValue,
+        List<DictOption> options,
+        String defaultValue) {
 }

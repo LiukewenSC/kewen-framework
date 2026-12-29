@@ -2,12 +2,14 @@ package com.cu.framework.auth.rbac.extension;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.cu.framework.auth.rbac.model.DictOption;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.auth.rbac.model.req.DictDefineAddReq;
 import com.cu.framework.auth.rbac.model.req.DictDefineUpdateReq;
 import com.cu.framework.auth.rbac.model.resp.DictDefineResp;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
+import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
@@ -19,7 +21,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 数据字典定义管理服务：定义列表/分页、新增校验、仅改名与备注、删除时级联清理值
+ * 数据字典定义管理服务：定义列表/分页、新增校验、按类型校验配置更新、删除时级联清理值。
+ * 默认值在落库前经独立加密服务加密，查询时解密；定义更新不回查已有字典值。
  *
  * @author kewen
  * @since 2026-12-29
@@ -28,11 +31,14 @@ public class RbacDictService {
 
     private final SysDictDefineMpService sysDictDefineMpService;
     private final DictValueService dictValueService;
+    private final TextCipher textCipher;
 
     public RbacDictService(SysDictDefineMpService sysDictDefineMpService,
-                           DictValueService dictValueService) {
+                           DictValueService dictValueService,
+                           TextCipher textCipher) {
         this.sysDictDefineMpService = sysDictDefineMpService;
         this.dictValueService = dictValueService;
+        this.textCipher = textCipher;
     }
 
     /**
@@ -48,7 +54,7 @@ public class RbacDictService {
         }
         List<DictDefineResp> result = new ArrayList<>(defines.size());
         for (SysDictDefine define : defines) {
-            result.add(DictDefineResp.from(define));
+            result.add(toResp(define));
         }
         return result;
     }
@@ -67,14 +73,15 @@ public class RbacDictService {
                 list -> {
                     List<DictDefineResp> resps = new ArrayList<>(list.size());
                     for (SysDictDefine define : list) {
-                        resps.add(DictDefineResp.from(define));
+                        resps.add(toResp(define));
                     }
                     return resps;
                 });
     }
 
     /**
-     * 新增字典定义：校验类型受策略支持、值类型仅 TEXT、同类型下编码唯一
+     * 新增字典定义：校验类型受策略支持、类型专属配置合法、同类型下编码唯一；
+     * 加密定义的非空默认值加密后持久化
      *
      * @param req 新增请求
      * @return 是否新增成功
@@ -90,12 +97,8 @@ public class RbacDictService {
         if (!dictValueService.supportsType(type)) {
             throw new BizException("不支持的字典类型: " + type);
         }
-        String valueType = req.valueType() == null || req.valueType().trim().isEmpty()
-                ? DictTypeConstant.VALUE_TYPE_TEXT
-                : req.valueType().trim();
-        if (!DictTypeConstant.VALUE_TYPE_TEXT.equals(valueType)) {
-            throw new BizException("值类型仅支持TEXT");
-        }
+        DictValueRules.ValueSpec spec = DictValueRules.normalizeSpec(
+                req.valueType(), req.maxLength(), req.maxValue(), req.options());
         long exists = sysDictDefineMpService.count(
                 new LambdaQueryWrapper<SysDictDefine>()
                         .eq(SysDictDefine::getType, type)
@@ -103,17 +106,25 @@ public class RbacDictService {
         if (exists > 0) {
             throw new BizException("字典编码已存在: " + code);
         }
+        String defaultValue = DictValueRules.normalizeValue(spec, req.defaultValue());
+        boolean encrypted = Boolean.TRUE.equals(req.encrypted());
         SysDictDefine define = new SysDictDefine()
                 .setType(type)
                 .setCode(code)
                 .setName(name)
-                .setValueType(valueType)
+                .setValueType(spec.valueType())
+                .setMaxLength(spec.maxLength())
+                .setMaxValue(spec.maxValue())
+                .setListOptions(DictValueRules.serializeOptions(spec.options()))
+                .setEncrypted(encrypted)
+                .setDefaultValue(encryptValue(defaultValue, encrypted))
                 .setRemark(req.remark());
         return sysDictDefineMpService.save(define);
     }
 
     /**
-     * 修改字典定义：只允许改 name 与 remark，type 与 code 保持不变
+     * 修改字典定义：只允许改 name、remark、大小限制、options 与 defaultValue；
+     * type、code 与 encrypted 保持不变；更新后默认值必须仍符合约束，不查询或改写已有值
      *
      * @param req 修改请求
      * @return 是否修改成功
@@ -128,12 +139,27 @@ public class RbacDictService {
         if (req.name() != null) {
             name = requireNotBlank(req.name(), "字典名称不能为空");
         }
+        String remark = req.remark() != null ? req.remark() : existing.getRemark();
+        String valueType = DictValueRules.normalizeValueType(existing.getValueType());
+        Integer maxLength = req.maxLength() != null ? req.maxLength() : existing.getMaxLength();
+        String maxValue = req.maxValue() != null ? req.maxValue() : existing.getMaxValue();
+        List<DictOption> rawOptions = req.options() != null
+                ? req.options()
+                : DictValueRules.deserializeOptions(existing.getListOptions());
+        DictValueRules.ValueSpec spec = DictValueRules.normalizeSpec(valueType, maxLength, maxValue, rawOptions);
+        String existingDefault = decryptValue(existing.getDefaultValue(), Boolean.TRUE.equals(existing.getEncrypted()));
+        String defaultValue = req.defaultValue() != null
+                ? DictValueRules.normalizeValue(spec, req.defaultValue())
+                : DictValueRules.normalizeValue(spec, existingDefault);
+        boolean encrypted = Boolean.TRUE.equals(existing.getEncrypted());
         LambdaUpdateWrapper<SysDictDefine> wrapper = new LambdaUpdateWrapper<SysDictDefine>()
                 .eq(SysDictDefine::getId, existing.getId())
-                .set(SysDictDefine::getName, name);
-        if (req.remark() != null) {
-            wrapper.set(SysDictDefine::getRemark, req.remark());
-        }
+                .set(SysDictDefine::getName, name)
+                .set(SysDictDefine::getRemark, remark)
+                .set(SysDictDefine::getMaxLength, spec.maxLength())
+                .set(SysDictDefine::getMaxValue, spec.maxValue())
+                .set(SysDictDefine::getListOptions, DictValueRules.serializeOptions(spec.options()))
+                .set(SysDictDefine::getDefaultValue, encryptValue(defaultValue, encrypted));
         return sysDictDefineMpService.update(wrapper);
     }
 
@@ -151,6 +177,34 @@ public class RbacDictService {
         requireDefine(dictId);
         dictValueService.deleteByDict(dictId);
         return sysDictDefineMpService.removeById(dictId);
+    }
+
+    private DictDefineResp toResp(SysDictDefine define) {
+        String valueType = define.getValueType() == null
+                ? DictTypeConstant.VALUE_TYPE_TEXT
+                : define.getValueType();
+        List<DictOption> options = DictTypeConstant.VALUE_TYPE_LIST.equals(valueType)
+                ? DictValueRules.deserializeOptions(define.getListOptions())
+                : null;
+        String defaultValue = decryptValue(define.getDefaultValue(), Boolean.TRUE.equals(define.getEncrypted()));
+        if (DictValueRules.isBlank(defaultValue)) {
+            defaultValue = null;
+        }
+        return DictDefineResp.from(define, options, defaultValue);
+    }
+
+    private String encryptValue(String plain, boolean encrypted) {
+        if (plain == null) {
+            return null;
+        }
+        return encrypted ? textCipher.encrypt(plain) : plain;
+    }
+
+    private String decryptValue(String stored, boolean encrypted) {
+        if (DictValueRules.isBlank(stored)) {
+            return null;
+        }
+        return encrypted ? textCipher.decrypt(stored) : stored;
     }
 
     private SysDictDefine requireDefine(Long dictId) {

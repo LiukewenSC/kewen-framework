@@ -35,6 +35,11 @@ cu:
       # 方糖推送接口域名；与 key 拼成 {domain}/{key}.send。默认 https://sctapi.ftqq.com
       domain: https://sctapi.ftqq.com
 
+  # ---- 文本加解密 ----
+  crypto:
+    # Base64 编码的 32 字节 AES-256 密钥；仅使用加密能力时必填，缺失或非法时相关加解密直接失败
+    text-cipher-key:
+
   # ==================== storage-spring-boot-starter ====================
   storage:
     # 预留字段，当前实现固定使用七牛；配置本项不会切换存储类型。[未接线]

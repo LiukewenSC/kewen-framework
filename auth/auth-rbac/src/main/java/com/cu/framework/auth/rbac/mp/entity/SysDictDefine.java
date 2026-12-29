@@ -41,10 +41,35 @@ public class SysDictDefine extends Model<SysDictDefine> {
     @TableField("name")
     private String name;
     /**
-     * 值类型，目前仅支持 TEXT
+     * 值类型 TEXT/NUMBER/LIST/BOOLEAN
      */
     @TableField("value_type")
     private String valueType;
+    /**
+     * TEXT 最大明文长度
+     */
+    @TableField("max_length")
+    private Integer maxLength;
+    /**
+     * NUMBER 最大十进制值（规范化字符串）
+     */
+    @TableField("max_value")
+    private String maxValue;
+    /**
+     * LIST 选项 JSON 数组 [{value,label}]
+     */
+    @TableField("list_options")
+    private String listOptions;
+    /**
+     * 是否落库加密
+     */
+    @TableField("encrypted")
+    private Boolean encrypted;
+    /**
+     * 默认值（加密定义存密文）
+     */
+    @TableField("default_value")
+    private String defaultValue;
     /**
      * 备注
      */
@@ -95,10 +120,45 @@ public class SysDictDefine extends Model<SysDictDefine> {
     }
 
     /**
-     * 值类型，目前仅支持 TEXT
+     * 值类型 TEXT/NUMBER/LIST/BOOLEAN
      */
     public String getValueType() {
         return this.valueType;
+    }
+
+    /**
+     * TEXT 最大明文长度
+     */
+    public Integer getMaxLength() {
+        return this.maxLength;
+    }
+
+    /**
+     * NUMBER 最大十进制值（规范化字符串）
+     */
+    public String getMaxValue() {
+        return this.maxValue;
+    }
+
+    /**
+     * LIST 选项 JSON 数组 [{value,label}]
+     */
+    public String getListOptions() {
+        return this.listOptions;
+    }
+
+    /**
+     * 是否落库加密
+     */
+    public Boolean getEncrypted() {
+        return this.encrypted;
+    }
+
+    /**
+     * 默认值（加密定义存密文）
+     */
+    public String getDefaultValue() {
+        return this.defaultValue;
     }
 
     /**
@@ -124,7 +184,6 @@ public class SysDictDefine extends Model<SysDictDefine> {
 
     /**
      * 主键id
-     * @return {@code this}.
      */
     public SysDictDefine setId(final Long id) {
         this.id = id;
@@ -133,7 +192,6 @@ public class SysDictDefine extends Model<SysDictDefine> {
 
     /**
      * 字典类型 USER/DEPT/ROLE
-     * @return {@code this}.
      */
     public SysDictDefine setType(final String type) {
         this.type = type;
@@ -142,7 +200,6 @@ public class SysDictDefine extends Model<SysDictDefine> {
 
     /**
      * 字典编码
-     * @return {@code this}.
      */
     public SysDictDefine setCode(final String code) {
         this.code = code;
@@ -151,7 +208,6 @@ public class SysDictDefine extends Model<SysDictDefine> {
 
     /**
      * 字典名称
-     * @return {@code this}.
      */
     public SysDictDefine setName(final String name) {
         this.name = name;
@@ -159,8 +215,7 @@ public class SysDictDefine extends Model<SysDictDefine> {
     }
 
     /**
-     * 值类型，目前仅支持 TEXT
-     * @return {@code this}.
+     * 值类型 TEXT/NUMBER/LIST/BOOLEAN
      */
     public SysDictDefine setValueType(final String valueType) {
         this.valueType = valueType;
@@ -168,8 +223,47 @@ public class SysDictDefine extends Model<SysDictDefine> {
     }
 
     /**
+     * TEXT 最大明文长度
+     */
+    public SysDictDefine setMaxLength(final Integer maxLength) {
+        this.maxLength = maxLength;
+        return this;
+    }
+
+    /**
+     * NUMBER 最大十进制值（规范化字符串）
+     */
+    public SysDictDefine setMaxValue(final String maxValue) {
+        this.maxValue = maxValue;
+        return this;
+    }
+
+    /**
+     * LIST 选项 JSON 数组 [{value,label}]
+     */
+    public SysDictDefine setListOptions(final String listOptions) {
+        this.listOptions = listOptions;
+        return this;
+    }
+
+    /**
+     * 是否落库加密
+     */
+    public SysDictDefine setEncrypted(final Boolean encrypted) {
+        this.encrypted = encrypted;
+        return this;
+    }
+
+    /**
+     * 默认值（加密定义存密文）
+     */
+    public SysDictDefine setDefaultValue(final String defaultValue) {
+        this.defaultValue = defaultValue;
+        return this;
+    }
+
+    /**
      * 备注
-     * @return {@code this}.
      */
     public SysDictDefine setRemark(final String remark) {
         this.remark = remark;
@@ -178,7 +272,6 @@ public class SysDictDefine extends Model<SysDictDefine> {
 
     /**
      * 创建时间
-     * @return {@code this}.
      */
     public SysDictDefine setCreateTime(final LocalDateTime createTime) {
         this.createTime = createTime;
@@ -187,7 +280,6 @@ public class SysDictDefine extends Model<SysDictDefine> {
 
     /**
      * 修改时间
-     * @return {@code this}.
      */
     public SysDictDefine setUpdateTime(final LocalDateTime updateTime) {
         this.updateTime = updateTime;
@@ -197,7 +289,10 @@ public class SysDictDefine extends Model<SysDictDefine> {
     @Override
     public String toString() {
         return "SysDictDefine(id=" + this.getId() + ", type=" + this.getType() + ", code=" + this.getCode()
-                + ", name=" + this.getName() + ", valueType=" + this.getValueType() + ", remark=" + this.getRemark()
+                + ", name=" + this.getName() + ", valueType=" + this.getValueType()
+                + ", maxLength=" + this.getMaxLength() + ", maxValue=" + this.getMaxValue()
+                + ", listOptions=" + this.getListOptions() + ", encrypted=" + this.getEncrypted()
+                + ", defaultValue=" + this.getDefaultValue() + ", remark=" + this.getRemark()
                 + ", createTime=" + this.getCreateTime() + ", updateTime=" + this.getUpdateTime() + ")";
     }
 }

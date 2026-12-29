@@ -430,17 +430,17 @@ WHERE m.path = '/rbac/dict'
   AND NOT EXISTS (SELECT 1 FROM `sys_auth_menu` a WHERE a.api_id = m.id AND a.authority = 'ROLE__1');
 
 -- 示例字典定义：USER（工号/职级）、DEPT（成本中心）、ROLE（角色级别）
-INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
-SELECT 1, 'USER', 'employee_no', '工号', 'TEXT', '员工编号'
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `max_length`, `encrypted`, `remark`)
+SELECT 1, 'USER', 'employee_no', '工号', 'TEXT', 512, 0, '员工编号'
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
-INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
-SELECT 2, 'USER', 'level', '职级', 'TEXT', '用户职级'
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `max_length`, `encrypted`, `remark`)
+SELECT 2, 'USER', 'level', '职级', 'TEXT', 512, 0, '用户职级'
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
-INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
-SELECT 3, 'DEPT', 'cost_center', '成本中心', 'TEXT', '部门成本中心编码'
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `max_length`, `encrypted`, `remark`)
+SELECT 3, 'DEPT', 'cost_center', '成本中心', 'TEXT', 512, 0, '部门成本中心编码'
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
-INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `remark`)
-SELECT 4, 'ROLE', 'role_level', '角色级别', 'TEXT', '角色级别标识'
+INSERT IGNORE INTO `sys_dict_define` (`id`, `type`, `code`, `name`, `value_type`, `max_length`, `encrypted`, `remark`)
+SELECT 4, 'ROLE', 'role_level', '角色级别', 'TEXT', 512, 0, '角色级别标识'
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
 
 -- 示例字典值：admin(id=1)、总部部门(id=1)、超级管理员角色(id=1)

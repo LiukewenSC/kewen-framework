@@ -6,6 +6,7 @@ import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
 import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.auth.rbac.extension.DictValueStrategy;
 import com.cu.framework.auth.rbac.extension.RbacDictService;
+import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
 import com.cu.framework.auth.rbac.mp.service.SysDictValueMpService;
@@ -109,8 +110,20 @@ public class AuthRbacConfigTest {
             }
         };
 
+        TextCipher customTextCipher = new TextCipher() {
+            @Override
+            public String encrypt(String plaintext) {
+                return "enc:" + plaintext;
+            }
+
+            @Override
+            public String decrypt(String ciphertext) {
+                return ciphertext.substring("enc:".length());
+            }
+        };
         DictValueService dictValueService = config.dictValueService(
-                defineService, defaultStrategy, Arrays.asList(defaultStrategy, customUserStrategy));
+                defineService, defaultStrategy, Arrays.asList(defaultStrategy, customUserStrategy),
+                customTextCipher);
 
         Assert.assertTrue(dictValueService.supportsType("USER"));
         Assert.assertTrue(dictValueService.supportsType("DEPT"));
@@ -122,7 +135,8 @@ public class AuthRbacConfigTest {
         Assert.assertEquals("DEPT 类型仍由默认策略处理", 1, defaultRemovals.size());
         Assert.assertEquals(1, customDeletes.size());
 
-        RbacDictService rbacDictService = config.rbacDictService(defineService, dictValueService);
+        RbacDictService rbacDictService = config.rbacDictService(
+                defineService, dictValueService, customTextCipher);
         Assert.assertNotNull(rbacDictService);
     }
 }

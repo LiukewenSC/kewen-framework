@@ -213,6 +213,10 @@ final class DictTestSupport {
             switch (entry.getKey()) {
                 case "name" -> target.setName((String) entry.getValue());
                 case "remark" -> target.setRemark((String) entry.getValue());
+                case "max_length" -> target.setMaxLength((Integer) entry.getValue());
+                case "max_value" -> target.setMaxValue((String) entry.getValue());
+                case "list_options" -> target.setListOptions((String) entry.getValue());
+                case "default_value" -> target.setDefaultValue((String) entry.getValue());
                 default -> throw new UnsupportedOperationException(entry.getKey());
             }
         }
