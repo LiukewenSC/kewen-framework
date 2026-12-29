@@ -461,3 +461,28 @@ WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-secur
 INSERT IGNORE INTO `seed_state` (`id`, `seed_key`, `create_time`, `update_time`)
 SELECT 3, 'auth-rbac-security-dict-menu-v1', NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-dict-menu-v1');
+
+-- ============================================================
+-- 10. 前端模板菜单分组调整（kewen-web-admin）
+--     独立种子组，新库与已有库执行后得到一致菜单结构：
+--     顶层顺序为 首页、组织机构管理、菜单路由、数据字典、其它；
+--     文档、组件例子、会议管理、权限框架测试、表单页、工具类集成归入末尾的“其它”。
+--     顺序由 sys_menu_route.id 升序决定：2001 < 2016 < 2020 < 2035 < 2036。
+-- ============================================================
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2036, '其它', 0, '/other', '/docs', 'layout/publics', NULL, 'el-icon-s-platform', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-other-v1');
+
+UPDATE `sys_menu_route`
+SET `parent_id` = 2036
+WHERE `id` IN (2002, 2003, 2013, 2023, 2027, 2031)
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-other-v1');
+
+UPDATE `sys_menu_route`
+SET `parent_id` = 0
+WHERE `id` = 2035
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-other-v1');
+
+INSERT IGNORE INTO `seed_state` (`id`, `seed_key`, `create_time`, `update_time`)
+SELECT 4, 'auth-rbac-security-web-menu-other-v1', NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-other-v1');
