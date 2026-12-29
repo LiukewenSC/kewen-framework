@@ -137,6 +137,19 @@ bash scripts/sample-run.sh --sample auth-rbac-security --profile sso
 - 三类协议认证成功后都由同一个 `SecurityUserDetailsService` 按用户名落到本地 RBAC 账号：**SSO 只证明是谁，权限仍来自本系统**。本地已实测 OAuth2 完整往返（IDP 登录 -> 授权 -> 回调 -> `/currentUser` 为本地 `admin` 且权限为 RBAC 装载结果）。
 - `verify.sh` 不覆盖 SSO；它需要外部 IDP 参与。
 
+## 与前端模板联调
+
+本示例默认端口为 `8083`，已为 `kewen-web-admin` 模板补齐独立种子组 `auth-rbac-security-web-menu-v1`，其中新增演示菜单：
+
+- 组织机构管理：部门管理 / 用户管理 / 角色管理（路由 `organization/*`）
+- 菜单路由：路由菜单管理 / API 菜单管理（路由 `menu/*`）
+- 权限框架测试：`@DataRange` / `@AuthMenu` / `@AuthCheckDataOperation`
+- 表单页与工具类集成
+
+种子同时为 `/menu/route`、`/menu/api` 写入固定 ID 根行并授权给 `ROLE__1`，启动时自动登记的子接口默认继承父权限，`admin` 登录后可直接访问菜单管理页。已有数据库重复执行初始化会增量补齐该新种子组，不影响旧种子组。
+
+前端在 `kewen-web-admin` 中执行 `npm run dev` 即可；其 `/api` 代理目标通过 `VITE_API_TARGET` 配置，默认已对齐本示例 `http://localhost:8083`（并剥除 `/api` 前缀）。使用 `admin / 123456` 登录后可看到上述新增菜单。单点登录入口仍只在 `--profile sso` 启动时可用，前端 `.env.development` 中的 `demo-saml` / `demo-oauth2` 与本示例 `application-sso.yml` 一致。数据字典管理页面暂不在本次前端模板联调范围内（接口与授权仍由框架提供，后续单独接入）。
+
 ## 数据与初始化
 
 本示例使用独立 MySQL 数据库（默认 `kf_sample_auth_rbac_security`），由 `scripts/db-init.sh --sample auth-rbac-security` 外部初始化，应用启动期不执行任何 SQL。执行顺序：

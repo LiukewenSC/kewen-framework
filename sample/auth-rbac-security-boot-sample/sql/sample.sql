@@ -304,3 +304,104 @@ WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-secur
 INSERT IGNORE INTO `seed_state` (`id`, `seed_key`, `create_time`, `update_time`)
 SELECT 1, 'auth-rbac-security-demo-v1', NOW(), NOW()
 WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-demo-v1');
+
+-- ============================================================
+-- 8. 前端模板联调菜单种子（kewen-web-admin）
+--    使用独立种子组，保证已有库再次初始化时可增量补齐；不修改旧组。
+--    路由菜单 component 对齐 kewen-web-admin/src/views 既有视图；
+--    接口菜单根行使用固定安全 ID，启动器跳过已存在路径，
+--    新登记的方法子路径会挂到根行下并默认“基于父权限”继承 ROLE__1。
+-- ============================================================
+INSERT IGNORE INTO `sys_menu_api` (`id`, `path`, `name`, `parent_id`, `auth_type`)
+SELECT 190001, '/menu/route', '菜单路由相关接口', 0, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_api` (`id`, `path`, `name`, `parent_id`, `auth_type`)
+SELECT 190002, '/menu/api', '菜单路径相关接口', 0, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2016, '组织机构管理', 0, '/organization', '/organization/user', 'layout/publics', NULL, 'el-icon-s-help', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2017, '部门管理', 2016, '/organization/dept', NULL, 'organization/Dept', NULL, 'el-icon-s-platform', 0, 1818496367898750979, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2018, '用户管理', 2016, '/organization/user', NULL, 'organization/User', NULL, 'el-icon-s-platform', 0, 1818496367898750991, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2019, '角色管理', 2016, '/organization/role', NULL, 'organization/Role', NULL, 'el-icon-s-custom', 0, 1818496367898750985, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2020, '菜单路由', 0, '/menu-route', '/route', 'layout/publics', NULL, 'el-icon-s-data', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+-- 路由菜单的 api_id 按 path 关联实际根行，兼容已有库中应用自动登记的雪花 ID 根行
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2021, '路由菜单管理', 2020, '/route', NULL, 'menu/RouteMenu', NULL, 'el-icon-s-operation', 0, m.id, 1
+FROM `sys_menu_api` m
+WHERE m.path = '/menu/route'
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2022, 'API菜单管理', 2020, '/api', NULL, 'menu/ApiMenu', NULL, 'el-icon-s-operation', 0, m.id, 1
+FROM `sys_menu_api` m
+WHERE m.path = '/menu/api'
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2023, '权限框架测试', 0, '/test', '/test/datarange', 'layout/publics', NULL, 'el-icon-tickets', 0, 1825772501489168384, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2024, '@DataRange权限范围', 2023, '/test/datarange', NULL, 'test/DataRange', NULL, 'el-icon-tickets', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2025, '@AuthMenu权限列表', 2023, '/test/authmenu', NULL, 'test/AuthMenu', NULL, 'el-icon-tickets', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2026, '@AuthCheckDataOperation数据编辑', 2023, '/test/authdataoperation', NULL, 'test/AuthCheckDataOperation', NULL, 'el-icon-tickets', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2027, '表单页', 0, '/forms', '/forms/basic-form', 'layout/publics', NULL, 'el-icon-notebook-2', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2028, '基础表单', 2027, '/forms/basic-form', NULL, 'forms/basicForm/index', NULL, 'el-icon-cloudy', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2029, '分步表单', 2027, '/forms/step-form', NULL, 'forms/stepForm/index', NULL, 'el-icon-partly-cloudy', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2030, '高级表单', 2027, '/forms/advanced-form', NULL, 'forms/advancedForm/index', NULL, 'el-icon-cloudy-and-sunny', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2031, '工具类集成', 0, '/tools', NULL, 'tools', NULL, 'el-icon-setting', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2032, '天地图', 2003, '/demo/tianditu', NULL, 'demo/tianditu/index', NULL, 'el-icon-location-information', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2033, '表格', 2003, '/demo/table', NULL, 'demo/table/index', NULL, 'el-icon-tickets', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+INSERT IGNORE INTO `sys_menu_route` (`id`, `name`, `parent_id`, `path`, `redirect`, `component`, `meta`, `icon`, `hidden`, `api_id`, `type`)
+SELECT 2034, '瀑布流', 2003, '/demo/waterfall', NULL, 'demo/waterfall/index', NULL, 'el-icon-reading', 0, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
+
+-- 授权按 path 关联实际根行：新库是本组写入的固定 ID 行，已有库可能是应用此前自动登记的雪花 ID 行
+INSERT IGNORE INTO `sys_auth_menu` (`id`, `api_id`, `authority`, `description`)
+SELECT 8, m.id, 'ROLE__1', 'ROLE__超级管理员'
+FROM `sys_menu_api` m
+WHERE m.path = '/menu/route'
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1')
+  AND NOT EXISTS (SELECT 1 FROM `sys_auth_menu` a WHERE a.api_id = m.id AND a.authority = 'ROLE__1');
+INSERT IGNORE INTO `sys_auth_menu` (`id`, `api_id`, `authority`, `description`)
+SELECT 9, m.id, 'ROLE__1', 'ROLE__超级管理员'
+FROM `sys_menu_api` m
+WHERE m.path = '/menu/api'
+  AND NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1')
+  AND NOT EXISTS (SELECT 1 FROM `sys_auth_menu` a WHERE a.api_id = m.id AND a.authority = 'ROLE__1');
+
+-- 组末记录种子组
+INSERT IGNORE INTO `seed_state` (`id`, `seed_key`, `create_time`, `update_time`)
+SELECT 2, 'auth-rbac-security-web-menu-v1', NOW(), NOW()
+WHERE NOT EXISTS (SELECT 1 FROM `seed_state` WHERE `seed_key` = 'auth-rbac-security-web-menu-v1');
