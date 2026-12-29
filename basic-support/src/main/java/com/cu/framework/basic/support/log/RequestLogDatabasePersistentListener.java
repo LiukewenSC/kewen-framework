@@ -4,7 +4,6 @@ import com.alibaba.fastjson.JSON;
 
 import com.cu.framework.basic.logger.request.RequestLoggerEvent;
 import com.cu.framework.basic.logger.request.RequestLogger;
-import com.cu.framework.basic.logger.trace.TraceContext;
 import com.cu.framework.basic.support.mp.entity.SysRequestLog;
 import com.cu.framework.basic.support.mp.service.SysRequestLogMpService;
 import org.slf4j.Logger;
@@ -44,9 +43,9 @@ public class RequestLogDatabasePersistentListener implements ApplicationListener
         save(requestLogger);
     }
     /**
-     * 将一次请求的采集结果转换为 sys_request_log 实体并保存
-     * <p>其中 body 以 JSON 字符串形式入库，traceId 取自当前线程的 {@link TraceContext}</p>
-     * @param requestLogger 本次请求采集到的日志内容
+     * 将一次请求的采集结果转换为 sys_request_log 实体并保存，只写入统计所需元数据
+     * <p>traceId 从事件对象携带的元数据中获取，不依赖异步线程的 ThreadLocal</p>
+     * @param requestLogger 本次请求采集到的元数据
      */
     public void save(RequestLogger requestLogger) {
         SysRequestLog sysRequestLog = new SysRequestLog()
@@ -54,8 +53,6 @@ public class RequestLogDatabasePersistentListener implements ApplicationListener
                 .setMillisecond(requestLogger.getExecMillisecond())
                 .setIpAddress(requestLogger.getIp())
                 .setIpComment(null)
-                .setParams(requestLogger.getParams())
-                .setBody(JSON.toJSONString(requestLogger.getBody()))
                 .setApi_path(requestLogger.getUrl())
                 // 从事件对象携带的数据取，避免异步线程 ThreadLocal 丢失
                 .setTraceId(requestLogger.getTraceId())

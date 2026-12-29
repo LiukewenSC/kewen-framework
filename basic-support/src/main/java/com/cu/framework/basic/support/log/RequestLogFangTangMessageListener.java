@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationListener;
 import org.springframework.scheduling.annotation.Async;
 
-import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
@@ -47,10 +46,10 @@ public class RequestLogFangTangMessageListener implements ApplicationListener<Re
     }
 
     /**
-     * 异步接收请求日志事件，并向方糖推送一条包含本次请求详情的通知
+     * 异步接收请求日志事件，并向方糖推送一条只含请求元数据的通知
      * <p>以来源 IP 为键做去重：仅当该 IP 不在 {@link #cache} 中时才真正发送，
      * 发送成功后写入缓存，因此同一 IP 在缓存有效期内不会重复推送。</p>
-     * @param event 请求日志事件，携带本次请求采集到的日志内容
+     * @param event 请求日志事件，携带本次请求采集到的元数据
      * @throws RuntimeException 缓存加载失败时抛出（包装 {@link ExecutionException}）
      */
     @Override
@@ -79,27 +78,23 @@ public class RequestLogFangTangMessageListener implements ApplicationListener<Re
         }
     }
     /**
-     * 将一次请求的采集结果渲染成 Markdown 文本，依次包含 ip地址、url、headers（逐条 K-V）、params、body 五个大标题分节
-     * @param requestLogger 本次请求采集到的日志内容
+     * 将一次请求的采集结果渲染成 Markdown 文本，只包含 ip地址、请求方法、url、traceId、耗时
+     * @param requestLogger 本次请求采集到的元数据
      * @return 渲染完成的 Markdown 字符串，作为方糖消息的 desp 正文
      */
     private String parseMarkdown(RequestLogger requestLogger){
-        MarkdownUtil.SectionBuilder builder = MarkdownUtil.of()
+        return MarkdownUtil.of()
                 .bigTitle("ip地址")
                 .text(requestLogger.getIp())
+                .bigTitle("请求方法")
+                .text(requestLogger.getMethod())
                 .bigTitle("url")
-                .text(requestLogger.getUrl());
-        builder.bigTitle("headers");
-        for (Map.Entry<String, String> entry : requestLogger.getHeaders().entrySet()) {
-            builder.text(entry.getKey(),entry.getValue());
-        }
-        builder.br();
-        builder.bigTitle("params")
-                .text(requestLogger.getParams());
-        builder.bigTitle("body")
-                .text(requestLogger.getBody().toString());
-
-        return builder.build();
+                .text(requestLogger.getUrl())
+                .bigTitle("traceId")
+                .text(requestLogger.getTraceId())
+                .bigTitle("耗时")
+                .text(requestLogger.getExecMillisecond() + "ms")
+                .build();
     }
 
     public void setFangTangMessageClient(FangTangMessageClient fangTangMessageClient) {

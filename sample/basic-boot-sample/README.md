@@ -16,7 +16,7 @@ bash scripts/sample-stop.sh --sample basic                # 停止
 # Windows: scripts\sample-run.cmd --sample basic
 ```
 
-数据库默认 `127.0.0.1:3306/root/root`、库名 `kf_sample_basic`（配置在 `sample/config.properties`）。初始化只执行 [relation/basic-support/basic-support.sql](../../relation/basic-support/basic-support.sql)（`CREATE TABLE IF NOT EXISTS`，含 `sys_request_log` 等表），应用启动期不执行任何 SQL。示例开启了 `cu.request.persistent.database=true`，请求日志会落入 `sys_request_log`。
+数据库默认 `127.0.0.1:3306/root/root`、库名 `kf_sample_basic`（配置在 `sample/config.properties`）。初始化只执行 [relation/basic-support/basic-support.sql](../../relation/basic-support/basic-support.sql)（`CREATE TABLE IF NOT EXISTS`，含 `sys_request_log` 等表），应用启动期不执行任何 SQL。示例开启了 `cu.request.persistent.database=true`，请求日志元数据会落入 `sys_request_log`（不含请求头、query 参数与请求体）。从旧版本升级时按 [basic-support](../../basic-support/README.md#已有库与旧日志清理) 清理历史数据与旧日志文件。
 
 > 示例默认打开了请求日志落库与方糖推送。没有真实方糖 SendKey 时，推送会失败但只记 WARN；不需要时把 `cu.notify.fang-tang.enabled` 与 `cu.request.message.fang-tang` 改为 `false`。
 

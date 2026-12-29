@@ -60,16 +60,6 @@ public class SysRequestLog extends Model<SysRequestLog> {
     @TableField("ip_comment")
     private String ipComment;
     /**
-     * 请求param参数
-     */
-    @TableField("params")
-    private String params;
-    /**
-     * 请求body参数
-     */
-    @TableField("body")
-    private String body;
-    /**
      * 状态成功失败
      */
     @TableField("status")
@@ -153,20 +143,6 @@ public class SysRequestLog extends Model<SysRequestLog> {
      */
     public String getIpComment() {
         return this.ipComment;
-    }
-
-    /**
-     * 请求param参数
-     */
-    public String getParams() {
-        return this.params;
-    }
-
-    /**
-     * 请求body参数
-     */
-    public String getBody() {
-        return this.body;
     }
 
     /**
@@ -270,24 +246,6 @@ public class SysRequestLog extends Model<SysRequestLog> {
     }
 
     /**
-     * 请求param参数
-     * @return {@code this}.
-     */
-    public SysRequestLog setParams(final String params) {
-        this.params = params;
-        return this;
-    }
-
-    /**
-     * 请求body参数
-     * @return {@code this}.
-     */
-    public SysRequestLog setBody(final String body) {
-        this.body = body;
-        return this;
-    }
-
-    /**
      * 状态成功失败
      * @return {@code this}.
      */
@@ -325,6 +283,6 @@ public class SysRequestLog extends Model<SysRequestLog> {
 
     @Override
     public String toString() {
-        return "SysRequestLog(id=" + this.getId() + ", userId=" + this.getUserId() + ", userName=" + this.getUserName() + ", api_path=" + this.getApi_path() + ", method=" + this.getMethod() + ", millisecond=" + this.getMillisecond() + ", ipAddress=" + this.getIpAddress() + ", ipComment=" + this.getIpComment() + ", params=" + this.getParams() + ", body=" + this.getBody() + ", status=" + this.getStatus() + ", traceId=" + this.getTraceId() + ", createTime=" + this.getCreateTime() + ", updateTime=" + this.getUpdateTime() + ")";
+        return "SysRequestLog(id=" + this.getId() + ", userId=" + this.getUserId() + ", userName=" + this.getUserName() + ", api_path=" + this.getApi_path() + ", method=" + this.getMethod() + ", millisecond=" + this.getMillisecond() + ", ipAddress=" + this.getIpAddress() + ", ipComment=" + this.getIpComment() + ", status=" + this.getStatus() + ", traceId=" + this.getTraceId() + ", createTime=" + this.getCreateTime() + ", updateTime=" + this.getUpdateTime() + ")";
     }
 }

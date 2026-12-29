@@ -64,8 +64,6 @@ CREATE TABLE IF NOT EXISTS `sys_request_log` (
     `millisecond` int NULL DEFAULT NULL COMMENT '请求持续时间',
     `ip_address`  varchar(64)  DEFAULT NULL COMMENT 'IP地址',
     `ip_comment`  varchar(64)  DEFAULT NULL COMMENT 'IP地址描述',
-    `params`      varchar(512) DEFAULT NULL COMMENT '请求param参数',
-    `body`        text COMMENT '请求body参数',
     `status`      int NULL DEFAULT NULL COMMENT '状态成功失败',
     `trace_id`    varchar(64)  DEFAULT NULL COMMENT '请求跟踪号',
     `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

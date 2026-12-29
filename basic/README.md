@@ -58,7 +58,7 @@ Result.failed(400, "参数错误");    // 兼容旧用法：指定 code，不带
 
 ## 请求日志
 
-`RequestLoggerFilter`（`@Order(3)`）解析请求头、query 参数与 JSON body，打印请求日志，并在请求结束后发布 `RequestLoggerEvent`，带上耗时与 traceId。落库与消息推送是监听器的事，在 [basic-support](../basic-support/README.md) 中实现。
+`RequestLoggerFilter`（`@Order(3)`）只采集请求元数据（IP、method、url、traceId、耗时），不读取请求头、query 参数或请求体；在请求结束时打印只含元数据的本地日志并发布 `RequestLoggerEvent`。落库与消息推送是监听器的事，在 [basic-support](../basic-support/README.md) 中实现。
 
 ## 工具类
 

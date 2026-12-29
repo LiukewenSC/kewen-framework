@@ -80,7 +80,7 @@ curl http://localhost:8080/request/visitStatistic
 - `cu.request.persistent.database=true` 需要 `sys_request_log` 表，脚本见 [relation/basic-support/basic-support.sql](../../relation/basic-support/basic-support.sql)。
 - 请求日志的方糖通知需要 `cu.request.message.fang-tang=true` 且 `cu.notify.fang-tang.enabled=true`；后者为 true 时 `key` 不能为空。
 - `AsyncConfig` 的线程池参数是硬编码的，没有配置项。
-- 请求日志过滤器会读取请求体；非 UTF-8 或非 JSON 请求体的边界行为见 [basic-support](../../basic-support/README.md) 与相关规格，当前没有额外开关。
+- 请求日志过滤器只采集元数据，不读取请求头、query 参数或请求体；本地日志、方糖通知与落库均不含这些请求内容，且不提供额外开关。已有库删列与旧日志文件清理见 [basic-support](../../basic-support/README.md#已有库与旧日志清理)。
 - 无自有“空转”键。
 
 ## 相关文档

@@ -1,50 +1,42 @@
 package com.cu.framework.basic.support.utils;
 
 
-import cn.hutool.core.map.MapBuilder;
-import com.alibaba.fastjson.JSONObject;
 import com.cu.framework.basic.logger.request.RequestLogger;
+import org.junit.Assert;
 import org.junit.Test;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class MdKillerTest {
 
     @Test
-    public void t1(){
-        MapBuilder<String, String> headers = new MapBuilder<>(new HashMap<>());
-        headers.put("token","token11")
-                .put("tenant","租户1")
-                .put("contentType","application/json");
-        JSONObject body = new JSONObject();
-        body.put("username","name1");
-        body.put("password","123456");
-
+    public void rendersMetadataSections(){
         RequestLogger requestLogger = new RequestLogger()
-                .setIp(":127.0.0.1")
-                .setUrl("url")
-                .setHeaders(headers.build())
-                .setBody(body)
-                .setParams("id=1&name=name1")
+                .setIp("127.0.0.1")
+                .setMethod("POST")
+                .setUrl("/test/metadata")
+                .setTraceId("trace-1")
                 .setExecMillisecond(2000);
 
-        MarkdownUtil.SectionBuilder builder = MarkdownUtil.of()
-                .bigTitle("Ip地址")
+        String markdown = MarkdownUtil.of()
+                .bigTitle("ip地址")
                 .text(requestLogger.getIp())
+                .bigTitle("请求方法")
+                .text(requestLogger.getMethod())
                 .bigTitle("url")
-                .text(requestLogger.getUrl());
-        builder.bigTitle("headers");
-        for (Map.Entry<String, String> entry : requestLogger.getHeaders().entrySet()) {
-            builder.text(entry.getKey(),entry.getValue());
-        }
-        builder.br();
-        builder.bigTitle("params")
-                .text(requestLogger.getParams());
-        builder.bigTitle("body")
-                .text(requestLogger.getBody().toString());
+                .text(requestLogger.getUrl())
+                .bigTitle("traceId")
+                .text(requestLogger.getTraceId())
+                .bigTitle("耗时")
+                .text(requestLogger.getExecMillisecond() + "ms")
+                .build();
 
-        System.out.println(builder.build());
+        Assert.assertTrue(markdown.contains("127.0.0.1"));
+        Assert.assertTrue(markdown.contains("POST"));
+        Assert.assertTrue(markdown.contains("/test/metadata"));
+        Assert.assertTrue(markdown.contains("trace-1"));
+        Assert.assertTrue(markdown.contains("2000ms"));
+        Assert.assertFalse(markdown.contains("headers"));
+        Assert.assertFalse(markdown.contains("params"));
+        Assert.assertFalse(markdown.contains("body"));
     }
 
 }

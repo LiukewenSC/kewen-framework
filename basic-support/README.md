@@ -19,16 +19,26 @@
 
 - 需要 `cu.request.persistent.database=true` 且存在 `DataSource`。
 - 表结构见 [relation/basic-support/basic-support.sql](../relation/basic-support/basic-support.sql)。
-- 写入字段包括方法、耗时、IP、params、body、`api_path` 与 `traceId`；`traceId` 从事件对象取，不依赖异步线程的 ThreadLocal。
+- 只写入统计所需元数据：方法、耗时、IP、`api_path`、`traceId` 与创建时间；不写入请求头、query 参数与请求体。
+- `traceId` 从事件对象取，不依赖异步线程的 ThreadLocal。
 - 监听器带 `@Async`，使用 basic starter 的 `asyncExecutor`。
+
+### 已有库与旧日志清理
+
+新版本不再采集或写入敏感请求内容，但不会自动清理历史数据。部署后按以下步骤处理：
+
+1. 确认新版本运行正常且没有回滚计划。
+2. 按运维要求清理 `sys_request_log` 中的历史记录（`TRUNCATE` 或分批删除）。
+3. 执行 `ALTER TABLE sys_request_log DROP COLUMN params, DROP COLUMN body;` 删除废弃列。
+4. 轮转删除各主机上旧的请求日志文件，避免历史文件继续保留敏感内容。
 
 ## 方糖通知
 
-`RequestLogFangTangMessageListener` 监听同一个事件，向方糖推送请求详情：
+`RequestLogFangTangMessageListener` 监听同一个事件，向方糖推送请求元数据：
 
 - 需要 `cu.request.message.fang-tang=true` 且 `cu.notify.fang-tang.enabled=true`；`key` 为空时启动失败。
 - 以请求来源 IP 为键做去重，缓存 30 分钟；同一 IP 在有效期内只推一次。
-- 消息正文是 Markdown，由 `MarkdownUtil` 渲染。
+- 消息正文是 Markdown，由 `MarkdownUtil` 渲染，只包含 IP、请求方法、url、traceId 与耗时，不含请求头、query 参数或请求体。
 - 发送失败只记录 WARN，不抛给调用方，不影响主流程。
 
 ## 分页工具
