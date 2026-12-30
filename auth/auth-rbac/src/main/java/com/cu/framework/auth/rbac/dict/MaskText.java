@@ -1,4 +1,4 @@
-package com.cu.framework.auth.rbac.extension;
+package com.cu.framework.auth.rbac.dict;
 
 /**
  * 脱敏文本辅助工具

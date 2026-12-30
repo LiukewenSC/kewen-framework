@@ -45,7 +45,7 @@
 
 ### 3. 脱敏策略接口与内置实现
 
-- 新增 `DictMaskStrategy` 接口（`com.cu.framework.auth.rbac.extension`），职责：声明支持的规则类型、校验并规范化规则配置、把原始值转换为脱敏值。类似 `DictValueStrategy` 按 `@Order` 收集所有 Bean；内置实现覆盖 `PHONE`/`EMAIL`/`NAME`/`ID_CARD`/`CUSTOM`，宿主声明自定义 Bean 即扩展新规则类型。
+- 新增 `DictMaskStrategy` 接口（`com.cu.framework.auth.rbac.dict`），职责：声明支持的规则类型、校验并规范化规则配置、把原始值转换为脱敏值。类似 `DictValueStrategy` 按 `@Order` 收集所有 Bean；内置实现覆盖 `PHONE`/`EMAIL`/`NAME`/`ID_CARD`/`CUSTOM`，宿主声明自定义 Bean 即扩展新规则类型。
 - 内置规则算法严格按规格执行：`*` 逐字符替换被隐藏部分；保留位/边界见规格。`CUSTOM` 要求 `prefix`、`suffix` 均为非负整数且和大于 0；非 `CUSTOM` 规则要求 `prefix`、`suffix` 为 `null`。
 - 抽出共享的解析/校验/脱敏入口 `DictMaskService`，供定义校验、读取脱敏、回写比较三处复用，避免各自复制规则；`DictTypeStrategy` 持有规则校验与脱敏入口，`RbacDictService` 使用 `DictMaskService` 解析存储配置；`AuthRbacConfig` 负责注册全部策略 Bean 并注入 `RbacDictService`、`DictValueService` 与 `DictTypeService`。
 
@@ -79,6 +79,7 @@
 - 新增 `DictTypeStrategy` 接口与 `DictTypeService` 解析服务，按 `type` 分发类型专属规则（是否支持展示加密、允许的值类型、展示配置校验、读取脱敏、回写保护开关）；内置 `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy`，未注册策略的自定义类型使用 `DefaultDictTypeStrategy` 兜底（不允许展示加密）。
 - 类型策略与存储策略 `DictValueStrategy`、规则策略 `DictMaskStrategy` 三层独立：宿主替换某类型存储实现不会改变展示规则，规则策略只负责字符串转换，类型策略承载 USER/DEPT/ROLE 后续各自的专属逻辑。
 - `RbacDictService` 与 `DictValueService` 只调用 `DictTypeService` / `DictMaskService`，不再出现 `if (USER)` 等类型分支；宿主声明自定义 `DictTypeStrategy` Bean 即可扩展类型专属行为，按 `@Order` 收集。
+- 字典相关服务、规则与策略实现统一放在 `com.cu.framework.auth.rbac.dict` 包，与 `extension` 中的其他接缝服务分离；控制器、请求响应模型与 `mp` 持久层仍遵循现有分层包。
 
 ### 8. 通用 JSON 工具与异常
 

@@ -1,5 +1,7 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.dict.DictValueService;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.cu.framework.auth.rbac.model.req.DeptAddReq;

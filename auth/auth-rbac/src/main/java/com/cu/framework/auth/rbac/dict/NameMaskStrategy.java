@@ -1,17 +1,17 @@
-package com.cu.framework.auth.rbac.extension;
+package com.cu.framework.auth.rbac.dict;
 
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.basic.exception.BizException;
 
 /**
- * PHONE 脱敏规则：保留前 3 后 4 字符，中间按原字符数补 *；总长不超过 7 时全掩码
+ * NAME 脱敏规则：保留首字符，其余按原字符数补 *；单字符时全掩码
  *
  * @author kewen
  * @since 2026-12-30
  */
-public class PhoneMaskStrategy implements DictMaskStrategy {
+public class NameMaskStrategy implements DictMaskStrategy {
 
-    public static final String TYPE = "PHONE";
+    public static final String TYPE = "NAME";
 
     @Override
     public String type() {
@@ -21,7 +21,7 @@ public class PhoneMaskStrategy implements DictMaskStrategy {
     @Override
     public DictMaskConfig normalize(DictMaskConfig config) {
         if (config.prefix() != null || config.suffix() != null) {
-            throw new BizException("PHONE规则不支持prefix或suffix");
+            throw new BizException("NAME规则不支持prefix或suffix");
         }
         return new DictMaskConfig(TYPE, null, null);
     }
@@ -31,10 +31,9 @@ public class PhoneMaskStrategy implements DictMaskStrategy {
         if (value == null) {
             return null;
         }
-        if (value.length() <= 7) {
-            return MaskText.stars(value.length());
+        if (value.length() == 1) {
+            return "*";
         }
-        return value.substring(0, 3) + MaskText.stars(value.length() - 7)
-                + value.substring(value.length() - 4);
+        return value.substring(0, 1) + MaskText.stars(value.length() - 1);
     }
 }

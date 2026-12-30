@@ -1,5 +1,13 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.dict.CustomMaskStrategy;
+import com.cu.framework.auth.rbac.dict.DictMaskService;
+import com.cu.framework.auth.rbac.dict.DictMaskStrategy;
+import com.cu.framework.auth.rbac.dict.EmailMaskStrategy;
+import com.cu.framework.auth.rbac.dict.IdCardMaskStrategy;
+import com.cu.framework.auth.rbac.dict.NameMaskStrategy;
+import com.cu.framework.auth.rbac.dict.PhoneMaskStrategy;
+
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.basic.exception.BizException;
 import org.junit.Assert;

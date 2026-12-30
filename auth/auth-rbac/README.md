@@ -12,7 +12,8 @@
 | `composite.model` | 权限实体与权限体：`User`、`Role`、`Dept`、`ParentDept`、`DeptRole`、`SimpleAuthObject`、`UserAuthInfo` |
 | `mp` | MyBatis-Plus 的实体、Mapper、Service：`sys_user*`、`sys_role`、`sys_dept`、`sys_auth_data`、`sys_auth_menu`、`sys_menu_api`、`sys_menu_route`、`sys_dict_define`、`sys_dict_value` |
 | `controller` | RBAC 管理端点：用户、角色、部门、数据字典定义、菜单 API、菜单路由、当前用户路由与改密 |
-| `extension` | `RbacCurrentUserService`、`RbacMenuApiService`、`RbacOrganizationService`、`RbacDictService`、`DictValueService`、`DictValueStrategy`、`DictMaskStrategy`、`DictTypeStrategy` 等接缝实现 |
+| `extension` | `RbacCurrentUserService`、`RbacMenuApiService`、`RbacOrganizationService` 等接缝实现 |
+| `dict` | 数据字典服务与策略：`RbacDictService`、`DictValueService`、`DictValueRules`、`DictValueStrategy`、`DictMaskStrategy`、`DictTypeStrategy` 及内置实现 |
 | `model` | 请求/响应模型、菜单类型常量、`UserAuthObject` |
 | `RbacAnnotationAuthHandler` | 菜单权限的默认处理器，只实现 `AuthMenuHandler` |
 

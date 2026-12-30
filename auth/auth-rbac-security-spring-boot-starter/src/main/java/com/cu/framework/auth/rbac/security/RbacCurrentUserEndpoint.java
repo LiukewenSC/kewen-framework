@@ -1,6 +1,6 @@
 package com.cu.framework.auth.rbac.security;
 
-import com.cu.framework.auth.rbac.extension.DictValueService;
+import com.cu.framework.auth.rbac.dict.DictValueService;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.authentication.SecurityUserContext;
 import com.cu.framework.authentication.model.SecurityUser;

@@ -1,4 +1,4 @@
-package com.cu.framework.auth.rbac.extension;
+package com.cu.framework.auth.rbac.dict;
 
 import java.util.Collection;
 import java.util.Map;

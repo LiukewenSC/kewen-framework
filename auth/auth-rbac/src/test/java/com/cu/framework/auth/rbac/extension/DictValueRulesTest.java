@@ -1,5 +1,7 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.dict.DictValueRules;
+
 import com.cu.framework.auth.rbac.model.DictOption;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.basic.exception.BizException;

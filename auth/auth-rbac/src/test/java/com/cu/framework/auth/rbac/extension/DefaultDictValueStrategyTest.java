@@ -1,5 +1,7 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.dict.DefaultDictValueStrategy;
+
 import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
 import com.cu.framework.auth.rbac.mp.service.SysDictValueMpService;
 import org.junit.Assert;

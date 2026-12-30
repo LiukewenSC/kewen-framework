@@ -1,5 +1,11 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.dict.DefaultDictValueStrategy;
+import com.cu.framework.auth.rbac.dict.DictMaskService;
+import com.cu.framework.auth.rbac.dict.DictTypeService;
+import com.cu.framework.auth.rbac.dict.DictValueService;
+import com.cu.framework.auth.rbac.dict.RbacDictService;
+
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.DictOption;
 import com.cu.framework.auth.rbac.model.req.DictDefineAddReq;

@@ -1,4 +1,4 @@
-package com.cu.framework.auth.rbac.extension;
+package com.cu.framework.auth.rbac.dict;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;

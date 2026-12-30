@@ -3,7 +3,7 @@ package com.cu.framework.auth.rbac.security;
 
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
-import com.cu.framework.auth.rbac.extension.DictValueService;
+import com.cu.framework.auth.rbac.dict.DictValueService;
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;

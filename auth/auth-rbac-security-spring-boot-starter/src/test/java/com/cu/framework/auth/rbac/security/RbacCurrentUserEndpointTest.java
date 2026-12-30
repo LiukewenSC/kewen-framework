@@ -1,7 +1,7 @@
 package com.cu.framework.auth.rbac.security;
 
 import com.cu.framework.auth.core.AuthMenu;
-import com.cu.framework.auth.rbac.extension.DictValueService;
+import com.cu.framework.auth.rbac.dict.DictValueService;
 import com.cu.framework.authentication.exception.NoLoginException;
 import com.cu.framework.authentication.model.SecurityUser;
 import com.cu.framework.authentication.model.SecurityUserAuthority;

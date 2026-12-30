@@ -1,4 +1,4 @@
-package com.cu.framework.auth.rbac.extension;
+package com.cu.framework.auth.rbac.dict;
 
 import com.cu.framework.auth.rbac.model.DictOption;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;

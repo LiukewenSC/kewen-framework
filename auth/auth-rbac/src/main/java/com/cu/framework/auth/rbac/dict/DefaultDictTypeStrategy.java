@@ -1,4 +1,4 @@
-package com.cu.framework.auth.rbac.extension;
+package com.cu.framework.auth.rbac.dict;
 
 /**
  * 兜底字典类型策略：未注册专属策略的宿主自定义字典类型使用本策略，不允许开启展示加密

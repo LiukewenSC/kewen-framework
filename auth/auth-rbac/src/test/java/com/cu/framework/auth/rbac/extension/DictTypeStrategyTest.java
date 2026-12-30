@@ -1,5 +1,12 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
+import com.cu.framework.auth.rbac.dict.DictMaskService;
+import com.cu.framework.auth.rbac.dict.DictTypeService;
+import com.cu.framework.auth.rbac.dict.DictTypeStrategy;
+import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
+import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
+
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.basic.exception.BizException;

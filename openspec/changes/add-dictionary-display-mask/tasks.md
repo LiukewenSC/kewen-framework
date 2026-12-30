@@ -30,6 +30,7 @@
 - [x] 6.1 在 `basic` 新增 `JsonException` 与基于 Jackson 的 `JsonUtil`（失败不抛业务异常），将 `tools.jackson.core:jackson-databind` 提升为 compile 依赖；新增 `JsonUtilTest` 并更新 `basic/README.md`，运行 `mvn -pl basic -am test -Dtest=JsonUtilTest` 通过。
 - [x] 6.2 `DictValueRules` 移除内嵌 `ObjectMapper` 与脱敏规则 JSON 助手，`list_options` 与脱敏配置读写改用 `JsonUtil`，脱敏配置存储解析收口到 `DictMaskService.parseStored`。
 - [x] 6.3 新增 `DictTypeStrategy`/`DictTypeService` 与内置 `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy`、`DefaultDictTypeStrategy`，`RbacDictService` 与 `DictValueService` 委托类型策略并移除硬编码类型判断；`AuthRbacConfig` 注册 Bean；新增 `DictTypeStrategyTest`，更新相关测试与 `auth`/README 文档，运行受影响模块测试通过。
+- [x] 6.4 新建 `com.cu.framework.auth.rbac.dict` 包，将字典服务、规则与策略实现从 `extension` 迁入，更新控制器、配置、安全 starter、测试引用与文档，运行受影响模块完整测试通过。
 
 ## Workflow follow-up
 
