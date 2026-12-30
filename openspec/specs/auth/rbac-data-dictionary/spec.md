@@ -161,7 +161,7 @@
 
 ### Requirement: 当前用户可按编码读取本人 USER 字典值
 
-登录安全 starter SHALL 提供 `GET ${cu.security.current-user-url:/currentUser}/dicts`，接受查询参数 `codes`（逗号分隔的字典编码）。端点 MUST 仅要求已登录、不挂 `@AuthMenu`（不要求 `/rbac/dict` 菜单权限），MUST 始终以登录态用户作为目标且 MUST NOT 接受客户端传入的用户或目标标识。响应 MUST 为 `code -> 有效字符串值` 的 `USER` 类型映射：已保存值优先、否则非空默认值，缺失或空白值不出现；加密定义 MUST 解密后返回明文，密钥缺失或解密失败 MUST 返回错误且不回退明文或空值；只读取并解密请求编码对应的定义，未请求定义 MUST NOT 被访问或解密。
+`auth-rbac-security-spring-boot-starter` SHALL 提供 `GET ${cu.security.current-user-url:/currentUser}/dicts`，接受查询参数 `codes`（逗号分隔的字典编码）。端点 MUST 仅要求已登录、不挂 `@AuthMenu`（不要求 `/rbac/dict` 菜单权限），MUST 始终以登录态用户作为目标且 MUST NOT 接受客户端传入的用户或目标标识。响应 MUST 为 `code -> 有效字符串值` 的 `USER` 类型映射：已保存值优先、否则非空默认值，缺失或空白值不出现；加密定义 MUST 解密后返回明文，密钥缺失或解密失败 MUST 返回错误且不回退明文或空值；只读取并解密请求编码对应的定义，未请求定义 MUST NOT 被访问或解密。
 
 #### Scenario: 已登录用户读取本人指定字典值
 

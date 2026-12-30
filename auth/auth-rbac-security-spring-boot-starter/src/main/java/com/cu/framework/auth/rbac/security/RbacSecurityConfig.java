@@ -38,17 +38,8 @@ public class RbacSecurityConfig {
      */
     @Bean
     @ConditionalOnMissingBean(RbacCurrentUserEndpoint.class)
-    RbacCurrentUserEndpoint rbacCurrentUserEndpoint() {
-        return new RbacCurrentUserEndpoint();
-    }
-
-    /**
-     * 当前登录用户读取本人指定 USER 字典值的受限端点，使用方自己提供同类型端点时不注册
-     */
-    @Bean
-    @ConditionalOnMissingBean(RbacCurrentUserDictEndpoint.class)
-    RbacCurrentUserDictEndpoint rbacCurrentUserDictEndpoint(DictValueService dictValueService) {
-        return new RbacCurrentUserDictEndpoint(dictValueService);
+    RbacCurrentUserEndpoint rbacCurrentUserEndpoint(DictValueService dictValueService) {
+        return new RbacCurrentUserEndpoint(dictValueService);
     }
 
 }
