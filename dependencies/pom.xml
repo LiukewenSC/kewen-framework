@@ -6,14 +6,14 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.cu.framework</groupId>
     <artifactId>cu-dependencies</artifactId>
-    <version>0.3.0</version>
+    <version>0.3.1</version>
     <packaging>pom</packaging>
 
     <name>cu-dependencies</name>
     <description>Kewen Framework 依赖版本表，供外部项目以 scope=import 引入，不含任何构建配置</description>
 
     <properties>
-        <framework-version>0.3.0</framework-version>
+        <framework-version>0.3.1</framework-version>
         <mybatis-plus-version>3.5.18.1</mybatis-plus-version>
         <mybatis-version>3.5.19</mybatis-version>
         <jsqlparser-version>4.9</jsqlparser-version>

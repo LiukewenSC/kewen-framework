@@ -464,6 +464,60 @@ public class DictValueServiceTest {
     }
 
     @Test
+    public void filteredMappingOnlyReadsAndDecryptsRequestedCodes() {
+        SysDictDefine visible = textDefine(1L, "USER", "visible", 64).setDefaultValue("默认值");
+        SysDictDefine secret = textDefine(2L, "USER", "secret", 64).setEncrypted(true);
+        SysDictDefine unrequestedEncrypted = textDefine(3L, "USER", "other_secret", 64)
+                .setEncrypted(true).setDefaultValue("不是合法密文");
+        SysDictDefine blankDefault = textDefine(4L, "USER", "blank", 64).setDefaultValue("   ");
+        SysDictDefine dept = textDefine(10L, "DEPT", "cost_center", 64);
+        List<SysDictDefine> defines = new ArrayList<>(
+                Arrays.asList(visible, secret, unrequestedEncrypted, blankDefault, dept));
+        List<SysDictValue> rows = new ArrayList<>(Arrays.asList(
+                row(1L, 2L, 100L, encrypted("敏感值")),
+                row(2L, 3L, 100L, encrypted("不应读取")),
+                row(3L, 10L, 100L, "D")));
+        FakeTextCipher cipher = new FakeTextCipher();
+        DictValueService service = service(defines, rows, null, cipher);
+
+        Map<String, String> values = service.mapValuesByTarget("USER", 100L,
+                Arrays.asList(" secret ", "visible", "missing", "cost_center", "blank", " "));
+        Assert.assertEquals(2, values.size());
+        Assert.assertEquals("敏感值", values.get("secret"));
+        Assert.assertEquals("默认值", values.get("visible"));
+        Assert.assertFalse(values.containsKey("other_secret"));
+        Assert.assertFalse(values.containsKey("blank"));
+        Assert.assertFalse(values.containsKey("cost_center"));
+        Assert.assertEquals("只应解密被请求的加密值", 1, cipher.decryptCount);
+
+        Assert.assertTrue(service.mapValuesByTarget("USER", 100L, Collections.emptyList()).isEmpty());
+        Assert.assertTrue(service.mapValuesByTarget("USER", 100L, Arrays.asList(" ", null)).isEmpty());
+        Assert.assertTrue(service.mapValuesByTarget("USER", null, Collections.singletonList("secret")).isEmpty());
+        assertBizException("字典值解密失败",
+                () -> service.mapValuesByTargets("USER", Collections.singletonList(100L)));
+    }
+
+    @Test
+    public void filteredMappingUsesCustomStrategyAndKeepsTargetOrder() {
+        List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(
+                textDefine(1L, "USER", "employee_no", 64),
+                textDefine(2L, "USER", "title", 64)));
+        DictTestSupport.RecordingStrategy customUser = new DictTestSupport.RecordingStrategy("USER");
+        DictValueService service = service(defines, new ArrayList<>(), Collections.singletonList(customUser),
+                new FakeTextCipher());
+        Map<String, String> input = new LinkedHashMap<>();
+        input.put("employee_no", "A001");
+        input.put("title", "T");
+        service.replaceValues("USER", 100L, input);
+
+        Map<Long, Map<String, String>> filtered = service.mapValuesByTargets(
+                "USER", Arrays.asList(100L, 101L), Collections.singletonList("employee_no"));
+        Assert.assertEquals(1, filtered.size());
+        Assert.assertEquals(Collections.singletonMap("employee_no", "A001"), filtered.get(100L));
+        Assert.assertTrue(customUser.calls.contains("list"));
+    }
+
+    @Test
     public void typeConstantValueIsStable() {
         Assert.assertEquals("USER", DictTypeConstant.USER);
         Assert.assertEquals("DEPT", DictTypeConstant.DEPT);

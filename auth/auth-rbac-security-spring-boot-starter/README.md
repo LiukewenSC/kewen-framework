@@ -2,7 +2,7 @@
 
 ## 这是什么
 
-把 RBAC 接到 Spring Security 登录态：登录成功后用 `RbacSecurityUserDetailsService` 装载用户与权限，把登录人放进 `SecurityUserContext`，并提供 `/currentUser` 端点。它把 `auth-rbac-spring-boot-starter` 与 `login-security-spring-boot-starter` 一起带上。
+把 RBAC 接到 Spring Security 登录态：登录成功后用 `RbacSecurityUserDetailsService` 装载用户与权限，把登录人放进 `SecurityUserContext`，并提供 `/currentUser` 与 `/currentUser/dicts` 端点。它把 `auth-rbac-spring-boot-starter` 与 `login-security-spring-boot-starter` 一起带上。
 
 ## 何时使用
 
@@ -73,17 +73,19 @@ curl -X POST http://localhost:8080/login \
   -d '{"username":"admin","password":"admin123"}' --cookie-jar cookie.txt
 
 curl http://localhost:8080/currentUser --cookie cookie.txt
+
+curl "http://localhost:8080/currentUser/dicts?codes=code1,code2" --cookie cookie.txt
 ```
 
-登录成功返回 JSON 并带回会话 Cookie；`/currentUser` 返回当前用户，未登录时由安全异常 advice 返回未登录语义。
+登录成功返回 JSON 并带回会话 Cookie；`/currentUser` 返回当前用户，未登录时由安全异常 advice 返回未登录语义；`/currentUser/dicts` 返回当前登录用户本人指定 `USER` 字典的有效值映射。
 
 ## 自动装配
 
 | 配置类 | 生效条件 | 产出 |
 | --- | --- | --- |
-| `RbacSecurityConfig` | 无 | `RbacSecurityUserDetailsService`（使用方已有 `SecurityUserDetailsService` 时让位）；`RbacSecurityAuthCurrentUserContextHolder`（使用方已有 `AuthCurrentUserContextHolder` 时让位）；`RbacCurrentUserEndpoint`（使用方已有同类型端点时让位） |
+| `RbacSecurityConfig` | 无 | `RbacSecurityUserDetailsService`（使用方已有 `SecurityUserDetailsService` 时让位）；`RbacSecurityAuthCurrentUserContextHolder`（使用方已有 `AuthCurrentUserContextHolder` 时让位）；`RbacCurrentUserEndpoint`（使用方已有同类型端点时让位）；`RbacCurrentUserDictEndpoint`（使用方已有同类型端点时让位） |
 
-三个默认实现都带 `@ConditionalOnMissingBean`：使用方声明同类型 Bean 时框架让位，不会出现两个候选。
+四个默认实现都带 `@ConditionalOnMissingBean`：使用方声明同类型 Bean 时框架让位，不会出现两个候选。
 
 ## 配置项
 
@@ -101,6 +103,7 @@ curl http://localhost:8080/currentUser --cookie cookie.txt
 - 依赖 `auth-rbac-spring-boot-starter` 与 `login-security-spring-boot-starter`。
 - 需要 `SysUserComposite` 能按用户名返回 `UserAuthObject`；默认实现从 `sys_user*` 装载。
 - 读取 `cu.security.current-user-url` 的 `RbacCurrentUserEndpoint` 只返回身份信息，不含密码。
+- `RbacCurrentUserDictEndpoint` 提供 `GET ${cu.security.current-user-url:/currentUser}/dicts?codes=...`：参数 `codes` 为逗号分隔的字典编码；端点只要求已登录、不挂 `@AuthMenu`（不要求 `/rbac/dict` 菜单权限），始终使用 `SecurityUserContext` 的当前用户 id 读取本人 `USER` 字典，不接受客户端传入用户/目标标识。只返回请求编码中的有效值（已保存值优先，否则非空默认值），未请求或无关定义不会被解密；加密读取失败按业务错误返回且不回退明文。
 - `RbacCurrentUserController`（来自 `auth-rbac`）另外提供 `/currentUser/routeMenus` 与 `/currentUser/updatePassword`。
 - 当前用户与权限在登录时装载为会话快照；改权限或资料后需要重新登录才生效。
 - 密码编码器由登录 starter 提供；库中密码不是带前缀的编码格式时自行声明 `PasswordEncoder`。

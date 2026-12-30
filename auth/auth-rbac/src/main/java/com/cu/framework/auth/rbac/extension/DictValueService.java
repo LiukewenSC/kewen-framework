@@ -12,8 +12,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 数据字典值分发服务：按字典定义 type 选择策略（自定义策略优先、默认策略兜底），
@@ -140,10 +142,26 @@ public class DictValueService {
      * @return 有有效值的对象的 code -> value 映射
      */
     public Map<Long, Map<String, String>> mapValuesByTargets(String type, Collection<Long> targetIds) {
+        return mapValuesByTargets(type, targetIds, null);
+    }
+
+    /**
+     * 批量装配目标对象的字典值映射，可按编码过滤需要读取的定义。
+     * 已保存值优先（加密定义先解密），否则返回非空默认值；空白值与无默认值的未保存定义不出现。
+     * codes 为 null 时读取该类型全部定义；codes 非 null 时只解析、读取并解密命中的定义，
+     * 未请求的定义不会被访问或解密。codes 为空或全部空白时返回空映射。
+     *
+     * @param type      字典类型
+     * @param targetIds 目标对象 ID 集合
+     * @param codes     需要读取的字典编码集合，null 表示不过滤
+     * @return 有有效值的对象的 code -> value 映射
+     */
+    public Map<Long, Map<String, String>> mapValuesByTargets(String type, Collection<Long> targetIds,
+                                                             Collection<String> codes) {
         if (targetIds == null || targetIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<ResolvedDefine> resolvedDefines = resolveDefines(type);
+        List<ResolvedDefine> resolvedDefines = resolveDefines(type, codes);
         if (resolvedDefines.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -173,6 +191,24 @@ public class DictValueService {
             }
         }
         return result;
+    }
+
+    /**
+     * 读取单个目标对象按编码过滤后的字典值映射。
+     *
+     * @param type     字典类型
+     * @param targetId 目标对象 ID
+     * @param codes    需要读取的字典编码集合，null 表示不过滤
+     * @return code -> value 映射，无有效值返回空映射
+     */
+    public Map<String, String> mapValuesByTarget(String type, Long targetId, Collection<String> codes) {
+        if (targetId == null) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Map<String, String>> mapped =
+                mapValuesByTargets(type, Collections.singletonList(targetId), codes);
+        Map<String, String> values = mapped.get(targetId);
+        return values == null ? Collections.emptyMap() : values;
     }
 
     /**
@@ -219,12 +255,31 @@ public class DictValueService {
     }
 
     private List<ResolvedDefine> resolveDefines(String type) {
+        return resolveDefines(type, null);
+    }
+
+    private List<ResolvedDefine> resolveDefines(String type, Collection<String> codes) {
         List<SysDictDefine> defines = listDefines(type);
         if (defines.isEmpty()) {
             return Collections.emptyList();
         }
+        Set<String> codeFilter = null;
+        if (codes != null) {
+            codeFilter = new LinkedHashSet<>();
+            for (String code : codes) {
+                if (!DictValueRules.isBlank(code)) {
+                    codeFilter.add(code.trim());
+                }
+            }
+            if (codeFilter.isEmpty()) {
+                return Collections.emptyList();
+            }
+        }
         List<ResolvedDefine> resolved = new ArrayList<>(defines.size());
         for (SysDictDefine define : defines) {
+            if (codeFilter != null && !codeFilter.contains(define.getCode())) {
+                continue;
+            }
             DictValueRules.ValueSpec spec = DictValueRules.normalizeSpec(
                     define.getValueType(),
                     define.getMaxLength(),

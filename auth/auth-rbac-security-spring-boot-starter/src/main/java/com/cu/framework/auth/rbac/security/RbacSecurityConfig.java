@@ -3,6 +3,7 @@ package com.cu.framework.auth.rbac.security;
 
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
+import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -39,6 +40,15 @@ public class RbacSecurityConfig {
     @ConditionalOnMissingBean(RbacCurrentUserEndpoint.class)
     RbacCurrentUserEndpoint rbacCurrentUserEndpoint() {
         return new RbacCurrentUserEndpoint();
+    }
+
+    /**
+     * 当前登录用户读取本人指定 USER 字典值的受限端点，使用方自己提供同类型端点时不注册
+     */
+    @Bean
+    @ConditionalOnMissingBean(RbacCurrentUserDictEndpoint.class)
+    RbacCurrentUserDictEndpoint rbacCurrentUserDictEndpoint(DictValueService dictValueService) {
+        return new RbacCurrentUserDictEndpoint(dictValueService);
     }
 
 }
