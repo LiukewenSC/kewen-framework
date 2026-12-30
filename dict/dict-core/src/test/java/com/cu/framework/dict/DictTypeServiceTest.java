@@ -1,5 +1,9 @@
 package com.cu.framework.dict;
 
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+
+import com.cu.framework.dict.service.DictTypeService;
+
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.mp.entity.SysDictDefine;
@@ -18,7 +22,7 @@ public class DictTypeServiceTest {
 
     @Test
     public void unregisteredTypeUsesFallbackAndRejectsDisplayEncryption() {
-        DictTypeService typeService = new DictTypeService(
+        DictTypeService typeService = new DictTypeServiceImpl(
                 Collections.emptyList(), DictTestSupport.maskService());
         DictMaskConfig phone = new DictMaskConfig("PHONE", null, null);
 

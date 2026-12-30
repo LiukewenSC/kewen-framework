@@ -1,10 +1,13 @@
 package com.cu.framework.dict;
 
-import com.cu.framework.dict.DefaultDictValueStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueService;
-import com.cu.framework.dict.DictDefineService;
+import com.cu.framework.dict.service.impl.DictDefineServiceImpl;
+import com.cu.framework.dict.service.impl.DictValueServiceImpl;
+
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.service.DictDefineService;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.model.DictOption;
@@ -76,10 +79,10 @@ public class DictDefineServiceTest {
                     new DefaultDictValueStrategy(DictTestSupport.valueService(values));
             DictMaskService maskService = DictTestSupport.maskService();
             DictTypeService typeService = DictTestSupport.typeService(maskService);
-            DictValueService dictValueService = new DictValueService(
+            DictValueService dictValueService = new DictValueServiceImpl(
                     DictTestSupport.defineService(defines), defaultStrategy,
                     Collections.singletonList(defaultStrategy), textCipher, typeService);
-            service = new DictDefineService(
+            service = new DictDefineServiceImpl(
                     DictTestSupport.defineService(defines), dictValueService, textCipher,
                     maskService, typeService);
         }

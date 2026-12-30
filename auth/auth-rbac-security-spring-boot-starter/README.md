@@ -78,7 +78,7 @@ curl http://localhost:8080/currentUser --cookie cookie.txt
 curl "http://localhost:8080/currentUser/dicts?codes=code1,code2" --cookie cookie.txt
 ```
 
-登录成功返回 JSON 并带回会话 Cookie；`/currentUser` 返回当前用户，未登录时由安全异常 advice 返回未登录语义；`/currentUser/dicts` 返回当前登录用户本人指定 `USER` 字典的有效值映射（即使定义开启展示加密也返回未脱敏明文，是 USER 字典的本人明文唯一出口，内部通过通用字典模块的受信任 `DictPlainValueReader` 端口读取）。
+登录成功返回 JSON 并带回会话 Cookie；`/currentUser` 返回当前用户，未登录时由安全异常 advice 返回未登录语义；`/currentUser/dicts` 返回当前登录用户本人指定 `USER` 字典的有效值映射（即使定义开启展示加密也返回未脱敏明文，是 USER 字典的本人明文唯一出口，内部通过通用字典模块的受信任 `DictPlainValueService` 端口读取）。
 
 ## 自动装配
 

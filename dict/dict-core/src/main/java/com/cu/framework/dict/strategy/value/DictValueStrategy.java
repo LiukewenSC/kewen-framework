@@ -1,4 +1,6 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.strategy.value;
+
+import com.cu.framework.dict.service.DictValueService;
 
 import java.util.Collection;
 import java.util.Map;

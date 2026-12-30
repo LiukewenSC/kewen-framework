@@ -5,7 +5,7 @@ import com.cu.framework.authentication.SecurityUserContext;
 import com.cu.framework.authentication.model.SecurityUser;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.Result;
-import com.cu.framework.dict.DictPlainValueReader;
+import com.cu.framework.dict.service.DictPlainValueService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,10 +27,10 @@ import java.util.Set;
 @RestController
 public class RbacCurrentUserEndpoint {
 
-    private final DictPlainValueReader dictPlainValueReader;
+    private final DictPlainValueService dictPlainValueService;
 
-    public RbacCurrentUserEndpoint(final DictPlainValueReader dictPlainValueReader) {
-        this.dictPlainValueReader = dictPlainValueReader;
+    public RbacCurrentUserEndpoint(final DictPlainValueService dictPlainValueService) {
+        this.dictPlainValueService = dictPlainValueService;
     }
 
     /**
@@ -46,7 +46,7 @@ public class RbacCurrentUserEndpoint {
     /**
      * 读取当前登录用户本人请求的 USER 字典有效值。
      * 流程：获取登录态用户 ID → 解析并去重逗号分隔的字典编码 → 空编码直接返回空映射
-     * → 调用受信任明文读取端口读取本人 USER 值（不应用展示脱敏）→ 空结果兜底为空映射。
+     * → 调用受信任明文值服务读取本人 USER 值（不应用展示脱敏）→ 空结果兜底为空映射。
      * 该端点是 USER 字典明文唯一出口；不接受客户端传入用户/目标标识。
      *
      * @param codes 逗号分隔的字典编码列表
@@ -67,9 +67,9 @@ public class RbacCurrentUserEndpoint {
             // 3. 空编码请求不查询字典定义或值，直接返回空映射
             return Result.success(Collections.emptyMap());
         }
-        // 4. 走受信任明文端口：即使定义开启展示加密也返回明文，供本人查看自己的信息
+        // 4. 走受信任明文值服务：即使定义开启展示加密也返回明文，供本人查看自己的信息
         Map<String, String> values =
-            dictPlainValueReader.mapPlainValuesByTarget(DictTypeConstant.USER, userId, requestedCodes);
+            dictPlainValueService.mapPlainValuesByTarget(DictTypeConstant.USER, userId, requestedCodes);
         return Result.success(values == null ? Collections.emptyMap() : values);
     }
 

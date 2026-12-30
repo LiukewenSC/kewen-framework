@@ -1,4 +1,4 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.strategy.mask;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 

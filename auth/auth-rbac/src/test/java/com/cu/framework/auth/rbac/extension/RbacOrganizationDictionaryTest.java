@@ -1,10 +1,13 @@
 package com.cu.framework.auth.rbac.extension;
 
-import com.cu.framework.dict.DefaultDictValueStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueService;
-import com.cu.framework.dict.DictDefineService;
+import com.cu.framework.dict.service.impl.DictDefineServiceImpl;
+import com.cu.framework.dict.service.impl.DictValueServiceImpl;
+
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.service.DictDefineService;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.req.DeptAddReq;
@@ -60,7 +63,7 @@ public class RbacOrganizationDictionaryTest {
         DictTestSupport.initTableInfo();
     }
 
-    private static final class RecordingDictValueService extends DictValueService {
+    private static final class RecordingDictValueService extends DictValueServiceImpl {
         final List<String> replaceCalls = new ArrayList<>();
         final List<String> deleteCalls = new ArrayList<>();
         final List<String> mapCalls = new ArrayList<>();
@@ -289,7 +292,7 @@ public class RbacOrganizationDictionaryTest {
                         .setValueType("TEXT").setMaxLength(64)));
         List<SysDictValue> rows = new ArrayList<>();
         DefaultDictValueStrategy defaultStrategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
-        DictValueService realDictService = new DictValueService(
+        DictValueService realDictService = new DictValueServiceImpl(
                 DictTestSupport.defineService(defines), defaultStrategy, Collections.singletonList(defaultStrategy),
                 null, DictTestSupport.typeService(DictTestSupport.maskService()));
         SysDept primaryDept = new SysDept().setId(2L).setName("研发部").setParentId(0L);
@@ -397,7 +400,7 @@ public class RbacOrganizationDictionaryTest {
         DefaultDictValueStrategy strategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         DictMaskService maskService = DictTestSupport.maskService();
         DictTypeService typeService = DictTestSupport.typeService(maskService);
-        DictValueService realDict = new DictValueService(DictTestSupport.defineService(defines), strategy,
+        DictValueService realDict = new DictValueServiceImpl(DictTestSupport.defineService(defines), strategy,
                 Collections.singletonList(strategy), null, typeService);
 
         SysUser user1 = new SysUser().setId(1L).setUsername("u1");
@@ -434,7 +437,7 @@ public class RbacOrganizationDictionaryTest {
         Assert.assertEquals("详情接口与管理端成员列表对所有调用者一致脱敏",
                 "138****5678", service.toUserResps(Collections.singletonList(user1)).get(0).dicts().get("phone"));
 
-        DictDefineService dictService = new DictDefineService(DictTestSupport.defineService(defines),
+        DictDefineService dictService = new DictDefineServiceImpl(DictTestSupport.defineService(defines),
                 realDict, null, maskService, typeService);
         DictDefineResp backupResp = dictService.list("USER").get(1);
         Assert.assertEquals("定义管理查询仍返回可读默认值", "13900139000", backupResp.defaultValue());

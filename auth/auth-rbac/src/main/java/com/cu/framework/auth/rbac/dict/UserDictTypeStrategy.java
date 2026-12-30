@@ -2,8 +2,8 @@ package com.cu.framework.auth.rbac.dict;
 
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.basic.exception.BizException;
-import com.cu.framework.dict.AbstractDictTypeStrategy;
-import com.cu.framework.dict.DictMaskService;
+import com.cu.framework.dict.strategy.type.AbstractDictTypeStrategy;
+import com.cu.framework.dict.service.DictMaskService;
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.model.DictValueType;
 

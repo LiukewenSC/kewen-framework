@@ -1,4 +1,4 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.strategy.mask;
 
 /**
  * 脱敏文本辅助工具

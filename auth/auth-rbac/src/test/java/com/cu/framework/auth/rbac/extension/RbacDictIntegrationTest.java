@@ -1,14 +1,17 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.dict.service.impl.DictDefineServiceImpl;
+import com.cu.framework.dict.service.impl.DictValueServiceImpl;
+
 import com.cu.framework.auth.rbac.controller.RbacDictController;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.IdReq;
 import com.cu.framework.basic.model.Result;
-import com.cu.framework.dict.DefaultDictValueStrategy;
-import com.cu.framework.dict.DictDefineService;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueService;
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
+import com.cu.framework.dict.service.DictDefineService;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
 import com.cu.framework.dict.model.req.DictDefineAddReq;
 import com.cu.framework.dict.mp.entity.SysDictDefine;
 import com.cu.framework.dict.mp.entity.SysDictValue;
@@ -42,10 +45,10 @@ public class RbacDictIntegrationTest {
                 new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         DictMaskService maskService = DictTestSupport.maskService();
         DictTypeService typeService = DictTestSupport.typeService(maskService);
-        DictValueService dictValueService = new DictValueService(
+        DictValueService dictValueService = new DictValueServiceImpl(
                 DictTestSupport.defineService(defines), defaultStrategy,
                 Collections.singletonList(defaultStrategy), null, typeService);
-        DictDefineService dictDefineService = new DictDefineService(
+        DictDefineService dictDefineService = new DictDefineServiceImpl(
                 DictTestSupport.defineService(defines), dictValueService, null, maskService, typeService);
         RbacDictController controller = new RbacDictController(dictDefineService);
 

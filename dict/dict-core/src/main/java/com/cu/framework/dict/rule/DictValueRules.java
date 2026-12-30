@@ -1,4 +1,4 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.rule;
 
 import com.cu.framework.dict.model.DictOption;
 import com.cu.framework.dict.model.DictValueType;

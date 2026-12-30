@@ -1,4 +1,4 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.strategy.value;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;

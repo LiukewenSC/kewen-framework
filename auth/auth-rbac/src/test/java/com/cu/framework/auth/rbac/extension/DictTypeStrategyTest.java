@@ -1,9 +1,11 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictTypeStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.strategy.type.DictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
 
@@ -131,7 +133,7 @@ public class DictTypeStrategyTest {
                 return true;
             }
         };
-        DictTypeService extended = new DictTypeService(Arrays.asList(
+        DictTypeService extended = new DictTypeServiceImpl(Arrays.asList(
                 new UserDictTypeStrategy(maskService),
                 new DeptDictTypeStrategy(maskService),
                 new RoleDictTypeStrategy(maskService),

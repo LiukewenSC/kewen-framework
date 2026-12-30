@@ -1,12 +1,14 @@
 package com.cu.framework.dict;
 
-import com.cu.framework.dict.CustomMaskStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictMaskStrategy;
-import com.cu.framework.dict.EmailMaskStrategy;
-import com.cu.framework.dict.IdCardMaskStrategy;
-import com.cu.framework.dict.NameMaskStrategy;
-import com.cu.framework.dict.PhoneMaskStrategy;
+import com.cu.framework.dict.service.impl.DictMaskServiceImpl;
+
+import com.cu.framework.dict.strategy.mask.CustomMaskStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
+import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
+import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
+import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.basic.exception.BizException;
@@ -23,7 +25,7 @@ import java.util.Arrays;
  */
 public class DictMaskStrategyTest {
 
-    private final DictMaskService service = new DictMaskService(Arrays.asList(
+    private final DictMaskService service = new DictMaskServiceImpl(Arrays.asList(
             new PhoneMaskStrategy(),
             new EmailMaskStrategy(),
             new NameMaskStrategy(),
@@ -116,7 +118,7 @@ public class DictMaskStrategyTest {
                 return "****" + value.substring(value.length() - 4);
             }
         };
-        DictMaskService extended = new DictMaskService(Arrays.asList(
+        DictMaskService extended = new DictMaskServiceImpl(Arrays.asList(
                 new PhoneMaskStrategy(), bankCard));
         DictMaskConfig normalized = extended.normalize(config(" bank_card ", null, null));
         Assert.assertEquals(new DictMaskConfig("BANK_CARD", null, null), normalized);

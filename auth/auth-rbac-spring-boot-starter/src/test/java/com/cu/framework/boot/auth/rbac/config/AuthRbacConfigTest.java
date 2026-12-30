@@ -1,17 +1,20 @@
 package com.cu.framework.boot.auth.rbac.config;
 
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+import com.cu.framework.dict.service.impl.DictMaskServiceImpl;
+
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
 import com.cu.framework.basic.exception.BizException;
-import com.cu.framework.dict.CustomMaskStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictMaskStrategy;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.EmailMaskStrategy;
-import com.cu.framework.dict.IdCardMaskStrategy;
-import com.cu.framework.dict.NameMaskStrategy;
-import com.cu.framework.dict.PhoneMaskStrategy;
+import com.cu.framework.dict.strategy.mask.CustomMaskStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
+import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
+import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
 import com.cu.framework.dict.model.DictMaskConfig;
 import org.junit.Assert;
 import org.junit.Test;
@@ -27,13 +30,13 @@ import java.util.Arrays;
 public class AuthRbacConfigTest {
 
     private final AuthRbacConfig config = new AuthRbacConfig();
-    private final DictMaskService maskService = new DictMaskService(Arrays.asList(
+    private final DictMaskService maskService = new DictMaskServiceImpl(Arrays.asList(
             new PhoneMaskStrategy(), new EmailMaskStrategy(), new NameMaskStrategy(),
             new IdCardMaskStrategy(), new CustomMaskStrategy()));
 
     @Test
     public void registersRbacTypeStrategiesIntoGenericTypeService() {
-        DictTypeService typeService = new DictTypeService(Arrays.asList(
+        DictTypeService typeService = new DictTypeServiceImpl(Arrays.asList(
                 config.userDictTypeStrategy(maskService),
                 config.deptDictTypeStrategy(maskService),
                 config.roleDictTypeStrategy(maskService)), maskService);
@@ -77,7 +80,7 @@ public class AuthRbacConfigTest {
                 return "****" + value.substring(value.length() - 4);
             }
         };
-        DictMaskService extended = new DictMaskService(Arrays.asList(
+        DictMaskService extended = new DictMaskServiceImpl(Arrays.asList(
                 new PhoneMaskStrategy(), custom));
         DictMaskConfig normalized = extended.normalize(new DictMaskConfig(" bank_card ", null, null));
         Assert.assertEquals(new DictMaskConfig("BANK_CARD", null, null), normalized);

@@ -1,4 +1,10 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.service.impl;
+
+import com.cu.framework.dict.rule.DictValueRules;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.strategy.value.DictValueStrategy;
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cu.framework.dict.mp.entity.SysDictDefine;
@@ -27,7 +33,7 @@ import java.util.Set;
  * @author kewen
  * @since 2026-12-29
  */
-public class DictValueService {
+public class DictValueServiceImpl implements DictValueService {
 
     private final SysDictDefineMpService sysDictDefineMpService;
     private final DefaultDictValueStrategy defaultDictValueStrategy;
@@ -35,7 +41,7 @@ public class DictValueService {
     private final TextCipher textCipher;
     private final DictTypeService dictTypeService;
 
-    public DictValueService(SysDictDefineMpService sysDictDefineMpService,
+    public DictValueServiceImpl(SysDictDefineMpService sysDictDefineMpService,
                             DefaultDictValueStrategy defaultDictValueStrategy,
                             List<DictValueStrategy> strategies,
                             TextCipher textCipher,

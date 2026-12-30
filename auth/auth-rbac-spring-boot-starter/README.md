@@ -83,7 +83,7 @@ spring:
 | 配置类 | 生效条件 | 产出 |
 | --- | --- | --- |
 | `AuthRbacScanConfig` | 无 | `@MapperScan("com.cu.framework.auth.rbac.**.mapper")`；扫描 `mp.service.impl`、`composite`、`controller` |
-| `AuthRbacConfig` | `@AutoConfigureAfter(AuthCoreConfig, AuthRbacScanConfig, DictAutoConfiguration)` | `RbacAnnotationAuthHandler`（使用方已有 `AuthMenuHandler` 时让位）、`AuthDataAdaptor`、`RbacCurrentUserService`、`RbacMenuApiService`、`AuthMenuStore`（未定义时用 `MemoryExpiredAuthMenuStore`），以及 RBAC 的 `USER`/`DEPT`/`ROLE` 字典类型策略；通用字典 Bean（`DictDefineService`、`DictValueService`、`DictMaskService`、`DictTypeService`、内置 `DictMaskStrategy` 与 `DictPlainValueReader`）由 `dict-spring-boot-starter` 装配 |
+| `AuthRbacConfig` | `@AutoConfigureAfter(AuthCoreConfig, AuthRbacScanConfig, DictAutoConfiguration)` | `RbacAnnotationAuthHandler`（使用方已有 `AuthMenuHandler` 时让位）、`AuthDataAdaptor`、`RbacCurrentUserService`、`RbacMenuApiService`、`AuthMenuStore`（未定义时用 `MemoryExpiredAuthMenuStore`），以及 RBAC 的 `USER`/`DEPT`/`ROLE` 字典类型策略；通用字典 Bean（`DictDefineService`、`DictValueService`、`DictMaskService`、`DictTypeService`、内置 `DictMaskStrategy` 与 `DictPlainValueService`）由 `dict-spring-boot-starter` 装配 |
 
 ## 配置项
 

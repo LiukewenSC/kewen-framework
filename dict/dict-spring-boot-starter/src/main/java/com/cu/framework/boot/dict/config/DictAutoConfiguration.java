@@ -1,21 +1,25 @@
 package com.cu.framework.boot.dict.config;
 
 import com.cu.framework.basic.crypto.TextCipher;
-import com.cu.framework.dict.CustomMaskStrategy;
-import com.cu.framework.dict.DefaultDictPlainValueReader;
-import com.cu.framework.dict.DefaultDictValueStrategy;
-import com.cu.framework.dict.DictDefineService;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictMaskStrategy;
-import com.cu.framework.dict.DictPlainValueReader;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictTypeStrategy;
-import com.cu.framework.dict.DictValueService;
-import com.cu.framework.dict.DictValueStrategy;
-import com.cu.framework.dict.EmailMaskStrategy;
-import com.cu.framework.dict.IdCardMaskStrategy;
-import com.cu.framework.dict.NameMaskStrategy;
-import com.cu.framework.dict.PhoneMaskStrategy;
+import com.cu.framework.dict.service.DictDefineService;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictPlainValueService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.service.impl.DictDefineServiceImpl;
+import com.cu.framework.dict.service.impl.DictMaskServiceImpl;
+import com.cu.framework.dict.service.impl.DictPlainValueServiceImpl;
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+import com.cu.framework.dict.service.impl.DictValueServiceImpl;
+import com.cu.framework.dict.strategy.mask.CustomMaskStrategy;
+import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
+import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
+import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
+import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
+import com.cu.framework.dict.strategy.type.DictTypeStrategy;
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
+import com.cu.framework.dict.strategy.value.DictValueStrategy;
 import com.cu.framework.dict.mp.service.SysDictDefineMpService;
 import com.cu.framework.dict.mp.service.SysDictValueMpService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -74,7 +78,7 @@ public class DictAutoConfiguration {
      */
     @Bean
     DictMaskService dictMaskService(List<DictMaskStrategy> dictMaskStrategies) {
-        return new DictMaskService(dictMaskStrategies);
+        return new DictMaskServiceImpl(dictMaskStrategies);
     }
 
     /**
@@ -83,7 +87,7 @@ public class DictAutoConfiguration {
     @Bean
     DictTypeService dictTypeService(List<DictTypeStrategy> dictTypeStrategies,
                                     DictMaskService dictMaskService) {
-        return new DictTypeService(dictTypeStrategies, dictMaskService);
+        return new DictTypeServiceImpl(dictTypeStrategies, dictMaskService);
     }
 
     /**
@@ -95,7 +99,7 @@ public class DictAutoConfiguration {
                                       List<DictValueStrategy> dictValueStrategies,
                                       ObjectProvider<TextCipher> textCipherProvider,
                                       DictTypeService dictTypeService) {
-        return new DictValueService(sysDictDefineMpService, defaultDictValueStrategy,
+        return new DictValueServiceImpl(sysDictDefineMpService, defaultDictValueStrategy,
                 dictValueStrategies, textCipherProvider.getIfAvailable(), dictTypeService);
     }
 
@@ -108,15 +112,15 @@ public class DictAutoConfiguration {
                                         ObjectProvider<TextCipher> textCipherProvider,
                                         DictMaskService dictMaskService,
                                         DictTypeService dictTypeService) {
-        return new DictDefineService(sysDictDefineMpService, dictValueService,
+        return new DictDefineServiceImpl(sysDictDefineMpService, dictValueService,
                 textCipherProvider.getIfAvailable(), dictMaskService, dictTypeService);
     }
 
     /**
-     * 受信任的明文字典值读取端口：仅供宿主受信任适配层使用
+     * 受信任的明文字典值服务：仅供宿主受信任适配层使用
      */
     @Bean
-    DictPlainValueReader dictPlainValueReader(DictValueService dictValueService) {
-        return new DefaultDictPlainValueReader(dictValueService);
+    DictPlainValueService dictPlainValueService(DictValueService dictValueService) {
+        return new DictPlainValueServiceImpl(dictValueService);
     }
 }

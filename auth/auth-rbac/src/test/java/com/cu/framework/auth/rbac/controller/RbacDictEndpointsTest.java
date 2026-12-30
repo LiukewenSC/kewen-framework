@@ -1,20 +1,25 @@
 package com.cu.framework.auth.rbac.controller;
 
+import com.cu.framework.dict.service.impl.DictDefineServiceImpl;
+import com.cu.framework.dict.service.impl.DictValueServiceImpl;
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+import com.cu.framework.dict.service.impl.DictMaskServiceImpl;
+
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.core.menu.MenuApiEntity;
 import com.cu.framework.auth.core.menu.MenuApiGeneratorProcessor;
-import com.cu.framework.dict.CustomMaskStrategy;
-import com.cu.framework.dict.DefaultDictValueStrategy;
+import com.cu.framework.dict.strategy.mask.CustomMaskStrategy;
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueService;
-import com.cu.framework.dict.EmailMaskStrategy;
-import com.cu.framework.dict.IdCardMaskStrategy;
-import com.cu.framework.dict.NameMaskStrategy;
-import com.cu.framework.dict.PhoneMaskStrategy;
-import com.cu.framework.dict.DictDefineService;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
+import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
+import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
+import com.cu.framework.dict.service.DictDefineService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
@@ -204,16 +209,16 @@ public class RbacDictEndpointsTest {
                     }
                 });
         DefaultDictValueStrategy defaultStrategy = new DefaultDictValueStrategy(valueService);
-        DictMaskService maskService = new DictMaskService(Arrays.asList(
+        DictMaskService maskService = new DictMaskServiceImpl(Arrays.asList(
                 new PhoneMaskStrategy(), new EmailMaskStrategy(), new NameMaskStrategy(),
                 new IdCardMaskStrategy(), new CustomMaskStrategy()));
-        DictTypeService typeService = new DictTypeService(Arrays.asList(
+        DictTypeService typeService = new DictTypeServiceImpl(Arrays.asList(
                 new UserDictTypeStrategy(maskService), new DeptDictTypeStrategy(maskService),
                 new RoleDictTypeStrategy(maskService)), maskService);
-        DictValueService dictValueService = new DictValueService(
+        DictValueService dictValueService = new DictValueServiceImpl(
                 defineService, defaultStrategy, Collections.singletonList(defaultStrategy), null, typeService);
         RbacDictController controller = new RbacDictController(
-                new DictDefineService(defineService, dictValueService, null, maskService, typeService));
+                new DictDefineServiceImpl(defineService, dictValueService, null, maskService, typeService));
 
         Result<Boolean> result = controller.add(new DictDefineAddReq(
                 "USER", "phone", "手机号", "TEXT", 20, null, null, false, true,

@@ -1,4 +1,6 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.strategy.type;
+
+import com.cu.framework.dict.service.DictMaskService;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.mp.entity.SysDictDefine;

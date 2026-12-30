@@ -1,10 +1,14 @@
 package com.cu.framework.dict;
 
-import com.cu.framework.dict.DefaultDictValueStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueService;
-import com.cu.framework.dict.DictValueStrategy;
+import com.cu.framework.dict.service.impl.DictValueServiceImpl;
+
+import com.cu.framework.dict.service.impl.DictPlainValueServiceImpl;
+
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.strategy.value.DictValueStrategy;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.model.DictValueType;
@@ -77,9 +81,9 @@ public class DictValueServiceTest {
         ));
     }
 
-    private static DictValueService service(List<SysDictDefine> defines, List<SysDictValue> rows,
-                                            List<DictValueStrategy> extraStrategies,
-                                            TextCipher textCipher) {
+    private static DictValueServiceImpl service(List<SysDictDefine> defines, List<SysDictValue> rows,
+                                                List<DictValueStrategy> extraStrategies,
+                                                TextCipher textCipher) {
         DefaultDictValueStrategy defaultStrategy =
                 new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         List<DictValueStrategy> strategies = new ArrayList<>();
@@ -88,7 +92,7 @@ public class DictValueServiceTest {
             strategies.addAll(extraStrategies);
         }
         DictMaskService maskService = DictTestSupport.maskService();
-        return new DictValueService(DictTestSupport.defineService(defines), defaultStrategy,
+        return new DictValueServiceImpl(DictTestSupport.defineService(defines), defaultStrategy,
                 strategies, textCipher, DictTestSupport.typeService(maskService));
     }
 
@@ -116,7 +120,7 @@ public class DictValueServiceTest {
 
     private static Map<String, String> plainValues(DictValueService service, String type, Long targetId,
                                                    Collection<String> codes) {
-        return new DefaultDictPlainValueReader(service).mapPlainValuesByTarget(type, targetId, codes);
+        return new DictPlainValueServiceImpl(service).mapPlainValuesByTarget(type, targetId, codes);
     }
 
     @Test
@@ -707,7 +711,7 @@ public class DictValueServiceTest {
 
         DefaultDictValueStrategy defaultStrategy =
                 new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
-        DictValueService noMaskService = new DictValueService(DictTestSupport.defineService(defines),
+        DictValueService noMaskService = new DictValueServiceImpl(DictTestSupport.defineService(defines),
                 defaultStrategy, Collections.singletonList(defaultStrategy), new FakeTextCipher(), null);
         assertBizException("脱敏服务未配置",
                 () -> noMaskService.mapValuesByTarget("USER", 100L, Collections.singletonList("phone")));

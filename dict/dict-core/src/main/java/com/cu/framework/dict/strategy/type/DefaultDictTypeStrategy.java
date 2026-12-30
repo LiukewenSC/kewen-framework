@@ -1,4 +1,6 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.strategy.type;
+
+import com.cu.framework.dict.service.DictMaskService;
 
 /**
  * 兜底字典类型策略：未注册专属策略的宿主自定义字典类型使用本策略，不允许开启展示加密

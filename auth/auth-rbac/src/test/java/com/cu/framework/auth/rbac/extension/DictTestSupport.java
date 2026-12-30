@@ -1,14 +1,17 @@
 package com.cu.framework.auth.rbac.extension;
 
-import com.cu.framework.dict.CustomMaskStrategy;
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+import com.cu.framework.dict.service.impl.DictMaskServiceImpl;
+
+import com.cu.framework.dict.strategy.mask.CustomMaskStrategy;
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueStrategy;
-import com.cu.framework.dict.EmailMaskStrategy;
-import com.cu.framework.dict.IdCardMaskStrategy;
-import com.cu.framework.dict.NameMaskStrategy;
-import com.cu.framework.dict.PhoneMaskStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.strategy.value.DictValueStrategy;
+import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
+import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
+import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
 
@@ -149,7 +152,7 @@ final class DictTestSupport {
     // ---------------- 字典定义内存服务 ----------------
 
     static DictMaskService maskService() {
-        return new DictMaskService(Arrays.asList(
+        return new DictMaskServiceImpl(Arrays.asList(
                 new PhoneMaskStrategy(),
                 new EmailMaskStrategy(),
                 new NameMaskStrategy(),
@@ -158,7 +161,7 @@ final class DictTestSupport {
     }
 
     static DictTypeService typeService(DictMaskService maskService) {
-        return new DictTypeService(Arrays.asList(
+        return new DictTypeServiceImpl(Arrays.asList(
                 new UserDictTypeStrategy(maskService),
                 new DeptDictTypeStrategy(maskService),
                 new RoleDictTypeStrategy(maskService)), maskService);

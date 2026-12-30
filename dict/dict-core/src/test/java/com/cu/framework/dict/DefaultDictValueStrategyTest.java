@@ -1,6 +1,6 @@
 package com.cu.framework.dict;
 
-import com.cu.framework.dict.DefaultDictValueStrategy;
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
 
 import com.cu.framework.dict.mp.entity.SysDictValue;
 import com.cu.framework.dict.mp.service.SysDictValueMpService;

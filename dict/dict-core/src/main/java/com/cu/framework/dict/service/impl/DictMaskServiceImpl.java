@@ -1,4 +1,7 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.service.impl;
+
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.basic.exception.BizException;
@@ -18,14 +21,14 @@ import java.util.Locale;
  * @author kewen
  * @since 2026-12-30
  */
-public class DictMaskService {
+public class DictMaskServiceImpl implements DictMaskService {
 
     private final List<DictMaskStrategy> strategies;
 
     /**
      * 收集并排序策略 Bean：过滤空元素，按 @Order 升序排列，高优先级 Bean 先匹配规则类型。
      */
-    public DictMaskService(List<DictMaskStrategy> strategies) {
+    public DictMaskServiceImpl(List<DictMaskStrategy> strategies) {
         List<DictMaskStrategy> collected = new ArrayList<>();
         if (strategies != null) {
             for (DictMaskStrategy strategy : strategies) {

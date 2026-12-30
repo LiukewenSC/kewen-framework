@@ -1,7 +1,7 @@
 package com.cu.framework.auth.rbac.security;
 
 import com.cu.framework.auth.core.AuthMenu;
-import com.cu.framework.dict.DictPlainValueReader;
+import com.cu.framework.dict.service.DictPlainValueService;
 import com.cu.framework.authentication.exception.NoLoginException;
 import com.cu.framework.authentication.model.SecurityUser;
 import com.cu.framework.authentication.model.SecurityUserAuthority;
@@ -73,7 +73,7 @@ public class RbacCurrentUserEndpointTest {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
 
-        Result<RbacCurrentUserResp> result = new RbacCurrentUserEndpoint(new StubDictPlainValueReader()).currentUser();
+        Result<RbacCurrentUserResp> result = new RbacCurrentUserEndpoint(new StubDictPlainValueService()).currentUser();
 
         assertEquals(Integer.valueOf(200), result.getCode());
         RbacCurrentUserResp data = result.getData();
@@ -97,7 +97,7 @@ public class RbacCurrentUserEndpointTest {
     @Test(expected = NoLoginException.class)
     public void currentUserThrowsNoLoginWhenNotAuthenticated() {
         SecurityContextHolder.clearContext();
-        new RbacCurrentUserEndpoint(new StubDictPlainValueReader()).currentUser();
+        new RbacCurrentUserEndpoint(new StubDictPlainValueService()).currentUser();
     }
 
     @Test
@@ -112,7 +112,7 @@ public class RbacCurrentUserEndpointTest {
     @Test
     public void returnsOnlyRequestedValuesOfCurrentUser() throws Exception {
         loginAs(7L);
-        StubDictPlainValueReader stub = new StubDictPlainValueReader();
+        StubDictPlainValueService stub = new StubDictPlainValueService();
         stub.result.put("synologyUsername", "ai-debug");
         stub.result.put("synologyPassword", "test-password");
         RbacCurrentUserEndpoint endpoint = new RbacCurrentUserEndpoint(stub);
@@ -133,7 +133,7 @@ public class RbacCurrentUserEndpointTest {
     @Test
     public void blankOrMissingCodesReturnEmptyWithoutReading() {
         loginAs(7L);
-        StubDictPlainValueReader stub = new StubDictPlainValueReader();
+        StubDictPlainValueService stub = new StubDictPlainValueService();
         stub.result.put("synologyUsername", "ai-debug");
         RbacCurrentUserEndpoint endpoint = new RbacCurrentUserEndpoint(stub);
 
@@ -146,13 +146,13 @@ public class RbacCurrentUserEndpointTest {
     @Test(expected = NoLoginException.class)
     public void currentUserDictsThrowsNoLoginWhenNotAuthenticated() {
         SecurityContextHolder.clearContext();
-        new RbacCurrentUserEndpoint(new StubDictPlainValueReader()).currentUserDicts("synologyUsername");
+        new RbacCurrentUserEndpoint(new StubDictPlainValueService()).currentUserDicts("synologyUsername");
     }
 
     @Test
     public void encryptedFailurePropagatesWithoutFallback() {
         loginAs(7L);
-        StubDictPlainValueReader stub = new StubDictPlainValueReader();
+        StubDictPlainValueService stub = new StubDictPlainValueService();
         stub.failure = new BizException("字典值解密失败");
         RbacCurrentUserEndpoint endpoint = new RbacCurrentUserEndpoint(stub);
 
@@ -168,7 +168,7 @@ public class RbacCurrentUserEndpointTest {
     @Test
     public void currentUserDictsUsesPlaintextChannelForDisplayEncryptedValues() {
         loginAs(9L);
-        StubDictPlainValueReader stub = new StubDictPlainValueReader();
+        StubDictPlainValueService stub = new StubDictPlainValueService();
         stub.result.put("phone", "13812345678");
         RbacCurrentUserEndpoint endpoint = new RbacCurrentUserEndpoint(stub);
 
@@ -199,13 +199,13 @@ public class RbacCurrentUserEndpointTest {
 
     @Test
     public void securityConfigRegistersEndpointBean() {
-        StubDictPlainValueReader stub = new StubDictPlainValueReader();
+        StubDictPlainValueService stub = new StubDictPlainValueService();
         RbacCurrentUserEndpoint endpoint =
                 new RbacSecurityConfig().rbacCurrentUserEndpoint(stub);
         assertNotNull(endpoint);
     }
 
-    private static final class StubDictPlainValueReader implements DictPlainValueReader {
+    private static final class StubDictPlainValueService implements DictPlainValueService {
         private String lastType;
         private Long lastTargetId;
         private List<String> lastCodes = Collections.emptyList();
@@ -213,7 +213,7 @@ public class RbacCurrentUserEndpointTest {
         private RuntimeException failure;
         private int calls;
 
-        private StubDictPlainValueReader() {
+        private StubDictPlainValueService() {
         }
 
         @Override

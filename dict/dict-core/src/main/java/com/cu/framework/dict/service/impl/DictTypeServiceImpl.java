@@ -1,4 +1,9 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.service.impl;
+
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.strategy.type.DictTypeStrategy;
+import com.cu.framework.dict.strategy.type.DefaultDictTypeStrategy;
 
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.mp.entity.SysDictDefine;
@@ -15,7 +20,7 @@ import java.util.List;
  * @author kewen
  * @since 2026-12-30
  */
-public class DictTypeService {
+public class DictTypeServiceImpl implements DictTypeService {
 
     private final List<DictTypeStrategy> strategies;
     private final DictTypeStrategy defaultStrategy;
@@ -24,7 +29,7 @@ public class DictTypeService {
      * 收集并排序类型策略 Bean，并创建兜底策略：
      * 兜底策略同样持有 DictMaskService，以便异常数据（不该开启展示加密的类型）也失败关闭而非泄漏明文。
      */
-    public DictTypeService(List<DictTypeStrategy> strategies, DictMaskService dictMaskService) {
+    public DictTypeServiceImpl(List<DictTypeStrategy> strategies, DictMaskService dictMaskService) {
         List<DictTypeStrategy> collected = new ArrayList<>();
         if (strategies != null) {
             for (DictTypeStrategy strategy : strategies) {

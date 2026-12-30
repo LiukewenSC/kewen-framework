@@ -1,5 +1,19 @@
 package com.cu.framework.dict;
 
+import com.cu.framework.dict.service.impl.DictTypeServiceImpl;
+import com.cu.framework.dict.service.impl.DictMaskServiceImpl;
+
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.strategy.value.DictValueStrategy;
+import com.cu.framework.dict.strategy.type.AbstractDictTypeStrategy;
+import com.cu.framework.dict.strategy.type.NoDisplayDictTypeStrategy;
+import com.cu.framework.dict.strategy.mask.CustomMaskStrategy;
+import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
+import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
+import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
+
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.model.DictValueType;
 import com.cu.framework.dict.mp.entity.SysDictDefine;
@@ -133,7 +147,7 @@ final class DictTestSupport {
     // ---------------- 通用测试类型策略 ----------------
 
     static DictMaskService maskService() {
-        return new DictMaskService(Arrays.asList(
+        return new DictMaskServiceImpl(Arrays.asList(
                 new PhoneMaskStrategy(),
                 new EmailMaskStrategy(),
                 new NameMaskStrategy(),
@@ -142,7 +156,7 @@ final class DictTestSupport {
     }
 
     static DictTypeService typeService(DictMaskService maskService) {
-        return new DictTypeService(Arrays.asList(
+        return new DictTypeServiceImpl(Arrays.asList(
                 new AllowTextNumberDisplayStrategy("USER", maskService),
                 new DenyDisplayStrategy("DEPT", maskService),
                 new DenyDisplayStrategy("ROLE", maskService)), maskService);

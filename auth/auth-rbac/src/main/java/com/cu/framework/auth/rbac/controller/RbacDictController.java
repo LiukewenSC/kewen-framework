@@ -2,7 +2,7 @@ package com.cu.framework.auth.rbac.controller;
 
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
-import com.cu.framework.dict.DictDefineService;
+import com.cu.framework.dict.service.DictDefineService;
 import com.cu.framework.dict.model.req.DictDefineAddReq;
 import com.cu.framework.dict.model.req.DictDefineUpdateReq;
 import com.cu.framework.dict.model.resp.DictDefineResp;

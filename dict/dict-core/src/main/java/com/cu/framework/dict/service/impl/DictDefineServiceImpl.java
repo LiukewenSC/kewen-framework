@@ -1,4 +1,11 @@
-package com.cu.framework.dict;
+package com.cu.framework.dict.service.impl;
+
+import com.cu.framework.dict.rule.DictValueRules;
+import com.cu.framework.dict.service.DictDefineService;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -29,7 +36,7 @@ import java.util.List;
  * @author kewen
  * @since 2026-12-29
  */
-public class DictDefineService {
+public class DictDefineServiceImpl implements DictDefineService {
 
     private final SysDictDefineMpService sysDictDefineMpService;
     private final DictValueService dictValueService;
@@ -37,7 +44,7 @@ public class DictDefineService {
     private final DictMaskService dictMaskService;
     private final DictTypeService dictTypeService;
 
-    public DictDefineService(SysDictDefineMpService sysDictDefineMpService,
+    public DictDefineServiceImpl(SysDictDefineMpService sysDictDefineMpService,
                            DictValueService dictValueService,
                            TextCipher textCipher,
                            DictMaskService dictMaskService,

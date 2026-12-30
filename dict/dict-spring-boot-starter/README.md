@@ -2,7 +2,7 @@
 
 ## 这是什么
 
-独立数据字典能力的自动装配：注册字典持久层、默认存储策略、内置脱敏策略、`DictMaskService`、`DictTypeService`、`DictValueService`、`DictDefineService` 与受信任明文读取端口 `DictPlainValueReader`。本 starter **不注册任何管理 Controller 或 HTTP 端点**，独立应用在自己的 Controller 或业务 Service 中调用字典服务。
+独立数据字典能力的自动装配：注册字典持久层、默认存储策略、内置脱敏策略、`DictMaskService`、`DictTypeService`、`DictValueService`、`DictDefineService` 与受信任明文读取端口 `DictPlainValueService`。本 starter **不注册任何管理 Controller 或 HTTP 端点**，独立应用在自己的 Controller 或业务 Service 中调用字典服务。
 
 ## 何时使用
 
@@ -54,9 +54,9 @@ public class OrderDictController {
 | 配置类 | 产出 |
 | --- | --- |
 | `DictScanConfig` | `@MapperScan("com.cu.framework.dict.mp.mapper")`；扫描 `com.cu.framework.dict.mp.service.impl`，不扫描 Controller |
-| `DictAutoConfiguration` | `DefaultDictValueStrategy`、五种内置 `DictMaskStrategy`、`DictMaskService`、`DictTypeService`、`DictValueService`、`DictDefineService`、`DictPlainValueReader` |
+| `DictAutoConfiguration` | `DefaultDictValueStrategy`、五种内置 `DictMaskStrategy`、`DictMaskService`、`DictTypeService`、`DictValueService`、`DictDefineService`、`DictPlainValueService` |
 
-`DictTypeService` 会收集容器内所有 `DictTypeStrategy` Bean（包括宿主/RBAC 注册的策略）；未注册类型使用内置兜底策略并拒绝展示加密。`DictValueService` 会收集容器内所有 `DictValueStrategy` Bean，自定义策略优先于默认策略。
+字典服务均以接口 Bean 暴露（`com.cu.framework.dict.service.*`），实现类位于 `com.cu.framework.dict.service.impl.*`，外部只注入接口。`DictTypeService` 会收集容器内所有 `DictTypeStrategy` Bean（包括宿主/RBAC 注册的策略）；未注册类型使用内置兜底策略并拒绝展示加密。`DictValueService` 会收集容器内所有 `DictValueStrategy` Bean，自定义策略优先于默认策略。
 
 ## 扩展 Bean
 

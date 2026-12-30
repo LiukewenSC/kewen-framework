@@ -7,14 +7,14 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.basic.exception.BizException;
-import com.cu.framework.dict.DefaultDictValueStrategy;
-import com.cu.framework.dict.DictDefineService;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.DictMaskStrategy;
-import com.cu.framework.dict.DictPlainValueReader;
-import com.cu.framework.dict.DictTypeService;
-import com.cu.framework.dict.DictValueService;
-import com.cu.framework.dict.DictValueStrategy;
+import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
+import com.cu.framework.dict.service.DictDefineService;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
+import com.cu.framework.dict.service.DictPlainValueService;
+import com.cu.framework.dict.service.DictTypeService;
+import com.cu.framework.dict.service.DictValueService;
+import com.cu.framework.dict.strategy.value.DictValueStrategy;
 import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.dict.model.req.DictDefineAddReq;
 import com.cu.framework.dict.mp.entity.SysDictDefine;
@@ -88,7 +88,7 @@ public class DictAutoConfigurationTest {
             assertNotNull(context.getBean(DictValueService.class));
             assertNotNull(context.getBean(DictMaskService.class));
             assertNotNull(context.getBean(DictTypeService.class));
-            assertNotNull(context.getBean(DictPlainValueReader.class));
+            assertNotNull(context.getBean(DictPlainValueService.class));
             assertFalse(context.containsBean("textCipher"), "未引入 basic starter 时不应强制提供 TextCipher");
             assertTrue(context.getBeansWithAnnotation(RestController.class).isEmpty());
             assertTrue(context.getBeansWithAnnotation(Controller.class).isEmpty());
@@ -100,7 +100,7 @@ public class DictAutoConfigurationTest {
             values.replaceValues("ORDER", 101L, Map.of("channel", "ONLINE"));
             assertEquals("ONLINE", values.mapValuesByTarget("ORDER", 101L, List.of("channel"))
                     .get("channel"));
-            assertEquals("ONLINE", context.getBean(DictPlainValueReader.class)
+            assertEquals("ONLINE", context.getBean(DictPlainValueService.class)
                     .mapPlainValuesByTarget("ORDER", 101L, List.of("channel")).get("channel"));
         });
     }

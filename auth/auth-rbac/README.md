@@ -90,10 +90,10 @@ RBAC 表依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-
 - 换菜单实现或缓存：实现 `SysAuthMenuComposite` 或 `AuthMenuStore`。
 - 换菜单鉴权：实现 `AuthMenuHandler`；`RbacAnnotationAuthHandler` 会在使用方已提供时让位。
 - 换数据权限存储：实现 `AuthDataHandler`；默认 `JdbcAuthDataHandler` 会在使用方已提供时让位。
-- 换某类型字典值存储：在 [dict 模块](../../dict/dict-core/README.md) 实现 `com.cu.framework.dict.DictValueStrategy` 并声明为 Bean，按 `supports(type)` 接管，默认实现让位。
+- 换某类型字典值存储：在 [dict 模块](../../dict/dict-core/README.md) 实现 `com.cu.framework.dict.strategy.value.DictValueStrategy` 并声明为 Bean，按 `supports(type)` 接管，默认实现让位。
 - 换数据字典加密实现：实现 `TextCipher` 并声明为 Bean，替换默认 `AesGcmCipher`。
 - 扩展脱敏规则类型：在 [dict 模块](../../dict/dict-core/README.md) 实现 `DictMaskStrategy` 并声明为 Bean，按 `type()` 提供新的规则码，`normalize`/`mask` 自行校验配置与转换结果。
-- 扩展字典类型策略：实现 `com.cu.framework.dict.DictTypeStrategy` 并声明为 Bean，按 `type()` 对应字典类型封装类型专属规则（展示加密支持范围、配置校验、读取脱敏与回写保护）；宿主自定义字典类型未注册策略时使用兜底策略，不允许开启展示加密。
+- 扩展字典类型策略：实现 `com.cu.framework.dict.strategy.type.DictTypeStrategy` 并声明为 Bean，按 `type()` 对应字典类型封装类型专属规则（展示加密支持范围、配置校验、读取脱敏与回写保护）；宿主自定义字典类型未注册策略时使用兜底策略，不允许开启展示加密。
 - 自定义权限维度（岗位等）：见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md#新增一个权限维度以岗位为例)。
 
 ## 相关文档

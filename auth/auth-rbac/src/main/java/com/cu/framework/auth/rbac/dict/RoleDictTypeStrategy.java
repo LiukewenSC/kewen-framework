@@ -1,8 +1,8 @@
 package com.cu.framework.auth.rbac.dict;
 
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
-import com.cu.framework.dict.DictMaskService;
-import com.cu.framework.dict.NoDisplayDictTypeStrategy;
+import com.cu.framework.dict.service.DictMaskService;
+import com.cu.framework.dict.strategy.type.NoDisplayDictTypeStrategy;
 
 /**
  * ROLE 字典类型策略：不支持展示加密，读取按原值返回

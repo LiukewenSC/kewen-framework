@@ -1,6 +1,6 @@
 package com.cu.framework.dict;
 
-import com.cu.framework.dict.DictValueRules;
+import com.cu.framework.dict.rule.DictValueRules;
 
 import com.cu.framework.dict.model.DictOption;
 import com.cu.framework.dict.model.DictValueType;

@@ -4,7 +4,7 @@ package com.cu.framework.auth.rbac.security;
 import com.cu.framework.auth.core.AuthCurrentUserContextHolder;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
 import com.cu.framework.authentication.service.SecurityUserDetailsService;
-import com.cu.framework.dict.DictPlainValueReader;
+import com.cu.framework.dict.service.DictPlainValueService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -38,8 +38,8 @@ public class RbacSecurityConfig {
      */
     @Bean
     @ConditionalOnMissingBean(RbacCurrentUserEndpoint.class)
-    RbacCurrentUserEndpoint rbacCurrentUserEndpoint(DictPlainValueReader dictPlainValueReader) {
-        return new RbacCurrentUserEndpoint(dictPlainValueReader);
+    RbacCurrentUserEndpoint rbacCurrentUserEndpoint(DictPlainValueService dictPlainValueService) {
+        return new RbacCurrentUserEndpoint(dictPlainValueService);
     }
 
 }
