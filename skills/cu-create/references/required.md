@@ -49,7 +49,8 @@
 
 | 内容 | 何时执行 |
 | --- | --- |
-| `relation/auth-rbac/auth-rbac.sql`（权限表与视图） | 使用 RBAC 或默认权限数据表时 |
+| `relation/dict/dict.sql`（通用数据字典 2 表） | 使用 RBAC 或独立数据字典时（与 RBAC 同时使用时先执行） |
+| `relation/auth-rbac/auth-rbac.sql`（RBAC 权限表与视图） | 使用 RBAC 或默认权限数据表时 |
 | `relation/login-security/spring-session-mysql.sql` + `initialize-schema: never` | 使用 MySQL 持久化会话时 |
 | `relation/basic-support/basic-support.sql` | 开启请求日志落库时 |
 | 用户数据（`sys_user` / `sys_user_credential` 等） | 使用框架登录且沿用默认 RBAC 用户表时 |

@@ -4,28 +4,28 @@ import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.core.menu.MenuApiEntity;
 import com.cu.framework.auth.core.menu.MenuApiGeneratorProcessor;
-import com.cu.framework.auth.rbac.dict.CustomMaskStrategy;
-import com.cu.framework.auth.rbac.dict.DefaultDictValueStrategy;
+import com.cu.framework.dict.CustomMaskStrategy;
+import com.cu.framework.dict.DefaultDictValueStrategy;
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
-import com.cu.framework.auth.rbac.dict.DictMaskService;
-import com.cu.framework.auth.rbac.dict.DictTypeService;
-import com.cu.framework.auth.rbac.dict.DictValueService;
-import com.cu.framework.auth.rbac.dict.EmailMaskStrategy;
-import com.cu.framework.auth.rbac.dict.IdCardMaskStrategy;
-import com.cu.framework.auth.rbac.dict.NameMaskStrategy;
-import com.cu.framework.auth.rbac.dict.PhoneMaskStrategy;
-import com.cu.framework.auth.rbac.dict.RbacDictService;
+import com.cu.framework.dict.DictMaskService;
+import com.cu.framework.dict.DictTypeService;
+import com.cu.framework.dict.DictValueService;
+import com.cu.framework.dict.EmailMaskStrategy;
+import com.cu.framework.dict.IdCardMaskStrategy;
+import com.cu.framework.dict.NameMaskStrategy;
+import com.cu.framework.dict.PhoneMaskStrategy;
+import com.cu.framework.dict.DictDefineService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
-import com.cu.framework.auth.rbac.model.DictMaskConfig;
+import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.MenuTypeConstant;
-import com.cu.framework.auth.rbac.model.req.DictDefineAddReq;
-import com.cu.framework.auth.rbac.model.req.DictDefineUpdateReq;
-import com.cu.framework.auth.rbac.model.resp.DictDefineResp;
-import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
-import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
-import com.cu.framework.auth.rbac.mp.service.SysDictValueMpService;
+import com.cu.framework.dict.model.req.DictDefineAddReq;
+import com.cu.framework.dict.model.req.DictDefineUpdateReq;
+import com.cu.framework.dict.model.resp.DictDefineResp;
+import com.cu.framework.dict.mp.entity.SysDictDefine;
+import com.cu.framework.dict.mp.service.SysDictDefineMpService;
+import com.cu.framework.dict.mp.service.SysDictValueMpService;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.Result;
 import org.junit.Assert;
@@ -213,7 +213,7 @@ public class RbacDictEndpointsTest {
         DictValueService dictValueService = new DictValueService(
                 defineService, defaultStrategy, Collections.singletonList(defaultStrategy), null, typeService);
         RbacDictController controller = new RbacDictController(
-                new RbacDictService(defineService, dictValueService, null, maskService, typeService));
+                new DictDefineService(defineService, dictValueService, null, maskService, typeService));
 
         Result<Boolean> result = controller.add(new DictDefineAddReq(
                 "USER", "phone", "手机号", "TEXT", 20, null, null, false, true,
@@ -229,7 +229,7 @@ public class RbacDictEndpointsTest {
                     false, true, new DictMaskConfig("PHONE", null, null), null, null));
             Assert.fail("非 USER 类型开启展示加密应抛业务错误");
         } catch (BizException ex) {
-            Assert.assertTrue(ex.getMessage().contains("仅USER类型支持展示加密"));
+            Assert.assertTrue(ex.getMessage().contains("不支持的展示加密类型"));
         }
         Assert.assertEquals("非法配置不应落库", 1, savedDefines.size());
 

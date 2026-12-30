@@ -4,7 +4,7 @@
 
 ## 数据库脚本（MySQL 8）
 
-全部 7 个示例都需要可连接的 MySQL 8：其中 6 个需要建表/种子（`auth-core`、`auth-rbac`、`auth-rbac-security`、`basic`、`login`、`storage`），`tenant` 只需要一个空库（不建表、不执行任何 SQL）。
+全部 8 个示例都需要可连接的 MySQL 8：其中 7 个需要建表/种子（`auth-core`、`auth-rbac`、`auth-rbac-security`、`dict`、`basic`、`login`、`storage`），`tenant` 只需要一个空库（不建表、不执行任何 SQL）。
 
 要求本机 MySQL 8 可用。默认连接 `127.0.0.1:3306`、`root/root`，可在 `sample/config.properties` 或命令行覆盖；`mysql` 客户端不在 PATH 时配置 `mysql.exe` / 传 `--mysql-exe`。详细配置见 [sample/config.properties](../sample/config.properties)。
 
@@ -19,7 +19,7 @@ bash scripts/db-init.sh --sample tenant
 scripts\db-init.cmd --sample login
 ```
 
-- `--sample <name>`：必填，接受 `auth-core`、`auth-rbac`、`auth-rbac-security`、`basic`、`login`、`storage`、`tenant`；`tenant` 只创建空库，不执行 SQL。
+- `--sample <name>`：必填，接受 `auth-core`、`auth-rbac`、`auth-rbac-security`、`dict`、`basic`、`login`、`storage`、`tenant`；`tenant` 只创建空库，不执行 SQL。
 - 默认幂等：数据库已存在时复用，`CREATE TABLE IF NOT EXISTS` 与 `seed_state` 守卫种子保证不重复、不清库、不复活人工删除的种子；可反复执行。
 - `--reset`：删除该示例数据库后重建并重新写入种子；不加 `--yes` 时会交互确认；只影响 `--sample` 指定的库。
 - 连接临时覆盖：`--db-host`、`--db-port`、`--db-user`、`--db-password`、`--mysql-exe`。
@@ -27,7 +27,7 @@ scripts\db-init.cmd --sample login
 
 ### sample-run
 
-启动单个示例，**支持全部 7 个示例**：
+启动单个示例，**支持全部 8 个示例**：
 
 ```bash
 bash scripts/sample-run.sh --sample auth-rbac
@@ -40,7 +40,7 @@ bash scripts/sample-run.sh --sample auth-rbac-security --profile sso
 scripts\sample-run.cmd --sample tenant
 ```
 
-- 7 个示例每次都会先执行幂等的 `db-init`：其中 `basic` 使用 `kf_sample_basic` 并执行 `relation/basic-support/basic-support.sql`（请求日志落库 `sys_request_log`）；`tenant` 只创建空库 `kf_sample_tenant`、不执行 SQL。
+- 8 个示例每次都会先执行幂等的 `db-init`：`auth-rbac` / `auth-rbac-security` 会依次执行 `relation/dict/dict.sql`、`relation/auth-rbac/auth-rbac.sql`（以及登录示例的会话脚本）；`dict` 只执行 `relation/dict/dict.sql`；`basic` 使用 `kf_sample_basic` 并执行 `relation/basic-support/basic-support.sql`（请求日志落库 `sys_request_log`）；`tenant` 只创建空库 `kf_sample_tenant`、不执行 SQL。
 - 不带 `--reset` 时重复执行不清库、不重复种子。
 - `--init-only`：只初始化数据库并退出，不要求 jar 已构建，不启动进程。
 - `--profile <name>`：把 Spring profile 透传为应用的 `--spring.profiles.active=<name>`；可重复指定或用逗号分隔（重复指定时按逗号拼接），不传时不追加该参数。例如 `--sample login --profile local-idp`（本地 IDP :9010）、`--sample login --profile identity-hub`（identity-hub :9001）、`--sample auth-rbac-security --profile sso`；`--init-only` 不启动应用，不校验 profile 或身份源。
@@ -48,7 +48,7 @@ scripts\sample-run.cmd --sample tenant
 - 前台运行时按 Ctrl+C 停止本次启动的进程。
 - 连接覆盖参数同 `db-init`。
 - 没有 `--start-only`：保留数据重启应用直接重复执行 `sample-run`（不带 `--reset`）即可。
-- 启动前需要先在仓库根执行 `mvn -q -DskipTests package` 生成各示例可执行 jar；默认端口：`basic`/`login`/`storage`/`tenant` 8080、`auth-rbac` 8081、`auth-core` 8082、`auth-rbac-security` 8083，同时只能运行占用同一端口的示例（可在配置中改端口）。
+- 启动前需要先在仓库根执行 `mvn -q -DskipTests package` 生成各示例可执行 jar；默认端口：`basic`/`login`/`storage`/`tenant` 8080、`auth-rbac` 8081、`auth-core` 8082、`auth-rbac-security` 8083、`dict` 8084，同时只能运行占用同一端口的示例（可在配置中改端口）。
 
 ### sample-stop
 
@@ -60,11 +60,11 @@ bash scripts/sample-stop.sh --all
 scripts\sample-stop.cmd --sample basic
 ```
 
-不传 `--sample` / `--all` 时停止全部 7 个示例中当前记录的进程；PID 文件位于 `sample/run/<sample>.pid`。
+不传 `--sample` / `--all` 时停止全部 8 个示例中当前记录的进程；PID 文件位于 `sample/run/<sample>.pid`。
 
 ### check-sql-mysql.sh
 
-在真实 MySQL 上校验 6 个带 SQL 资产的示例（`auth-core`、`auth-rbac`、`auth-rbac-security`、`basic`、`login`、`storage`；`tenant` 没有 SQL，不参与），替代旧的 SQL 兼容性校验：
+在真实 MySQL 上校验 7 个带 SQL 资产的示例（`auth-core`、`auth-rbac`、`auth-rbac-security`、`dict`、`basic`、`login`、`storage`；`tenant` 没有 SQL，不参与），替代旧的 SQL 兼容性校验：
 
 ```bash
 bash scripts/check-sql-mysql.sh

@@ -22,6 +22,7 @@ Kewen Framework is a Java 21 + Spring Boot 4.1 multi-module framework focused on
 | Data operation | `@AuthDataOperation` collects the IDs exposed by `DataIdCarrier` and checks them one by one; the request is allowed only if all of them match | Available |
 | Permission editing | `AuthDataAdaptor` imperatively edits / reads / deletes the permissions of a single record | Available; the old `@AuthDataAuthEdit` has been removed |
 | Default RBAC | User–department–role–menu; `RELATIONDEPT` covers strict descendant departments only | Available |
+| Data dictionary | Standalone `dict` modules: definition-driven extension values, open types, storage/masking SPIs and optional encryption; RBAC keeps `/rbac/dict` and `dicts` integration | Available |
 | Username/password login | JSON login, session concurrency control, unified `SecurityUser` | Available; `remember-me` is not wired up yet |
 | OAuth2 / OIDC | Authorization code flow; OIDC supports discovery / JWKS / ID token validation | Available; OIDC logout is not wired up |
 | SAML2 | SP-initiated flow, metadata parsing, SP metadata endpoint, SLO | Available; only the SP-initiated flow is documented |
@@ -51,6 +52,8 @@ Module-level READMEs are written in Chinese.
 | --- | --- | --- |
 | `basic` | Unified response, exceptions, trace, request logging and utilities | [basic/README.md](basic/README.md) |
 | `basic-support` | Request log persistence, ServerChan notifications, MyBatis-Plus pagination utilities | [basic-support/README.md](basic-support/README.md) |
+| `dict/dict-core` | Standalone data dictionary core: definition/value services, open types, strategy SPIs, masking and encryption | [README](dict/dict-core/README.md) |
+| `dict/dict-spring-boot-starter` | Data dictionary auto-configuration (no admin controllers registered) | [README](dict/dict-spring-boot-starter/README.md) |
 | `boot/basic-spring-boot-starter` | Auto-configuration for the basic web capabilities | [README](boot/basic-spring-boot-starter/README.md) |
 | `boot/login-security-spring-boot-starter` | Username/password, OAuth2 / OIDC / SAML2 login | [README](boot/login-security-spring-boot-starter/README.md) |
 | `boot/storage-spring-boot-starter` | Qiniu Cloud file storage | [README](boot/storage-spring-boot-starter/README.md) |
@@ -67,15 +70,17 @@ Module-level READMEs are written in Chinese.
 | `sample/basic-boot-sample` | Basic web capabilities sample | [README](sample/basic-boot-sample/README.md) |
 | `sample/storage-boot-sample` | Qiniu storage integration sample | [README](sample/storage-boot-sample/README.md) |
 | `sample/tenant-boot-sample` | Multi-tenant context sample | [README](sample/tenant-boot-sample/README.md) |
+| `sample/dict-boot-sample` | Standalone data dictionary sample with no auth modules | [README](sample/dict-boot-sample/README.md) |
 | `other/code-generator` | MyBatis-Plus code generator | [README](other/code-generator/README.md) |
 
 ```text
 kewen-framework/
 +-- basic/                 Core library
 +-- basic-support/         Persistence and notification extensions
++-- dict/                  Standalone data dictionary core and starter
 +-- boot/                  4 Spring Boot starters
 +-- auth/                  core, rbac and 3 starters
-+-- sample/                7 runnable samples
++-- sample/                8 runnable samples
 +-- other/code-generator/  Code generator
 +-- relation/              Framework DDL (sample DDL stays in sample/*/sql/)
 +-- docs/                  Full configuration reference and decision records
@@ -107,7 +112,7 @@ curl -H "X-Demo-User: admin" "http://localhost:8081/meetingRoom/page?page=1&size
 
 - Default database `kf_sample_auth_rbac`; `scripts/sample-run.sh` invokes the idempotent `db-init.sh` every time (no data wipe, no duplicate seeds). Use `--reset --yes` to rebuild the database and `scripts/sample-stop.sh --sample auth-rbac` to stop.
 - The identity is declared by `X-Demo-User` and falls back to `admin` when absent; switch to `admin2` / `subordinate` / `outsider` to observe the differences in department inheritance.
-- The scripts start all seven samples: `auth-core` (8082), `auth-rbac` (8081), `auth-rbac-security` (8083), `basic`/`login`/`storage`/`tenant` (8080). The first six initialize their own MySQL database and required SQL (`basic` persists request logs to `sys_request_log`); `tenant` only gets an empty database and no tables, and is started by the scripts as well.
+- The scripts start all eight samples: `auth-core` (8082), `auth-rbac` (8081), `auth-rbac-security` (8083), `dict` (8084), `basic`/`login`/`storage`/`tenant` (8080). The first seven initialize their own MySQL database and required SQL (`auth-rbac` samples need both `relation/dict/dict.sql` and `relation/auth-rbac/auth-rbac.sql`); `tenant` only gets an empty database and no tables, and is started by the scripts as well.
 - All samples use MySQL 8 only; application startup never executes DDL or seed SQL. See [scripts/README.md](scripts/README.md) for commands and `config.properties`.
 
 Login sample:
@@ -183,7 +188,7 @@ Before using it, run `mvn clean install -DskipTests` in this repository: the fra
 - **If your parent is not `spring-boot-starter-parent`, enable `-parameters` yourself** (`<parameters>true</parameters>` on `maven-compiler-plugin`). Annotations such as `@RequestParam` without an explicit name fail at runtime with a parameter-name resolution error, not at compile time.
 - **`cu-parent` is the framework's own aggregator and build parent; external projects do not need to inherit it.** The version table is already provided by the BOM.
 
-1. Run [relation/auth-rbac/auth-rbac.sql](relation/auth-rbac/auth-rbac.sql) to create the permission tables.
+1. Run [relation/dict/dict.sql](relation/dict/dict.sql) to create the data dictionary tables, then [relation/auth-rbac/auth-rbac.sql](relation/auth-rbac/auth-rbac.sql) to create the permission tables.
 2. If you persist sessions in MySQL, run [relation/login-security/spring-session-mysql.sql](relation/login-security/spring-session-mysql.sql) and set `spring.session.jdbc.initialize-schema: never`.
 3. Configure the data source and `cu.security.current-user-url` (defaults to `/currentUser`), and prepare user data such as `sys_user` / `sys_user_credential`.
 4. After startup, log in with `POST /login` (JSON) and fetch the current user with `GET /currentUser`.

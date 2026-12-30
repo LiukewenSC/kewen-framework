@@ -1,14 +1,14 @@
 package com.cu.framework.auth.rbac.extension;
 
-import com.cu.framework.auth.rbac.dict.CustomMaskStrategy;
+import com.cu.framework.dict.CustomMaskStrategy;
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
-import com.cu.framework.auth.rbac.dict.DictMaskService;
-import com.cu.framework.auth.rbac.dict.DictTypeService;
-import com.cu.framework.auth.rbac.dict.DictValueStrategy;
-import com.cu.framework.auth.rbac.dict.EmailMaskStrategy;
-import com.cu.framework.auth.rbac.dict.IdCardMaskStrategy;
-import com.cu.framework.auth.rbac.dict.NameMaskStrategy;
-import com.cu.framework.auth.rbac.dict.PhoneMaskStrategy;
+import com.cu.framework.dict.DictMaskService;
+import com.cu.framework.dict.DictTypeService;
+import com.cu.framework.dict.DictValueStrategy;
+import com.cu.framework.dict.EmailMaskStrategy;
+import com.cu.framework.dict.IdCardMaskStrategy;
+import com.cu.framework.dict.NameMaskStrategy;
+import com.cu.framework.dict.PhoneMaskStrategy;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
 
@@ -19,15 +19,15 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cu.framework.auth.rbac.mp.entity.SysDept;
-import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
-import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
+import com.cu.framework.dict.mp.entity.SysDictDefine;
+import com.cu.framework.dict.mp.entity.SysDictValue;
 import com.cu.framework.auth.rbac.mp.entity.SysRole;
 import com.cu.framework.auth.rbac.mp.entity.SysUser;
 import com.cu.framework.auth.rbac.mp.entity.SysUserCredential;
 import com.cu.framework.auth.rbac.mp.entity.SysUserDept;
 import com.cu.framework.auth.rbac.mp.entity.SysUserRole;
-import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
-import com.cu.framework.auth.rbac.mp.service.SysDictValueMpService;
+import com.cu.framework.dict.mp.service.SysDictDefineMpService;
+import com.cu.framework.dict.mp.service.SysDictValueMpService;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 
 import java.lang.reflect.InvocationHandler;

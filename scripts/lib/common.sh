@@ -20,12 +20,13 @@ MYSQL_EXE="${MYSQL_EXE:-mysql}"
 JAVA_BIN="${JAVA_BIN:-java}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-180}"
 
-SAMPLE_NAMES=(auth-core auth-rbac auth-rbac-security basic login storage tenant)
-SQL_SAMPLE_NAMES=(auth-core auth-rbac auth-rbac-security basic login storage)
+SAMPLE_NAMES=(auth-core auth-rbac auth-rbac-security dict basic login storage tenant)
+SQL_SAMPLE_NAMES=(auth-core auth-rbac auth-rbac-security dict basic login storage)
 declare -A SAMPLE_DB=(
     [auth-core]="kf_sample_auth_core"
     [auth-rbac]="kf_sample_auth_rbac"
     [auth-rbac-security]="kf_sample_auth_rbac_security"
+    [dict]="kf_sample_dict"
     [basic]="kf_sample_basic"
     [login]="kf_sample_login"
     [storage]="kf_sample_storage"
@@ -35,6 +36,7 @@ declare -A SAMPLE_PORT=(
     [auth-core]="8082"
     [auth-rbac]="8081"
     [auth-rbac-security]="8083"
+    [dict]="8084"
     [basic]="8080"
     [login]="8080"
     [storage]="8080"
@@ -44,6 +46,7 @@ declare -A SAMPLE_JAR=(
     [auth-core]="sample/auth-core-boot-sample/target/auth-core-boot-sample-0.3.0-exec.jar"
     [auth-rbac]="sample/auth-rbac-boot-sample/target/auth-rbac-boot-sample-0.3.0-exec.jar"
     [auth-rbac-security]="sample/auth-rbac-security-boot-sample/target/auth-rbac-security-boot-sample-0.3.0-exec.jar"
+    [dict]="sample/dict-boot-sample/target/dict-boot-sample-0.3.1-exec.jar"
     [basic]="sample/basic-boot-sample/target/basic-boot-sample-0.3.0-exec.jar"
     [login]="sample/login-boot-sample/target/login-boot-sample-0.3.0-exec.jar"
     [storage]="sample/storage-boot-sample/target/storage-boot-sample-0.3.0-exec.jar"
@@ -103,16 +106,21 @@ sample_sql_files() {
             ;;
         auth-rbac)
             printf '%s\n' \
+                "relation/dict/dict.sql" \
                 "relation/auth-rbac/auth-rbac.sql" \
                 "sample/auth-rbac-boot-sample/sql/schema.sql" \
                 "sample/auth-rbac-boot-sample/sql/sample.sql"
             ;;
         auth-rbac-security)
             printf '%s\n' \
+                "relation/dict/dict.sql" \
                 "relation/auth-rbac/auth-rbac.sql" \
                 "relation/login-security/spring-session-mysql.sql" \
                 "sample/auth-rbac-security-boot-sample/sql/schema.sql" \
                 "sample/auth-rbac-security-boot-sample/sql/sample.sql"
+            ;;
+        dict)
+            printf '%s\n' "relation/dict/dict.sql"
             ;;
         basic|storage)
             printf '%s\n' "relation/basic-support/basic-support.sql"
@@ -136,6 +144,7 @@ sample_health_url() {
         auth-core) printf 'http://localhost:%s/coredemo/' "$port" ;;
         auth-rbac) printf 'http://localhost:%s/meetingRoom/page?page=1&size=10' "$port" ;;
         auth-rbac-security|login) printf 'http://localhost:%s/login.html' "$port" ;;
+        dict) printf 'http://localhost:%s/dict-demo/definitions' "$port" ;;
         basic) printf 'http://localhost:%s/filter/hello' "$port" ;;
         storage) printf 'http://localhost:%s/storage/getFileById?id=1' "$port" ;;
         tenant) printf 'http://localhost:%s/hello' "$port" ;;

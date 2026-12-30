@@ -1,8 +1,11 @@
 package com.cu.framework.auth.rbac.dict;
 
-import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.basic.exception.BizException;
+import com.cu.framework.dict.AbstractDictTypeStrategy;
+import com.cu.framework.dict.DictMaskService;
+import com.cu.framework.dict.model.DictMaskConfig;
+import com.cu.framework.dict.model.DictValueType;
 
 /**
  * USER 字典类型策略：展示加密仅允许 TEXT/NUMBER 值类型，开启时需合法脱敏规则
@@ -23,8 +26,8 @@ public class UserDictTypeStrategy extends AbstractDictTypeStrategy {
 
     @Override
     public boolean supportsDisplayEncryption(String valueType) {
-        return DictTypeConstant.VALUE_TYPE_TEXT.equals(valueType)
-                || DictTypeConstant.VALUE_TYPE_NUMBER.equals(valueType);
+        return DictValueType.TEXT.equals(valueType)
+                || DictValueType.NUMBER.equals(valueType);
     }
 
     /**

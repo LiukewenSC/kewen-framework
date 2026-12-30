@@ -1,5 +1,5 @@
 -- 示例自有表建表脚本：MySQL 8 专用
--- 只放 auth-rbac-boot-sample 自己定义的表；框架表 sys_* 的 DDL 在 relation/auth-rbac/auth-rbac.sql，此处不重复
+-- 只放 auth-rbac-boot-sample 自己定义的表；框架表 DDL 在 relation/dict/dict.sql 与 relation/auth-rbac/auth-rbac.sql，此处不重复
 -- 本示例未启用登录会话；如启用 JDBC 会话，另行执行 relation/login-security/spring-session-mysql.sql，此处不建
 -- 本示例库由 scripts/db-init.sh 幂等初始化：表只创建缺失的，不删除已有表与数据
 

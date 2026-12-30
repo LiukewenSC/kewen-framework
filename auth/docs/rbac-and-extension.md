@@ -1,10 +1,10 @@
 # RBAC 模型与扩展
 
-本文说明 `auth-rbac` 的默认权限模型：十二张表的关系、权限串怎么编解码、部门继承权限的语义，以及要替换默认实现或新增权限维度时改哪里。只使用注解、不关心 RBAC 的读者可以先看 [annotations.md](annotations.md)。
+本文说明 `auth-rbac` 的默认权限模型：十张 RBAC 表与关系、权限串怎么编解码、部门继承权限的语义，以及要替换默认实现或新增权限维度时改哪里。数据字典已成为独立模块 [dict-core](../../dict/dict-core/README.md)；只使用注解、不关心 RBAC 的读者可以先看 [annotations.md](annotations.md)。
 
-## 十二张表
+## 十张 RBAC 表与独立字典表
 
-建表脚本在 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)，共 12 张表和一个查看视图 `view_menu_api_auth`。
+RBAC 建表脚本在 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)，共 10 张表和一个查看视图 `view_menu_api_auth`。数据字典两张表 `sys_dict_define`、`sys_dict_value` 的建表脚本独立在 [relation/dict/dict.sql](../../relation/dict/dict.sql)，接入 RBAC 时先执行字典脚本再执行 RBAC 脚本。
 
 | 表 | 作用 | 关键关系 |
 | --- | --- | --- |
@@ -18,8 +18,8 @@
 | `sys_menu_api` | API 菜单 | `path` 是鉴权身份，`parent_id` 形成菜单树 |
 | `sys_auth_menu` | 菜单权限 | `api_id` -> `authority` |
 | `sys_menu_route` | 前端路由 | 路由树，可通过 `api_id` 关联 API 菜单 |
-| `sys_dict_define` | 数据字典定义 | `(type, code)` 唯一，`type` 为 `USER`/`DEPT`/`ROLE`，值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`，保存大小限制、`LIST` 选项、加密标记与默认值 |
-| `sys_dict_value` | 数据字典值 | `(dict_id, target_id)` 唯一，一个对象在一个定义下至多一个字符串值（加密定义存密文） |
+
+数据字典表在独立的 `dict` 模块：`sys_dict_define`（`(type, code)` 唯一，`type` 为任意非空业务类型码，值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`，保存大小限制、`LIST` 选项、加密标记与默认值）与 `sys_dict_value`（`(dict_id, target_id)` 唯一，一个对象在一个定义下至多一个字符串值，加密定义存密文）。RBAC 侧为 `USER`/`DEPT`/`ROLE` 预置类型展示策略，但通用内核接受开放类型。
 
 权限数据不写死在代码里：菜单能访问谁由 `sys_auth_menu` 决定，某条业务数据能编辑/预约由 `sys_auth_data` 决定。
 
@@ -97,7 +97,7 @@
 | `SysUserComposite` | `SysUserCompositeImpl` | 声明自己的 `SysUserComposite` Bean |
 | `SysAuthMenuComposite` | `DefaultSysAuthMenuComposite` | 声明自己的 `SysAuthMenuComposite` Bean |
 | `AuthMenuStore` | `MemoryExpiredAuthMenuStore`（10 分钟过期） | 声明 `AuthMenuStore` Bean，例如 Redis 实现 |
-| `DictValueStrategy` | `DefaultDictValueStrategy`（读写 `sys_dict_value`，支持 `USER`/`DEPT`/`ROLE`） | 声明 `DictValueStrategy` Bean，按 `supports(type)` 优先接管某类型 |
+| `DictValueStrategy` | `DefaultDictValueStrategy`（任意非空 `type` 读写 `sys_dict_value`，由 dict 模块提供） | 声明 `DictValueStrategy` Bean，按 `supports(type)` 优先接管某类型 |
 
 `RbacAnnotationAuthHandler` 只实现 `AuthMenuHandler`，不处理数据权限；数据权限的默认实现是 `auth-core` 的 `JdbcAuthDataHandler`。
 
@@ -123,27 +123,29 @@
 
 ### 数据字典值存储策略
 
-- 字典定义存 `sys_dict_define`，值存 `sys_dict_value`；值以 `(dict_id, target_id)` 唯一，同一对象在一个定义下至多一个字符串值。`type` 为 `USER`/`DEPT`/`ROLE`，值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`。
-- 字典定义通过 `/rbac/dict/*` 管理；字典值不暴露独立 Controller，由用户、部门、角色各自的业务接口以 `dicts`（`code -> value`）读写。读取时已保存值优先，否则返回非空默认值；显式值等于当前默认值时按未覆盖处理，默认值不会回写值表。
-- 值的校验、规范化、默认值兜底、相等归一化与加解密统一由 `DictValueService` 处理；`DictValueStrategy` 只负责存取原始字符串（未加密为明文，加密为密文），不感知加密实现。
-- 值的读、写、删按 `type` 选择 `DictValueStrategy`：自定义策略 Bean 优先，默认策略 `DefaultDictValueStrategy` 兜底读写 `sys_dict_value`；多个自定义策略按 `@Order` 取第一个。
-- 把某类型（如 `USER`）的值拆到独立表：新增一个 `DictValueStrategy` 实现并声明为 Bean，使 `supports("USER")` 返回 `true`；再把存量 `sys_dict_value` 中该类型定义对应的行迁移到新存储。业务端点与字典定义接口无需改动。
-- 存储加密定义（`storageEncrypted=true`）的字典值与默认值经独立 `TextCipher` 加解密，默认实现是 `basic` 模块 `com.cu.framework.basic.crypto` 包下的 `AesGcmCipher`（AES-256-GCM 与带版本的密文格式），由 `basic-spring-boot-starter` 的 `CryptoConfig` 注册 Bean；密钥通过 `cu.crypto.text-cipher-key` 配置（Base64 编码的 32 字节）。宿主声明自定义 `TextCipher` Bean 即可完全替换默认实现，字典校验、存储策略与接口无需修改；存储加密只保护落库数据，响应是否脱敏由展示加密独立控制；密钥缺失、密文损坏或解密失败直接报错，不回退明文。
+- 通用字典定义与值能力位于独立模块 [dict-core](../../dict/dict-core/README.md)，建表脚本在 [relation/dict/dict.sql](../../relation/dict/dict.sql)：`sys_dict_define` 保存定义、`sys_dict_value` 保存值，值以 `(dict_id, target_id)` 唯一；`type` 对通用内核开放，RBAC 为 `USER`/`DEPT`/`ROLE` 注册展示策略。
+- 通用定义管理由 `com.cu.framework.dict.DictDefineService` 提供；RBAC 通过 `/rbac/dict/*` 薄控制器适配并保留菜单权限。字典值由用户、部门、角色各自的业务接口以 `dicts`（`code -> value`）读写；读取时已保存值优先，否则返回非空默认值，显式值等于当前默认值时按未覆盖处理，默认值不会回写值表。
+- 值的校验、规范化、默认值兜底、相等归一化与加解密统一由 `com.cu.framework.dict.DictValueService` 处理；`DictValueStrategy` 只负责存取原始字符串（未加密为明文，加密为密文），不感知加密实现。
+- 值的读、写、删按 `type` 选择 `DictValueStrategy`：默认策略 `DefaultDictValueStrategy` 对任意非空类型兜底读写 `sys_dict_value`；自定义策略 Bean 优先，多个自定义策略按 `@Order` 取第一个。把某类型（如 `USER`）拆到独立表时新增策略 Bean 使 `supports("USER")` 返回 `true`，并把存量行迁移到新存储，业务端点与定义接口无需改动。
+- 存储加密定义（`storageEncrypted=true`）的字典值与默认值经独立 `TextCipher` 加解密，默认实现是 `basic` 模块 `com.cu.framework.basic.crypto` 包下的 `AesGcmCipher`（AES-256-GCM 与带版本的密文格式），由 `basic-spring-boot-starter` 的 `CryptoConfig` 注册 Bean；密钥通过 `cu.crypto.text-cipher-key` 配置（Base64 编码的 32 字节）。`dict-spring-boot-starter` 不强制提供 `TextCipher`：缺失时非加密定义可用、加密操作失败关闭。宿主声明自定义 `TextCipher` Bean 即可完全替换默认实现，字典校验、存储策略与接口无需修改；存储加密只保护落库数据，响应是否脱敏由展示加密独立控制；密钥缺失、密文损坏或解密失败直接报错，不回退明文。
 
 ### 数据字典展示脱敏策略
 
 - `DictMaskStrategy` 负责单个脱敏规则类型：`type()` 返回规则码，`normalize(DictMaskConfig)` 校验并规范化规则配置，`mask(DictMaskConfig, String)` 把原始字符串转换为脱敏字符串；策略只处理字符串与规则配置，不接触字典存储与 `TextCipher`。
-- 默认策略 Bean 覆盖 `PHONE`、`EMAIL`、`NAME`、`ID_CARD` 与 `CUSTOM(prefix,suffix)`，由 `auth-rbac-spring-boot-starter` 的 `AuthRbacConfig` 注册；`DictMaskService` 按 `@Order` 收集所有 `DictMaskStrategy` Bean，按规则类型匹配并拒绝未注册类型。
+- 默认策略 Bean 覆盖 `PHONE`、`EMAIL`、`NAME`、`ID_CARD` 与 `CUSTOM(prefix,suffix)`，由 `dict-spring-boot-starter` 的 `DictAutoConfiguration` 注册；`DictMaskService` 按 `@Order` 收集所有 `DictMaskStrategy` Bean，按规则类型匹配并拒绝未注册类型。
 - 扩展新规则类型：声明一个 `DictMaskStrategy` Bean，返回新的规则码并在 `normalize` 中校验自己的 `DictMaskConfig`，在 `mask` 中完成转换；定义新增/修改校验与读取脱敏会自动识别，无需修改字典定义管理或值服务。若与内置规则类型同名，优先级更高的 Bean 生效。
-- 读取分流：通用读取方法（`DictValueService.mapValuesByTargets` / `mapValuesByTarget`）对开启展示加密的 USER 定义返回生效值（已存值解密后或默认值）的脱敏形态，覆盖 `/rbac/user/detail/list|page`、`/rbac/dept/user/list` 与 `/rbac/role/user/list`，对管理员和本人一致；`mapPlainValuesByTarget` 是显式明文入口，仅由 `/currentUser/dicts` 调用，且始终以登录态用户本人为目标。展示加密定义在通用读取中若规则未注册、配置损坏或脱敏服务缺失直接报错，不回退明文。
+- 读取分流：通用读取方法（`DictValueService.mapValuesByTargets` / `mapValuesByTarget`）对开启展示加密的 USER 定义返回生效值（已存值解密后或默认值）的脱敏形态，覆盖 `/rbac/user/detail/list|page`、`/rbac/dept/user/list` 与 `/rbac/role/user/list`，对管理员和本人一致；本人明文读取收敛到受信任的 `DictPlainValueReader` 端口，仅由 `/currentUser/dicts` 适配层调用，且始终以登录态用户本人为目标。展示加密定义在通用读取中若规则未注册、配置损坏或脱敏服务缺失直接报错，不回退明文。
 - 脱敏回写保护：用户修改路径调用 `replaceValuesOnUpdate`，其余新增与部门/角色调用沿用 `replaceValues` 不启用保护。对展示加密 USER 定义，提交的原始值在校验与规范化之前先与当前生效值（已存值解密后或默认值）的脱敏形态比较：相等时视为未修改，保留原显式值或保持默认值兜底，并排除在全量替换的删除差集之外；空白仍按清除处理，其他值按新明文校验保存。当前值查询复用全量替换原有的 `listValues` 读取，不增加查询次数。
-- 字典类型策略：`DictTypeStrategy` 按字典类型（`USER`/`DEPT`/`ROLE` 或宿主自定义类型）封装类型专属规则（是否支持展示加密、允许的值类型、展示配置校验、读取脱敏与回写保护开关），由 `DictTypeService` 按 `type` 分发，未注册类型使用兜底策略（不允许展示加密）。内置 `UserDictTypeStrategy` 仅允许 `TEXT`/`NUMBER` 开启展示加密，`DeptDictTypeStrategy` 与 `RoleDictTypeStrategy` 拒绝展示加密；`RbacDictService` 与 `DictValueService` 只委托策略，不硬编码类型判断。宿主新增字典类型专属逻辑时声明自己的 `DictTypeStrategy` Bean 即可（按 `@Order` 优先于兜底策略）。
+- 字典类型策略：`DictTypeStrategy` 按字典类型（任意宿主业务类型）封装类型专属规则（是否支持展示加密、允许的值类型、展示配置校验、读取脱敏与回写保护开关），由 `DictTypeService` 按 `type` 分发，未注册类型使用兜底策略（不允许展示加密）。RBAC 侧注册 `UserDictTypeStrategy`（仅允许 `TEXT`/`NUMBER` 开启展示加密）、`DeptDictTypeStrategy` 与 `RoleDictTypeStrategy`（拒绝展示加密）；`DictDefineService` 与 `DictValueService` 只委托策略，不硬编码类型判断。宿主新增字典类型专属逻辑时声明自己的 `DictTypeStrategy` Bean 即可（按 `@Order` 优先于兜底策略）。
 
 ## 相关文档
 
 - [auth 总览](../README.md)
 - [权限注解与权限编辑](annotations.md)
+- [dict-core 通用数据字典](../../dict/dict-core/README.md)
+- [dict-spring-boot-starter](../../dict/dict-spring-boot-starter/README.md)
 - [auth-rbac 模块](../auth-rbac/README.md)
 - [auth-rbac-spring-boot-starter](../auth-rbac-spring-boot-starter/README.md)
 - [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md)
-- [建表脚本](../../relation/auth-rbac/auth-rbac.sql)
+- [字典建表脚本](../../relation/dict/dict.sql)
+- [RBAC 建表脚本](../../relation/auth-rbac/auth-rbac.sql)

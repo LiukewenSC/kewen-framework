@@ -35,7 +35,7 @@ description: 把 kewen-framework 接入一个 Spring Boot 项目时使用：按�
 | 依赖形状（BOM、仓库声明、编译参数） | 仓库根 `README.md` 的接入章节 |
 | 权限分支与必须实现的 Bean | `auth/README.md` 的接入章节与各 starter README |
 | 配置键与必填标记 | `docs/application.yml`，按选中构件过滤 |
-| 建表脚本 | `relation/` 下三份 SQL |
+| 建表脚本 | `relation/` 下四份 SQL |
 | 可运行骨架 | `sample/` 下对应示例 |
 | 坐标、传递关系、版本 | 各模块 `pom.xml` 与 `dependencies/pom.xml`，每次现读 |
 

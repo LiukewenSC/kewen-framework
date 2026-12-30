@@ -12,7 +12,7 @@
 | [auth-rbac-spring-boot-starter](auth-rbac-spring-boot-starter/README.md) | RBAC 的自动装配 | 只接 RBAC，不接 Spring Security 登录态 |
 | [auth-rbac-security-spring-boot-starter](auth-rbac-security-spring-boot-starter/README.md) | 把 RBAC 接到 Spring Security 登录态，提供默认 `SecurityUserDetailsService` 与当前用户端点 | 需要账密 / SSO 登录 + RBAC 权限 |
 
-依赖方向：三个 starter 都依赖 `auth-core`；`auth-rbac-spring-boot-starter` 传递 `auth-core-spring-boot-starter`，`auth-rbac-security-spring-boot-starter` 传递 `auth-rbac-spring-boot-starter` 与 `login-security-spring-boot-starter`。
+依赖方向：三个 starter 都依赖 `auth-core`；`auth-rbac` 依赖独立的 [dict-core](../dict/dict-core/README.md) 做通用数据字典，`auth-rbac-spring-boot-starter` 传递 `auth-core-spring-boot-starter` 与 `dict-spring-boot-starter`，`auth-rbac-security-spring-boot-starter` 传递 `auth-rbac-spring-boot-starter` 与 `login-security-spring-boot-starter`。
 
 ## 核心概念
 
@@ -89,7 +89,7 @@
 
 引入前先在本仓库 `mvn clean install -DskipTests`（框架构件与 `cu-dependencies` 都只进本地仓库）。三条必读与完整说明见 [根 README 的「路径二：接入自己的 MySQL 项目」](../README.md)，此处摘要：改版本要把自定义条目排在 `cu-dependencies` 的 import **之前**（先声明者胜）；parent 不是 `spring-boot-starter-parent` 时要自己开 `-parameters`，否则不写名称的 `@RequestParam` 在运行期才报错；`cu-parent` 只是框架自身构建用的聚合父 POM，外部项目不需要继承。
 
-**建表**：先执行 [relation/auth-rbac/auth-rbac.sql](../relation/auth-rbac/auth-rbac.sql)，再准备 `sys_user` / `sys_user_credential` / `sys_user_dept` / `sys_user_role` / `sys_role` / `sys_dept` 数据。使用 MySQL 持久化会话时，还要执行 [relation/login-security/spring-session-mysql.sql](../relation/login-security/spring-session-mysql.sql)。
+**建表**：先执行 [relation/dict/dict.sql](../relation/dict/dict.sql)（通用数据字典表），再执行 [relation/auth-rbac/auth-rbac.sql](../relation/auth-rbac/auth-rbac.sql)（RBAC 表与视图），然后准备 `sys_user` / `sys_user_credential` / `sys_user_dept` / `sys_user_role` / `sys_role` / `sys_dept` 数据。使用 MySQL 持久化会话时，还要执行 [relation/login-security/spring-session-mysql.sql](../relation/login-security/spring-session-mysql.sql)。
 
 **最小配置**：数据源、登录参数与当前用户地址都有默认值，只需要改数据源。
 

@@ -24,6 +24,10 @@
             <groupId>com.cu.framework.boot</groupId>
             <artifactId>login-security-spring-boot-starter</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.cu.framework.dict</groupId>
+            <artifactId>dict-core</artifactId>
+        </dependency>
         <!-- 仅测试用：断言凭证缺失时认证主体仍能装载出来 -->
         <dependency>
             <groupId>junit</groupId>

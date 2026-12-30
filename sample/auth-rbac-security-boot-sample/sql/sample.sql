@@ -1,6 +1,6 @@
 -- 示例种子数据：MySQL 8 专用
--- 依赖执行顺序：relation/auth-rbac/auth-rbac.sql -> relation/login-security/spring-session-mysql.sql
---             -> 本目录 schema.sql -> 本文件
+-- 依赖执行顺序：relation/dict/dict.sql -> relation/auth-rbac/auth-rbac.sql
+--             -> relation/login-security/spring-session-mysql.sql -> 本目录 schema.sql -> 本文件
 -- 整份种子归入一个 seed_state 种子组 `auth-rbac-security-demo-v1`：
 -- 首次执行时写入全部固定主键数据并在组末记录 seed_key；重复执行时整组跳过。
 -- 人工删除或修改的种子行不会在重跑时复活或覆盖。

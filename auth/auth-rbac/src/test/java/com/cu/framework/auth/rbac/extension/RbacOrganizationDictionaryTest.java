@@ -1,12 +1,12 @@
 package com.cu.framework.auth.rbac.extension;
 
-import com.cu.framework.auth.rbac.dict.DefaultDictValueStrategy;
-import com.cu.framework.auth.rbac.dict.DictMaskService;
-import com.cu.framework.auth.rbac.dict.DictTypeService;
-import com.cu.framework.auth.rbac.dict.DictValueService;
-import com.cu.framework.auth.rbac.dict.RbacDictService;
+import com.cu.framework.dict.DefaultDictValueStrategy;
+import com.cu.framework.dict.DictMaskService;
+import com.cu.framework.dict.DictTypeService;
+import com.cu.framework.dict.DictValueService;
+import com.cu.framework.dict.DictDefineService;
 
-import com.cu.framework.auth.rbac.model.DictMaskConfig;
+import com.cu.framework.dict.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.req.DeptAddReq;
 import com.cu.framework.auth.rbac.model.req.DeptUpdateReq;
 import com.cu.framework.auth.rbac.model.req.RoleAddReq;
@@ -14,12 +14,12 @@ import com.cu.framework.auth.rbac.model.req.RoleUpdateReq;
 import com.cu.framework.auth.rbac.model.req.UserAddReq;
 import com.cu.framework.auth.rbac.model.req.UserUpdateReq;
 import com.cu.framework.auth.rbac.model.resp.DeptResp;
-import com.cu.framework.auth.rbac.model.resp.DictDefineResp;
+import com.cu.framework.dict.model.resp.DictDefineResp;
 import com.cu.framework.auth.rbac.model.resp.RoleResp;
 import com.cu.framework.auth.rbac.model.resp.UserResp;
 import com.cu.framework.auth.rbac.mp.entity.SysDept;
-import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
-import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
+import com.cu.framework.dict.mp.entity.SysDictDefine;
+import com.cu.framework.dict.mp.entity.SysDictValue;
 import com.cu.framework.auth.rbac.mp.entity.SysRole;
 import com.cu.framework.auth.rbac.mp.entity.SysUser;
 import com.cu.framework.auth.rbac.mp.entity.SysUserDept;
@@ -434,7 +434,7 @@ public class RbacOrganizationDictionaryTest {
         Assert.assertEquals("详情接口与管理端成员列表对所有调用者一致脱敏",
                 "138****5678", service.toUserResps(Collections.singletonList(user1)).get(0).dicts().get("phone"));
 
-        RbacDictService dictService = new RbacDictService(DictTestSupport.defineService(defines),
+        DictDefineService dictService = new DictDefineService(DictTestSupport.defineService(defines),
                 realDict, null, maskService, typeService);
         DictDefineResp backupResp = dictService.list("USER").get(1);
         Assert.assertEquals("定义管理查询仍返回可读默认值", "13900139000", backupResp.defaultValue());

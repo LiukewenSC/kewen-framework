@@ -1,14 +1,14 @@
 package com.cu.framework.auth.rbac.extension;
 
 import com.cu.framework.auth.rbac.dict.DeptDictTypeStrategy;
-import com.cu.framework.auth.rbac.dict.DictMaskService;
-import com.cu.framework.auth.rbac.dict.DictTypeService;
-import com.cu.framework.auth.rbac.dict.DictTypeStrategy;
+import com.cu.framework.dict.DictMaskService;
+import com.cu.framework.dict.DictTypeService;
+import com.cu.framework.dict.DictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.RoleDictTypeStrategy;
 import com.cu.framework.auth.rbac.dict.UserDictTypeStrategy;
 
-import com.cu.framework.auth.rbac.model.DictMaskConfig;
-import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
+import com.cu.framework.dict.model.DictMaskConfig;
+import com.cu.framework.dict.mp.entity.SysDictDefine;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.utils.JsonUtil;
 import org.junit.Assert;
@@ -73,7 +73,7 @@ public class DictTypeStrategyTest {
         DictMaskConfig phone = new DictMaskConfig("PHONE", null, null);
         for (String type : Arrays.asList("DEPT", "ROLE", "PROJECT")) {
             Assert.assertNull(typeService.normalizeDisplayConfig(type, "TEXT", false, phone));
-            assertBizException("仅USER类型支持展示加密",
+            assertBizException("不支持的展示加密类型",
                     () -> typeService.normalizeDisplayConfig(type, "TEXT", true, phone));
         }
     }

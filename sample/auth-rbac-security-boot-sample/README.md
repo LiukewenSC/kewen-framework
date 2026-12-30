@@ -10,6 +10,7 @@
 auth-rbac-security-spring-boot-starter
   +-- auth-rbac-spring-boot-starter       (RBAC 表、菜单/数据权限实现)
   +-- login-security-spring-boot-starter  (JSON 账密登录、会话、SSO)
+  +-- dict-spring-boot-starter            (通用数据字典，经 auth-rbac-spring-boot-starter 传递)
 ```
 
 本示例刻意**不声明** `SecurityUserDetailsService`、`AuthCurrentUserContextHolder` 或 `PasswordEncoder`：这三个 Bean 一旦由示例提供，starter 的默认实现就会按 `@ConditionalOnMissingBean` 让位，登录身份便不再参与判权。
@@ -155,10 +156,11 @@ bash scripts/sample-run.sh --sample auth-rbac-security --profile sso
 
 本示例使用独立 MySQL 数据库（默认 `kf_sample_auth_rbac_security`），由 `scripts/db-init.sh --sample auth-rbac-security` 外部初始化，应用启动期不执行任何 SQL。执行顺序：
 
-1. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)（框架 10 表 + 视图）
-2. [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)（会话表）
-3. [sql/schema.sql](sql/schema.sql)（示例业务表 `security_sample_business`、`security_sample_meeting_room` 与 `seed_state`）
-4. [sql/sample.sql](sql/sample.sql)（幂等种子）
+1. [relation/dict/dict.sql](../../relation/dict/dict.sql)（通用数据字典 2 表）
+2. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)（RBAC 10 表 + 视图）
+3. [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql)（会话表）
+4. [sql/schema.sql](sql/schema.sql)（示例业务表 `security_sample_business`、`security_sample_meeting_room` 与 `seed_state`）
+5. [sql/sample.sql](sql/sample.sql)（幂等种子）
 
 SQL 只面向 MySQL 8，表使用 `CREATE TABLE IF NOT EXISTS`，种子整份归入 `seed_state` 种子组 `auth-rbac-security-demo-v1`，以 `INSERT IGNORE` + 组守卫写入固定主键（`admin2` 的主键固定为 2）。`spring.session.jdbc.initialize-schema` 固定为 `never`，会话表由外部脚本唯一创建。
 
@@ -177,6 +179,7 @@ SQL 只面向 MySQL 8，表使用 `CREATE TABLE IF NOT EXISTS`，种子整份归
 ## 相关文档
 
 - [auth-rbac-security-spring-boot-starter](../../auth/auth-rbac-security-spring-boot-starter/README.md)
+- [dict-spring-boot-starter](../../dict/dict-spring-boot-starter/README.md)
 - [auth 总览](../../auth/README.md)
 - [权限注解与权限编辑](../../auth/docs/annotations.md)
 - [RBAC 模型与扩展](../../auth/docs/rbac-and-extension.md)

@@ -25,6 +25,10 @@
             <artifactId>basic-support</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.cu.framework.dict</groupId>
+            <artifactId>dict-core</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus</artifactId>
         </dependency>

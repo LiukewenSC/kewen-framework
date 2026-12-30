@@ -1,5 +1,5 @@
 -- 示例自有业务表：MySQL 8 专用
--- 框架表（sys_*）的建表脚本只有 relation/auth-rbac/auth-rbac.sql 一份，本文件不重复定义。
+-- 框架表（sys_*）的建表脚本为 relation/dict/dict.sql 与 relation/auth-rbac/auth-rbac.sql，本文件不重复定义。
 -- 会话表由 relation/login-security/spring-session-mysql.sql 在外部初始化阶段创建。
 -- 本示例库由 scripts/db-init.sh 幂等初始化：表只创建缺失的，不删除已有表与数据。
 

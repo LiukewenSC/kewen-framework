@@ -25,6 +25,10 @@
             <artifactId>auth-rbac</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.cu.framework.dict</groupId>
+            <artifactId>dict-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.cu.framework.boot</groupId>
             <artifactId>basic-spring-boot-starter</artifactId>
         </dependency>

@@ -6,7 +6,8 @@
 
 | 脚本 | 归属模块 | 用途 |
 | --- | --- | --- |
-| [auth-rbac/auth-rbac.sql](auth-rbac/auth-rbac.sql) | `auth-rbac` | 权限体系与数据字典 12 张表及 `view_menu_api_auth` 视图 |
+| [dict/dict.sql](dict/dict.sql) | `dict` | 数据字典 2 张表：`sys_dict_define`、`sys_dict_value` |
+| [auth-rbac/auth-rbac.sql](auth-rbac/auth-rbac.sql) | `auth-rbac` | 权限体系 10 张表及 `view_menu_api_auth` 视图 |
 | [basic-support/basic-support.sql](basic-support/basic-support.sql) | `basic-support` | 文件存储 3 张表与请求日志表 `sys_request_log` |
 | [login-security/spring-session-mysql.sql](login-security/spring-session-mysql.sql) | `login-security` | Spring Session JDBC 的会话表 |
 
@@ -18,15 +19,16 @@ SQL 由仓库根目录的 `scripts/db-init.sh --sample <name>` 按示例数据�
 
 ```text
 auth-core:           示例 sql/schema.sql -> sql/sample.sql
-auth-rbac:           relation/auth-rbac -> 示例 sql/schema.sql -> sql/sample.sql
-auth-rbac-security:  relation/auth-rbac -> relation/login-security -> 示例 sql/schema.sql -> sql/sample.sql
+auth-rbac:           relation/dict -> relation/auth-rbac -> 示例 sql/schema.sql -> sql/sample.sql
+auth-rbac-security:  relation/dict -> relation/auth-rbac -> relation/login-security -> 示例 sql/schema.sql -> sql/sample.sql
+dict:                relation/dict
 basic:               relation/basic-support
 storage:             relation/basic-support
 login:               relation/login-security
 ```
 
 - `tenant` 示例只需要一个空 MySQL 数据库（不建表、不执行任何 SQL 脚本），由 `db-init --sample tenant` 创建空库。
-- 其余 6 个示例各自使用独立 MySQL 数据库，数据库名称配置在 `sample/config.properties`。
+- 其余 7 个示例各自使用独立 MySQL 数据库，数据库名称配置在 `sample/config.properties`；`auth-rbac` 与 `auth-rbac-security` 同时需要 `relation/dict/dict.sql` 与 `relation/auth-rbac/auth-rbac.sql`。
 - 应用启动期不执行任何 SQL。会话表的唯一创建者是 `relation/login-security/spring-session-mysql.sql`，使用 JDBC 会话的示例固定配置 `spring.session.jdbc.initialize-schema: never`。
 - 要清空并重建某个示例库，执行 `scripts/db-init.sh --sample <name> --reset --yes`；脚本的 SQL 本身不包含 `DROP TABLE` / `DROP VIEW`。
 
@@ -45,12 +47,13 @@ login:               relation/login-security
 bash scripts/check-sql-mysql.sh
 ```
 
-脚本在本机 MySQL（默认 `127.0.0.1:3306` / `root/root`）的临时库 `kf_check_*` 上校验 6 个带 SQL 示例的建表、重复执行幂等与删除种子不复活，结束后清理临时库。
+脚本在本机 MySQL（默认 `127.0.0.1:3306` / `root/root`）的临时库 `kf_check_*` 上校验 7 个带 SQL 示例的建表、重复执行幂等与删除种子不复活，结束后清理临时库。
 
 ## 相关文档
 
 - [项目根 README](../README.md)
 - [脚本说明](../scripts/README.md)
+- [dict 模块](../dict/dict-core/README.md)
 - [auth-rbac 模块](../auth/auth-rbac/README.md)
 - [basic-support 模块](../basic-support/README.md)
 - [login-security starter](../boot/login-security-spring-boot-starter/README.md)

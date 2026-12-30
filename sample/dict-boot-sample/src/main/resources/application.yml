@@ -1,0 +1,23 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: dict-boot-sample
+  datasource:
+    url: ${KEWEN_SAMPLE_DB_URL:jdbc:mysql://127.0.0.1:3306/kf_sample_dict?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${KEWEN_SAMPLE_DB_USERNAME:root}
+    password: ${KEWEN_SAMPLE_DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 5
+      pool-name: HikariCP-MySQL
+
+cu:
+  crypto:
+    # 示例密钥：Base64 编码的 32 字节；生产环境请通过环境配置覆盖
+    text-cipher-key: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+
+logging:
+  level:
+    com.cu.framework.sample.dict: info

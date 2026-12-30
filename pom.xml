@@ -24,6 +24,7 @@
         <module>sample</module>
         <module>test-support</module>
         <module>other</module>
+        <module>dict</module>
         <module>auth</module>
     </modules>
 

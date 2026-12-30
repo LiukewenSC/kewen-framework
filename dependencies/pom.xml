@@ -162,6 +162,16 @@
 
             <!-- 子工程模块 -->
             <dependency>
+                <groupId>com.cu.framework.dict</groupId>
+                <artifactId>dict-core</artifactId>
+                <version>${framework-version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cu.framework.dict</groupId>
+                <artifactId>dict-spring-boot-starter</artifactId>
+                <version>${framework-version}</version>
+            </dependency>
+            <dependency>
                 <groupId>com.cu.framework.auth</groupId>
                 <artifactId>auth-core</artifactId>
                 <version>${framework-version}</version>

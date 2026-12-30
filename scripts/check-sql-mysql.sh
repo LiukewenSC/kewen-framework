@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在真实 MySQL 上校验 6 个带 SQL 资产的示例（tenant 只有空库，不在此列）：
+# 在真实 MySQL 上校验 7 个带 SQL 资产的示例（tenant 只有空库，不在此列）：
 # 1) 每个示例在临时库 kf_check_<sample>_<pid> 中执行两遍；第二遍后各表行数必须与第一遍完全一致。
 # 2) 含种子的示例删除一条种子行后再执行第三遍；被删行不得复活，其它表行数不变。
 # 3) 无论成功失败都删除临时库。
@@ -99,4 +99,4 @@ if (( failures > 0 )); then
     echo "结论：$failures 项校验失败" >&2
     exit 1
 fi
-log "结论：6 个带 SQL 的示例校验全部通过"
+log "结论：${#SQL_SAMPLE_NAMES[@]} 个带 SQL 的示例校验全部通过"

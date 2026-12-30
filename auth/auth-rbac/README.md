@@ -10,10 +10,10 @@
 | `composite.impl` | 默认实现：`SysUserCompositeImpl`、`DefaultSysAuthMenuComposite`、`MemoryExpiredAuthMenuStore` |
 | `composite.mapper` | 用户-角色-部门联合查询 `SysUserUnionCompositeMapper` |
 | `composite.model` | 权限实体与权限体：`User`、`Role`、`Dept`、`ParentDept`、`DeptRole`、`SimpleAuthObject`、`UserAuthInfo` |
-| `mp` | MyBatis-Plus 的实体、Mapper、Service：`sys_user*`、`sys_role`、`sys_dept`、`sys_auth_data`、`sys_auth_menu`、`sys_menu_api`、`sys_menu_route`、`sys_dict_define`、`sys_dict_value` |
-| `controller` | RBAC 管理端点：用户、角色、部门、数据字典定义、菜单 API、菜单路由、当前用户路由与改密 |
+| `mp` | MyBatis-Plus 的实体、Mapper、Service：`sys_user*`、`sys_role`、`sys_dept`、`sys_auth_data`、`sys_auth_menu`、`sys_menu_api`、`sys_menu_route`（字典表在独立 `dict` 模块） |
+| `controller` | RBAC 管理端点：用户、角色、部门、数据字典定义适配、菜单 API、菜单路由、当前用户路由与改密 |
 | `extension` | `RbacCurrentUserService`、`RbacMenuApiService`、`RbacOrganizationService` 等接缝实现 |
-| `dict` | 数据字典服务与策略：`RbacDictService`、`DictValueService`、`DictValueRules`、`DictValueStrategy`、`DictMaskStrategy`、`DictTypeStrategy` 及内置实现 |
+| `dict` | RBAC 字典集成：`DictTypeConstant`（`USER`/`DEPT`/`ROLE`）与 `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy`；通用定义/值与策略服务由 [dict-core](../../dict/dict-core/README.md) 提供 |
 | `model` | 请求/响应模型、菜单类型常量、`UserAuthObject` |
 | `RbacAnnotationAuthHandler` | 菜单权限的默认处理器，只实现 `AuthMenuHandler` |
 
@@ -29,13 +29,8 @@
 | `RbacCurrentUserService` | `auth-rbac` 自带 | 当前用户、改密等扩展服务 |
 | `RbacMenuApiService` | `auth-rbac` 自带 | 菜单 API 的持久化实现 |
 | `RbacOrganizationService` | `auth-rbac` 自带 | 用户-部门、角色-用户关联维护，列表关联摘要，部门层级与删除守卫，业务字典值联动 |
-| `RbacDictService` | `auth-rbac` 自带 | 数据字典定义的增删改查与删除级联清值 |
-| `DictValueService` | `auth-rbac` 自带 | 按字典类型选择策略分发值读写删 |
-| `DictValueStrategy` | `DefaultDictValueStrategy` | 读写 `sys_dict_value`，支持 `USER` / `DEPT` / `ROLE`；宿主自定义 Bean 优先 |
-| `DictMaskStrategy` | `PhoneMaskStrategy` 等五种内置实现 | 展示脱敏规则 `PHONE` / `EMAIL` / `NAME` / `ID_CARD` / `CUSTOM`；宿主自定义 Bean 可扩展规则类型 |
-| `DictMaskService` | `auth-rbac` 自带 | 按 `@Order` 解析 `DictMaskStrategy`，校验并归一化规则配置，未注册类型直接报错 |
-| `DictTypeStrategy` | `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy` | 按字典类型封装展示加密支持范围、配置校验与读取/回写规则；未注册类型由 `DefaultDictTypeStrategy` 兜底且不允许展示加密 |
-| `DictTypeService` | `auth-rbac` 自带 | 按字典类型解析 `DictTypeStrategy` 并分发校验、读取脱敏与回写保护判断 |
+| `DictDefineService`、`DictValueService` | `dict-core` 提供 | 通用字典定义/值服务，由 `dict-spring-boot-starter` 自动装配；RBAC 控制器与组织服务调用它们 |
+| `DictTypeStrategy` | `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy` | RBAC 注册的字典类型展示策略：USER 仅 TEXT/NUMBER 可展示加密，DEPT/ROLE 拒绝展示加密；宿主自定义 Bean 可扩展 |
 
 `auth-rbac` 不提供 `AuthCurrentUserContextHolder`，也不提供 `PasswordEncoder`。只用本模块时这两个 Bean 需要使用方自己声明；接 Spring Security 登录态时由 [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md) 提供默认实现。
 
@@ -59,7 +54,7 @@
 | `/rbac/dept/add`、`update`、`delete` | 新增、修改（上级校验、禁止成环、仅允许一个根部门，可带 `dicts`）、删除（有子部门或成员时拒绝；成功时清理字典值） |
 | `/rbac/dept/user/list` | 查询部门直属成员（含部门摘要） |
 | `/rbac/dict/list`、`/rbac/dict/page` | 数据字典定义列表与分页（可按 `type` 过滤，不返回字典值） |
-| `/rbac/dict/add`、`update`、`delete` | 新增、修改（可改 `name`/`remark`/大小限制/`options`/`displayEncrypted`/`maskConfig`/`defaultValue`，`type`/`code`/`storageEncrypted` 不可改）、删除（清理该定义的全部值）；`type` 为 `USER`/`DEPT`/`ROLE`，值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`；`displayEncrypted` 仅 `USER` 的 `TEXT`/`NUMBER` 支持 |
+| `/rbac/dict/add`、`update`、`delete` | 新增、修改（可改 `name`/`remark`/大小限制/`options`/`displayEncrypted`/`maskConfig`/`defaultValue`，`type`/`code`/`storageEncrypted` 不可改）、删除（清理该定义的全部值）；`type` 为任意非空业务类型码（`USER`/`DEPT`/`ROLE` 预置展示策略），值类型为 `TEXT`/`NUMBER`/`LIST`/`BOOLEAN`；`displayEncrypted` 仅 `USER` 的 `TEXT`/`NUMBER` 支持 |
 | `/menu/api/tree` | API 菜单树（含权限） |
 | `/menu/api/update` | 更新菜单名称、备注、权限类型、父节点与权限；请求路径不可改 |
 | `/menu/route/tree` | 前端路由树 |
@@ -72,7 +67,7 @@
 
 ## 数据表
 
-依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) 的 12 张表；表关系、权限串编码与部门继承语义见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md)。
+RBAC 表依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) 的 10 张表及视图；数据字典表依赖独立模块的 [relation/dict/dict.sql](../../relation/dict/dict.sql) 的 2 张表。接入时先执行 `relation/dict/dict.sql`，再执行 `relation/auth-rbac/auth-rbac.sql`；表关系、权限串编码与部门继承语义见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md)。
 
 用户-部门与角色-用户关联通过 `RbacOrganizationService` 维护：如果用户有部门归属，则必须至少关联一个部门，且有且只有一个主要部门（`is_primary=1`）；两类关联保存均为事务内去重全量替换。删除用户或角色会清理对应关联行；删除部门前校验子部门与直属成员，修改部门上级时禁止自引用与成环。
 
@@ -95,15 +90,17 @@
 - 换菜单实现或缓存：实现 `SysAuthMenuComposite` 或 `AuthMenuStore`。
 - 换菜单鉴权：实现 `AuthMenuHandler`；`RbacAnnotationAuthHandler` 会在使用方已提供时让位。
 - 换数据权限存储：实现 `AuthDataHandler`；默认 `JdbcAuthDataHandler` 会在使用方已提供时让位。
-- 换某类型字典值存储：实现 `DictValueStrategy` 并声明为 Bean，按 `supports(type)` 接管，默认实现让位。
+- 换某类型字典值存储：在 [dict 模块](../../dict/dict-core/README.md) 实现 `com.cu.framework.dict.DictValueStrategy` 并声明为 Bean，按 `supports(type)` 接管，默认实现让位。
 - 换数据字典加密实现：实现 `TextCipher` 并声明为 Bean，替换默认 `AesGcmCipher`。
-- 扩展脱敏规则类型：实现 `DictMaskStrategy` 并声明为 Bean，按 `type()` 提供新的规则码，`normalize`/`mask` 自行校验配置与转换结果。
-- 扩展字典类型策略：实现 `DictTypeStrategy` 并声明为 Bean，按 `type()` 对应字典类型封装类型专属规则（展示加密支持范围、配置校验、读取脱敏与回写保护）；宿主自定义字典类型未注册策略时使用兜底策略，不允许开启展示加密。
+- 扩展脱敏规则类型：在 [dict 模块](../../dict/dict-core/README.md) 实现 `DictMaskStrategy` 并声明为 Bean，按 `type()` 提供新的规则码，`normalize`/`mask` 自行校验配置与转换结果。
+- 扩展字典类型策略：实现 `com.cu.framework.dict.DictTypeStrategy` 并声明为 Bean，按 `type()` 对应字典类型封装类型专属规则（展示加密支持范围、配置校验、读取脱敏与回写保护）；宿主自定义字典类型未注册策略时使用兜底策略，不允许开启展示加密。
 - 自定义权限维度（岗位等）：见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md#新增一个权限维度以岗位为例)。
 
 ## 相关文档
 
 - [auth 总览](../README.md)
+- [dict-core 通用数据字典](../../dict/dict-core/README.md)
+- [dict-spring-boot-starter](../../dict/dict-spring-boot-starter/README.md)
 - [RBAC 模型与扩展](../docs/rbac-and-extension.md)
 - [权限注解与权限编辑](../docs/annotations.md)
 - [auth-rbac-spring-boot-starter](../auth-rbac-spring-boot-starter/README.md)

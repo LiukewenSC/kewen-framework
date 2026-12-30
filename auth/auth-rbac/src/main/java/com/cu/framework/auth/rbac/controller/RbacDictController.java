@@ -2,10 +2,10 @@ package com.cu.framework.auth.rbac.controller;
 
 import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
-import com.cu.framework.auth.rbac.dict.RbacDictService;
-import com.cu.framework.auth.rbac.model.req.DictDefineAddReq;
-import com.cu.framework.auth.rbac.model.req.DictDefineUpdateReq;
-import com.cu.framework.auth.rbac.model.resp.DictDefineResp;
+import com.cu.framework.dict.DictDefineService;
+import com.cu.framework.dict.model.req.DictDefineAddReq;
+import com.cu.framework.dict.model.req.DictDefineUpdateReq;
+import com.cu.framework.dict.model.resp.DictDefineResp;
 import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.IdReq;
 import com.cu.framework.basic.model.PageReq;
@@ -34,10 +34,10 @@ import java.util.List;
 @AuthMenuDoc(name = "数据字典")
 public class RbacDictController {
 
-    private final RbacDictService rbacDictService;
+    private final DictDefineService dictDefineService;
 
-    public RbacDictController(final RbacDictService rbacDictService) {
-        this.rbacDictService = rbacDictService;
+    public RbacDictController(final DictDefineService dictDefineService) {
+        this.dictDefineService = dictDefineService;
     }
 
     /**
@@ -50,7 +50,7 @@ public class RbacDictController {
     @AuthMenu
     @AuthMenuDoc(name = "字典定义列表")
     public Result<List<DictDefineResp>> list(@RequestParam(value = "type", required = false) String type) {
-        return Result.success(rbacDictService.list(type));
+        return Result.success(dictDefineService.list(type));
     }
 
     /**
@@ -65,7 +65,7 @@ public class RbacDictController {
     @AuthMenuDoc(name = "字典定义分页")
     public Result<PageResult<DictDefineResp>> page(@Validated PageReq pageReq,
                                                   @RequestParam(value = "type", required = false) String type) {
-        return Result.success(rbacDictService.page(pageReq, type));
+        return Result.success(dictDefineService.page(pageReq, type));
     }
 
     /**
@@ -78,7 +78,7 @@ public class RbacDictController {
     @AuthMenu
     @AuthMenuDoc(name = "新增字典定义")
     public Result<Boolean> add(@RequestBody @Validated DictDefineAddReq req) {
-        return Result.success(rbacDictService.add(req));
+        return Result.success(dictDefineService.add(req));
     }
 
     /**
@@ -91,7 +91,7 @@ public class RbacDictController {
     @AuthMenu
     @AuthMenuDoc(name = "修改字典定义")
     public Result<Boolean> update(@RequestBody @Validated DictDefineUpdateReq req) {
-        return Result.success(rbacDictService.update(req));
+        return Result.success(dictDefineService.update(req));
     }
 
     /**
@@ -107,6 +107,6 @@ public class RbacDictController {
         if (idReq == null) {
             throw new BizException("请求不能为空");
         }
-        return Result.success(rbacDictService.delete(idReq.getId()));
+        return Result.success(dictDefineService.delete(idReq.getId()));
     }
 }

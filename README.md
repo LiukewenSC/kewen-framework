@@ -35,6 +35,7 @@ Kewen Framework 是一个 Java + Spring Boot 多模块框架，专注解决企�
 | 数据操作 | `@AuthDataOperation` 收集 `DataIdCarrier` 交出的 ID，逐个判定，全部命中才放行 | 可用 |
 | 权限编辑 | `AuthDataAdaptor` 命令式编辑 / 读取 / 删除某条数据的权限 | 可用；旧 `@AuthDataAuthEdit` 已移除 |
 | 默认 RBAC | 用户-部门-角色-菜单，`RELATIONDEPT` 只覆盖严格子孙部门 | 可用 |
+| 数据字典 | 独立 `dict` 模块：定义驱动的对象扩展值，开放类型、存储/脱敏 SPI、可选加密；RBAC 集成保留 `/rbac/dict` 与 `dicts` 联动 | 可用 |
 | 账号密码登录 | JSON 登录、会话并发控制、统一 `SecurityUser` | 可用；`remember-me` 当前未接线 |
 | OAuth2 / OIDC | 授权码模式，OIDC 支持 discovery / JWKS / ID Token 校验 | 可用；OIDC 登出未接线 |
 | SAML2 | SP 发起、metadata 解析、SP Metadata 端点、SLO | 可用；只文档化 SP 发起 |
@@ -62,6 +63,8 @@ Kewen Framework 是一个 Java + Spring Boot 多模块框架，专注解决企�
 | --- | --- | --- |
 | `basic` | 统一响应、异常、trace、请求日志与工具类 | [basic/README.md](basic/README.md) |
 | `basic-support` | 请求日志落库、方糖通知、MyBatis-Plus 分页工具 | [basic-support/README.md](basic-support/README.md) |
+| `dict/dict-core` | 独立数据字典内核：定义/值服务、开放类型、策略 SPI、脱敏与加密 | [README](dict/dict-core/README.md) |
+| `dict/dict-spring-boot-starter` | 数据字典自动装配（不注册管理 Controller） | [README](dict/dict-spring-boot-starter/README.md) |
 | `boot/basic-spring-boot-starter` | 基础 Web 能力的自动装配 | [README](boot/basic-spring-boot-starter/README.md) |
 | `boot/login-security-spring-boot-starter` | 账号密码、OAuth2 / OIDC / SAML2 登录 | [README](boot/login-security-spring-boot-starter/README.md) |
 | `boot/storage-spring-boot-starter` | 七牛文件存储 | [README](boot/storage-spring-boot-starter/README.md) |
@@ -78,15 +81,17 @@ Kewen Framework 是一个 Java + Spring Boot 多模块框架，专注解决企�
 | `sample/basic-boot-sample` | 基础 Web 能力示例 | [README](sample/basic-boot-sample/README.md) |
 | `sample/storage-boot-sample` | 七牛存储接入示例 | [README](sample/storage-boot-sample/README.md) |
 | `sample/tenant-boot-sample` | 多租户上下文示例 | [README](sample/tenant-boot-sample/README.md) |
+| `sample/dict-boot-sample` | 不依赖 auth 的独立数据字典示例 | [README](sample/dict-boot-sample/README.md) |
 | `other/code-generator` | MyBatis-Plus 代码生成器 | [README](other/code-generator/README.md) |
 
 ```text
 kewen-framework/
 +-- basic/                 基础库
 +-- basic-support/         持久化与通知扩展
++-- dict/                  独立数据字典内核与 starter
 +-- boot/                  4 个 Spring Boot Starter
 +-- auth/                  core、rbac 与 3 个 starter
-+-- sample/                7 个可运行示例
++-- sample/                8 个可运行示例
 +-- other/code-generator/  代码生成器
 +-- relation/              框架 DDL（示例 DDL 仍在 sample/*/sql/）
 +-- docs/                  全量配置参考与决策记录
@@ -118,7 +123,7 @@ curl -H "X-Demo-User: admin" "http://localhost:8081/meetingRoom/page?page=1&size
 
 - 数据库默认库名 `kf_sample_auth_rbac`；`scripts/sample-run.sh` 每次先调用 `db-init.sh` 幂等初始化，不清库、不重复种子；`--reset --yes` 才删库重建；`scripts/sample-stop.sh --sample auth-rbac` 停止。
 - 身份由 `X-Demo-User` 声明，不带时回落到 `admin`；换 `admin2` / `subordinate` / `outsider` 可以观察部门继承的差异。
-- 启动脚本支持全部 7 个示例：`auth-core`(8082)、`auth-rbac`(8081)、`auth-rbac-security`(8083)、`basic`/`login`/`storage`/`tenant`(8080)。前 6 个会初始化各自的独立 MySQL 库与所需 SQL（`basic` 请求日志落 `sys_request_log`）；`tenant` 只创建空库、不建表，同样由脚本启动。
+- 启动脚本支持全部 8 个示例：`auth-core`(8082)、`auth-rbac`(8081)、`auth-rbac-security`(8083)、`dict`(8084)、`basic`/`login`/`storage`/`tenant`(8080)。前 7 个会初始化各自的独立 MySQL 库与所需 SQL（`auth-rbac` 系示例需要 `relation/dict/dict.sql` 与 `relation/auth-rbac/auth-rbac.sql`）；`tenant` 只创建空库、不建表，同样由脚本启动。
 - 全部示例只使用 MySQL 8；应用启动期不执行任何建表或种子 SQL。详细命令与 `config.properties` 见 [scripts/README.md](scripts/README.md)。
 
 登录示例：
@@ -192,7 +197,7 @@ bash scripts/sample-run.sh --sample login
 - **parent 不是 `spring-boot-starter-parent` 时，自己开启 `-parameters` 编译参数**（`maven-compiler-plugin` 的 `<parameters>true</parameters>`）。不写名称的 `@RequestParam` 等注解在运行期才报参数名解析失败，编译期没有任何提示。
 - **`cu-parent` 是框架自身构建用的聚合与约定父 POM，外部项目不需要继承它**；缺它不影响接入，版本表已由 BOM 提供。
 
-1. 执行 [relation/auth-rbac/auth-rbac.sql](relation/auth-rbac/auth-rbac.sql) 建权限表。
+1. 先执行 [relation/dict/dict.sql](relation/dict/dict.sql) 建通用数据字典表，再执行 [relation/auth-rbac/auth-rbac.sql](relation/auth-rbac/auth-rbac.sql) 建权限表。
 2. 使用 MySQL 持久化会话时，执行 [relation/login-security/spring-session-mysql.sql](relation/login-security/spring-session-mysql.sql)，并设置 `spring.session.jdbc.initialize-schema: never`。
 3. 配数据源与 `cu.security.current-user-url`（默认 `/currentUser`），准备 `sys_user` / `sys_user_credential` 等用户数据。
 4. 启动后 `POST /login`（JSON）登录，`GET /currentUser` 取当前用户。

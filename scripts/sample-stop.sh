@@ -21,7 +21,7 @@ usage() {
 
 选项:
   --sample <name>  只停止指定示例（可选值：$(sample_names_joined)）
-  --all            停止全部 6 个示例中当前记录的进程
+  --all            停止全部 8 个示例中当前记录的进程
   -h, --help       显示本帮助
 
 不传 --sample / --all 时等同于 --all。

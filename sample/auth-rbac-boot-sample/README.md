@@ -22,9 +22,10 @@ bash scripts/sample-stop.sh --sample auth-rbac                # 停止
 
 数据库默认 `127.0.0.1:3306/root/root`、库名 `kf_sample_auth_rbac`（可在 `sample/config.properties` 覆盖）。初始化顺序：
 
-1. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)
-2. 本模块 `sql/schema.sql`
-3. 本模块 `sql/sample.sql`
+1. [relation/dict/dict.sql](../../relation/dict/dict.sql)（通用数据字典表）
+2. [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)（RBAC 表与视图）
+3. 本模块 `sql/schema.sql`
+4. 本模块 `sql/sample.sql`
 
 本示例未启用登录会话，初始化清单不包含会话表；如后续启用 JDBC 会话，执行 [relation/login-security/spring-session-mysql.sql](../../relation/login-security/spring-session-mysql.sql) 并保持 `spring.session.jdbc.initialize-schema: never`。应用启动期不执行任何 SQL。`scripts/check-sql-mysql.sh` 会在真实 MySQL 临时库上校验上述脚本可重复执行且删除的种子不复活。
 
@@ -49,7 +50,8 @@ curl -H "X-Demo-User: admin" http://localhost:8081/meetingRoom/page
 
 | 脚本 | 内容 |
 | --- | --- |
-| [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) | 权限框架与数据字典 12 张表 + `view_menu_api_auth` 视图（`CREATE TABLE IF NOT EXISTS` / `CREATE OR REPLACE VIEW`） |
+| [relation/dict/dict.sql](../../relation/dict/dict.sql) | 通用数据字典 2 张表：`sys_dict_define`、`sys_dict_value` |
+| [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql) | RBAC 权限框架 10 张表 + `view_menu_api_auth` 视图（`CREATE TABLE IF NOT EXISTS` / `CREATE OR REPLACE VIEW`） |
 | `sql/schema.sql` | 示例业务表 `meeting_room`、`testauth_annotation_business` 与种子守卫表 `seed_state` |
 | `sql/sample.sql` | 上述两表与框架表的幂等种子，整份归入 `seed_state` 种子组 `auth-rbac-demo-v1` |
 
