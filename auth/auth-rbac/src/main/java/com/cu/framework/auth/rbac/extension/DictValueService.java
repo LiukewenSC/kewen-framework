@@ -1,6 +1,7 @@
 package com.cu.framework.auth.rbac.extension;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
 import com.cu.framework.basic.crypto.TextCipher;
@@ -32,14 +33,17 @@ public class DictValueService {
     private final DefaultDictValueStrategy defaultDictValueStrategy;
     private final List<DictValueStrategy> customStrategies;
     private final TextCipher textCipher;
+    private final DictMaskService dictMaskService;
 
     public DictValueService(SysDictDefineMpService sysDictDefineMpService,
                             DefaultDictValueStrategy defaultDictValueStrategy,
                             List<DictValueStrategy> strategies,
-                            TextCipher textCipher) {
+                            TextCipher textCipher,
+                            DictMaskService dictMaskService) {
         this.sysDictDefineMpService = sysDictDefineMpService;
         this.defaultDictValueStrategy = defaultDictValueStrategy;
         this.textCipher = textCipher;
+        this.dictMaskService = dictMaskService;
         List<DictValueStrategy> customs = new ArrayList<>();
         if (strategies != null) {
             for (DictValueStrategy strategy : strategies) {
@@ -66,7 +70,7 @@ public class DictValueService {
     }
 
     /**
-     * 按业务类型全量替换目标对象的字典值。
+     * 按业务类型全量替换目标对象的字典值（新增路径不启用脱敏回写保护）。
      * dicts 为 null 时不做任何修改；传映射（含空映射）时按 type 全量替换：
      * 出现的 code 经定义校验与规范化后保存或覆盖，未出现的已存值删除；
      * 值为 null、空白，或规范化后等于当前默认值的 code 按未覆盖处理并清除显式值；
@@ -77,6 +81,24 @@ public class DictValueService {
      * @param dicts    code -> 字符串值
      */
     public void replaceValues(String type, Long targetId, Map<String, String> dicts) {
+        replaceValues(type, targetId, dicts, false);
+    }
+
+    /**
+     * 按业务类型全量替换目标对象的字典值（修改路径启用展示加密脱敏回写保护）。
+     * 展示加密 USER 定义的提交值等于当前生效值（已存值解密后或默认值）的脱敏形态时，
+     * 视为未修改并保留原值，不校验不写入，也不因未出现在 upserts 中而被删除。
+     *
+     * @param type     字典类型
+     * @param targetId 目标对象 ID
+     * @param dicts    code -> 字符串值
+     */
+    public void replaceValuesOnUpdate(String type, Long targetId, Map<String, String> dicts) {
+        replaceValues(type, targetId, dicts, true);
+    }
+
+    private void replaceValues(String type, Long targetId, Map<String, String> dicts,
+                               boolean protectMaskedEcho) {
         if (dicts == null) {
             return;
         }
@@ -88,27 +110,6 @@ public class DictValueService {
         Map<String, ResolvedDefine> definesByCode = new HashMap<>();
         for (ResolvedDefine resolved : resolvedDefines) {
             definesByCode.put(resolved.define.getCode(), resolved);
-        }
-        Map<Long, String> upserts = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : dicts.entrySet()) {
-            String code = entry.getKey();
-            if (DictValueRules.isBlank(code)) {
-                throw new BizException("字典编码不能为空");
-            }
-            ResolvedDefine resolved = definesByCode.get(code);
-            if (resolved == null) {
-                throw new BizException("字典编码不存在或类型不匹配: " + code);
-            }
-            String normalized = DictValueRules.normalizeValue(resolved.spec, entry.getValue());
-            if (normalized == null) {
-                continue;
-            }
-            if (normalized.equals(resolved.defaultValue)) {
-                continue;
-            }
-            boolean encrypted = Boolean.TRUE.equals(resolved.define.getEncrypted());
-            String stored = encrypted ? encrypt(normalized) : normalized;
-            upserts.put(resolved.define.getId(), stored);
         }
         Map<Long, String> existing = Collections.emptyMap();
         if (!resolvedDefines.isEmpty()) {
@@ -122,20 +123,64 @@ public class DictValueService {
                 }
             }
         }
+        Map<Long, String> upserts = new LinkedHashMap<>();
+        Set<Long> keptDictIds = new LinkedHashSet<>();
+        for (Map.Entry<String, String> entry : dicts.entrySet()) {
+            String code = entry.getKey();
+            if (DictValueRules.isBlank(code)) {
+                throw new BizException("字典编码不能为空");
+            }
+            ResolvedDefine resolved = definesByCode.get(code);
+            if (resolved == null) {
+                throw new BizException("字典编码不存在或类型不匹配: " + code);
+            }
+            if (protectMaskedEcho && isMaskedEcho(resolved, existing.get(resolved.define.getId()),
+                    entry.getValue())) {
+                keptDictIds.add(resolved.define.getId());
+                continue;
+            }
+            String normalized = DictValueRules.normalizeValue(resolved.spec, entry.getValue());
+            if (normalized == null) {
+                continue;
+            }
+            if (normalized.equals(resolved.defaultValue)) {
+                continue;
+            }
+            boolean encrypted = Boolean.TRUE.equals(resolved.define.getStorageEncrypted());
+            String stored = encrypted ? encrypt(normalized) : normalized;
+            upserts.put(resolved.define.getId(), stored);
+        }
         for (Map.Entry<Long, String> entry : upserts.entrySet()) {
             strategy.save(entry.getKey(), targetId, entry.getValue());
         }
         for (Long existingDictId : new ArrayList<>(existing.keySet())) {
-            if (!upserts.containsKey(existingDictId)) {
+            if (!upserts.containsKey(existingDictId) && !keptDictIds.contains(existingDictId)) {
                 strategy.delete(existingDictId, targetId);
             }
         }
     }
 
+    private boolean isMaskedEcho(ResolvedDefine resolved, String currentStored, String submitted) {
+        if (!Boolean.TRUE.equals(resolved.define.getDisplayEncrypted())
+                || DictValueRules.isBlank(submitted)) {
+            return false;
+        }
+        String currentPlain = readStoredValue(resolved.define, currentStored);
+        String currentEffective = !DictValueRules.isBlank(currentPlain) ? currentPlain : resolved.defaultValue;
+        if (DictValueRules.isBlank(currentEffective)) {
+            return false;
+        }
+        if (dictMaskService == null) {
+            throw new BizException("脱敏服务未配置");
+        }
+        DictMaskConfig maskConfig = DictValueRules.deserializeMaskConfig(resolved.define.getMaskConfig());
+        return submitted.equals(dictMaskService.mask(maskConfig, currentEffective));
+    }
+
     /**
      * 批量装配目标对象的字典值映射：targetId -> (code -> value)。
      * 已保存值优先（加密定义先解密），否则返回非空默认值；空白值与无默认值的未保存定义不出现。
-     * 即使策略没有返回任何值，只要存在默认值也必须为目标生成映射。
+     * 开启展示加密的定义返回生效值的脱敏形态；即使策略没有返回任何值，只要存在默认值也必须为目标生成映射。
      *
      * @param type      字典类型
      * @param targetIds 目标对象 ID 集合
@@ -148,8 +193,9 @@ public class DictValueService {
     /**
      * 批量装配目标对象的字典值映射，可按编码过滤需要读取的定义。
      * 已保存值优先（加密定义先解密），否则返回非空默认值；空白值与无默认值的未保存定义不出现。
-     * codes 为 null 时读取该类型全部定义；codes 非 null 时只解析、读取并解密命中的定义，
-     * 未请求的定义不会被访问或解密。codes 为空或全部空白时返回空映射。
+     * 开启展示加密的定义返回生效值的脱敏形态。codes 为 null 时读取该类型全部定义；
+     * codes 非 null 时只解析、读取并解密命中的定义，未请求的定义不会被访问或解密。
+     * codes 为空或全部空白时返回空映射。
      *
      * @param type      字典类型
      * @param targetIds 目标对象 ID 集合
@@ -158,6 +204,48 @@ public class DictValueService {
      */
     public Map<Long, Map<String, String>> mapValuesByTargets(String type, Collection<Long> targetIds,
                                                              Collection<String> codes) {
+        return mapValuesByTargets(type, targetIds, codes, true);
+    }
+
+    /**
+     * 读取单个目标对象按编码过滤后的字典值映射，开启展示加密的定义返回脱敏形态。
+     *
+     * @param type     字典类型
+     * @param targetId 目标对象 ID
+     * @param codes    需要读取的字典编码集合，null 表示不过滤
+     * @return code -> value 映射，无有效值返回空映射
+     */
+    public Map<String, String> mapValuesByTarget(String type, Long targetId, Collection<String> codes) {
+        if (targetId == null) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Map<String, String>> mapped =
+                mapValuesByTargets(type, Collections.singletonList(targetId), codes, true);
+        Map<String, String> values = mapped.get(targetId);
+        return values == null ? Collections.emptyMap() : values;
+    }
+
+    /**
+     * 读取单个目标对象的明文字典值映射，不应用展示脱敏。
+     * 仅用于本人专用明文通道（/currentUser/dicts）；通用详情读取必须使用脱敏方法。
+     *
+     * @param type     字典类型
+     * @param targetId 目标对象 ID
+     * @param codes    需要读取的字典编码集合，null 表示不过滤
+     * @return code -> value 明文映射，无有效值返回空映射
+     */
+    public Map<String, String> mapPlainValuesByTarget(String type, Long targetId, Collection<String> codes) {
+        if (targetId == null) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Map<String, String>> mapped =
+                mapValuesByTargets(type, Collections.singletonList(targetId), codes, false);
+        Map<String, String> values = mapped.get(targetId);
+        return values == null ? Collections.emptyMap() : values;
+    }
+
+    private Map<Long, Map<String, String>> mapValuesByTargets(String type, Collection<Long> targetIds,
+                                                              Collection<String> codes, boolean applyDisplayMask) {
         if (targetIds == null || targetIds.isEmpty()) {
             return Collections.emptyMap();
         }
@@ -183,6 +271,9 @@ public class DictValueService {
                 String plain = readStoredValue(resolved.define, stored);
                 String effective = !DictValueRules.isBlank(plain) ? plain : resolved.defaultValue;
                 if (!DictValueRules.isBlank(effective)) {
+                    if (applyDisplayMask) {
+                        effective = applyDisplayMask(resolved.define, effective);
+                    }
                     values.put(resolved.define.getCode(), effective);
                 }
             }
@@ -191,24 +282,6 @@ public class DictValueService {
             }
         }
         return result;
-    }
-
-    /**
-     * 读取单个目标对象按编码过滤后的字典值映射。
-     *
-     * @param type     字典类型
-     * @param targetId 目标对象 ID
-     * @param codes    需要读取的字典编码集合，null 表示不过滤
-     * @return code -> value 映射，无有效值返回空映射
-     */
-    public Map<String, String> mapValuesByTarget(String type, Long targetId, Collection<String> codes) {
-        if (targetId == null) {
-            return Collections.emptyMap();
-        }
-        Map<Long, Map<String, String>> mapped =
-                mapValuesByTargets(type, Collections.singletonList(targetId), codes);
-        Map<String, String> values = mapped.get(targetId);
-        return values == null ? Collections.emptyMap() : values;
     }
 
     /**
@@ -296,10 +369,21 @@ public class DictValueService {
         if (DictValueRules.isBlank(stored)) {
             return null;
         }
-        if (Boolean.TRUE.equals(define.getEncrypted())) {
+        if (Boolean.TRUE.equals(define.getStorageEncrypted())) {
             return decrypt(stored);
         }
         return stored;
+    }
+
+    private String applyDisplayMask(SysDictDefine define, String value) {
+        if (!Boolean.TRUE.equals(define.getDisplayEncrypted())) {
+            return value;
+        }
+        if (dictMaskService == null) {
+            throw new BizException("脱敏服务未配置");
+        }
+        DictMaskConfig maskConfig = DictValueRules.deserializeMaskConfig(define.getMaskConfig());
+        return dictMaskService.mask(maskConfig, value);
     }
 
     private String encrypt(String plaintext) {

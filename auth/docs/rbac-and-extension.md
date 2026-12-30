@@ -128,7 +128,15 @@
 - 值的校验、规范化、默认值兜底、相等归一化与加解密统一由 `DictValueService` 处理；`DictValueStrategy` 只负责存取原始字符串（未加密为明文，加密为密文），不感知加密实现。
 - 值的读、写、删按 `type` 选择 `DictValueStrategy`：自定义策略 Bean 优先，默认策略 `DefaultDictValueStrategy` 兜底读写 `sys_dict_value`；多个自定义策略按 `@Order` 取第一个。
 - 把某类型（如 `USER`）的值拆到独立表：新增一个 `DictValueStrategy` 实现并声明为 Bean，使 `supports("USER")` 返回 `true`；再把存量 `sys_dict_value` 中该类型定义对应的行迁移到新存储。业务端点与字典定义接口无需改动。
-- 加密定义（`encrypted=true`）的字典值与默认值经独立 `TextCipher` 加解密，默认实现是 `basic` 模块 `com.cu.framework.basic.crypto` 包下的 `AesGcmCipher`（AES-256-GCM 与带版本的密文格式），由 `basic-spring-boot-starter` 的 `CryptoConfig` 注册 Bean；密钥通过 `cu.crypto.text-cipher-key` 配置（Base64 编码的 32 字节）。宿主声明自定义 `TextCipher` Bean 即可完全替换默认实现，字典校验、存储策略与接口无需修改；密钥缺失、密文损坏或解密失败直接报错，不回退明文。
+- 存储加密定义（`storageEncrypted=true`）的字典值与默认值经独立 `TextCipher` 加解密，默认实现是 `basic` 模块 `com.cu.framework.basic.crypto` 包下的 `AesGcmCipher`（AES-256-GCM 与带版本的密文格式），由 `basic-spring-boot-starter` 的 `CryptoConfig` 注册 Bean；密钥通过 `cu.crypto.text-cipher-key` 配置（Base64 编码的 32 字节）。宿主声明自定义 `TextCipher` Bean 即可完全替换默认实现，字典校验、存储策略与接口无需修改；存储加密只保护落库数据，响应是否脱敏由展示加密独立控制；密钥缺失、密文损坏或解密失败直接报错，不回退明文。
+
+### 数据字典展示脱敏策略
+
+- `DictMaskStrategy` 负责单个脱敏规则类型：`type()` 返回规则码，`normalize(DictMaskConfig)` 校验并规范化规则配置，`mask(DictMaskConfig, String)` 把原始字符串转换为脱敏字符串；策略只处理字符串与规则配置，不接触字典存储与 `TextCipher`。
+- 默认策略 Bean 覆盖 `PHONE`、`EMAIL`、`NAME`、`ID_CARD` 与 `CUSTOM(prefix,suffix)`，由 `auth-rbac-spring-boot-starter` 的 `AuthRbacConfig` 注册；`DictMaskService` 按 `@Order` 收集所有 `DictMaskStrategy` Bean，按规则类型匹配并拒绝未注册类型。
+- 扩展新规则类型：声明一个 `DictMaskStrategy` Bean，返回新的规则码并在 `normalize` 中校验自己的 `DictMaskConfig`，在 `mask` 中完成转换；定义新增/修改校验与读取脱敏会自动识别，无需修改字典定义管理或值服务。若与内置规则类型同名，优先级更高的 Bean 生效。
+- 读取分流：通用读取方法（`DictValueService.mapValuesByTargets` / `mapValuesByTarget`）对开启展示加密的 USER 定义返回生效值（已存值解密后或默认值）的脱敏形态，覆盖 `/rbac/user/detail/list|page`、`/rbac/dept/user/list` 与 `/rbac/role/user/list`，对管理员和本人一致；`mapPlainValuesByTarget` 是显式明文入口，仅由 `/currentUser/dicts` 调用，且始终以登录态用户本人为目标。展示加密定义在通用读取中若规则未注册、配置损坏或脱敏服务缺失直接报错，不回退明文。
+- 脱敏回写保护：用户修改路径调用 `replaceValuesOnUpdate`，其余新增与部门/角色调用沿用 `replaceValues` 不启用保护。对展示加密 USER 定义，提交的原始值在校验与规范化之前先与当前生效值（已存值解密后或默认值）的脱敏形态比较：相等时视为未修改，保留原显式值或保持默认值兜底，并排除在全量替换的删除差集之外；空白仍按清除处理，其他值按新明文校验保存。当前值查询复用全量替换原有的 `listValues` 读取，不增加查询次数。
 
 ## 相关文档
 

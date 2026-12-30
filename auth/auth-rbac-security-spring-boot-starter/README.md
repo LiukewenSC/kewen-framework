@@ -77,7 +77,7 @@ curl http://localhost:8080/currentUser --cookie cookie.txt
 curl "http://localhost:8080/currentUser/dicts?codes=code1,code2" --cookie cookie.txt
 ```
 
-登录成功返回 JSON 并带回会话 Cookie；`/currentUser` 返回当前用户，未登录时由安全异常 advice 返回未登录语义；`/currentUser/dicts` 返回当前登录用户本人指定 `USER` 字典的有效值映射。
+登录成功返回 JSON 并带回会话 Cookie；`/currentUser` 返回当前用户，未登录时由安全异常 advice 返回未登录语义；`/currentUser/dicts` 返回当前登录用户本人指定 `USER` 字典的有效值映射（即使定义开启展示加密也返回未脱敏明文，是 USER 字典的本人明文唯一出口）。
 
 ## 自动装配
 
@@ -102,7 +102,7 @@ curl "http://localhost:8080/currentUser/dicts?codes=code1,code2" --cookie cookie
 
 - 依赖 `auth-rbac-spring-boot-starter` 与 `login-security-spring-boot-starter`。
 - 需要 `SysUserComposite` 能按用户名返回 `UserAuthObject`；默认实现从 `sys_user*` 装载。
-- 读取 `cu.security.current-user-url` 的 `RbacCurrentUserEndpoint`：`GET /currentUser` 只返回身份信息，不含密码；`GET ${cu.security.current-user-url:/currentUser}/dicts?codes=...` 读取当前登录用户本人指定 `USER` 字典的有效值。`codes` 为逗号分隔的字典编码；端点只要求已登录、不挂 `@AuthMenu`（不要求 `/rbac/dict` 菜单权限），始终使用 `SecurityUserContext` 的当前用户 id，不接受客户端传入用户/目标标识。只返回请求编码中的有效值（已保存值优先，否则非空默认值），未请求或无关定义不会被解密；加密读取失败按业务错误返回且不回退明文。
+- 读取 `cu.security.current-user-url` 的 `RbacCurrentUserEndpoint`：`GET /currentUser` 只返回身份信息，不含密码；`GET ${cu.security.current-user-url:/currentUser}/dicts?codes=...` 读取当前登录用户本人指定 `USER` 字典的有效值。`codes` 为逗号分隔的字典编码；端点只要求已登录、不挂 `@AuthMenu`（不要求 `/rbac/dict` 菜单权限），始终使用 `SecurityUserContext` 的当前用户 id，不接受客户端传入用户/目标标识。只返回请求编码中的有效值（已保存值优先，否则非空默认值），未请求或无关定义不会被解密；存储加密定义解密后返回明文，展示加密定义也返回明文不脱敏，该端点是 USER 字典明文唯一出口；加密读取失败按业务错误返回且不回退明文。
 - `RbacCurrentUserController`（来自 `auth-rbac`）另外提供 `/currentUser/routeMenus` 与 `/currentUser/updatePassword`。
 - 当前用户与权限在登录时装载为会话快照；改权限或资料后需要重新登录才生效。
 - 密码编码器由登录 starter 提供；库中密码不是带前缀的编码格式时自行声明 `PasswordEncoder`。

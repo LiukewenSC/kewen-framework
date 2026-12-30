@@ -1,5 +1,6 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.req.DeptAddReq;
 import com.cu.framework.auth.rbac.model.req.DeptUpdateReq;
 import com.cu.framework.auth.rbac.model.req.RoleAddReq;
@@ -7,6 +8,7 @@ import com.cu.framework.auth.rbac.model.req.RoleUpdateReq;
 import com.cu.framework.auth.rbac.model.req.UserAddReq;
 import com.cu.framework.auth.rbac.model.req.UserUpdateReq;
 import com.cu.framework.auth.rbac.model.resp.DeptResp;
+import com.cu.framework.auth.rbac.model.resp.DictDefineResp;
 import com.cu.framework.auth.rbac.model.resp.RoleResp;
 import com.cu.framework.auth.rbac.model.resp.UserResp;
 import com.cu.framework.auth.rbac.mp.entity.SysDept;
@@ -59,19 +61,30 @@ public class RbacOrganizationDictionaryTest {
         String lastReplaceType;
         Long lastReplaceTarget;
         Map<String, String> lastReplaceDicts;
+        boolean lastReplaceProtected;
         String lastDeleteType;
         Long lastDeleteTarget;
 
         RecordingDictValueService() {
-            super(null, null, null, null);
+            super(null, null, null, null, null);
         }
 
         @Override
         public void replaceValues(String type, Long targetId, Map<String, String> dicts) {
+            recordReplace(type, targetId, dicts, false);
+        }
+
+        @Override
+        public void replaceValuesOnUpdate(String type, Long targetId, Map<String, String> dicts) {
+            recordReplace(type, targetId, dicts, true);
+        }
+
+        private void recordReplace(String type, Long targetId, Map<String, String> dicts, boolean protect) {
             replaceCalls.add(type + ":" + targetId);
             lastReplaceType = type;
             lastReplaceTarget = targetId;
             lastReplaceDicts = dicts;
+            lastReplaceProtected = protect;
         }
 
         @Override
@@ -209,6 +222,7 @@ public class RbacOrganizationDictionaryTest {
         Assert.assertTrue(saved);
         Assert.assertEquals(Collections.singletonList("USER:100"), dict.replaceCalls);
         Assert.assertEquals(dicts, dict.lastReplaceDicts);
+        Assert.assertFalse("新增路径不启用脱敏回写保护", dict.lastReplaceProtected);
     }
 
     @Test
@@ -223,11 +237,13 @@ public class RbacOrganizationDictionaryTest {
         Assert.assertEquals(Collections.singletonList("USER:100"), dict.replaceCalls);
         Assert.assertEquals("USER", dict.lastReplaceType);
         Assert.assertEquals(dicts, dict.lastReplaceDicts);
+        Assert.assertTrue("用户修改路径启用脱敏回写保护", dict.lastReplaceProtected);
 
         Assert.assertTrue(service.updateUser(new UserUpdateReq(
                 100L, "张三", null, null, null, null, null, 1, null)));
         Assert.assertEquals(2, dict.replaceCalls.size());
         Assert.assertNull("未提供 dicts 时透传 null 由 DictValueService 保持原值", dict.lastReplaceDicts);
+        Assert.assertTrue(dict.lastReplaceProtected);
     }
 
     @Test
@@ -267,7 +283,8 @@ public class RbacOrganizationDictionaryTest {
         List<SysDictValue> rows = new ArrayList<>();
         DefaultDictValueStrategy defaultStrategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         DictValueService realDictService = new DictValueService(
-                DictTestSupport.defineService(defines), defaultStrategy, Collections.singletonList(defaultStrategy), null);
+                DictTestSupport.defineService(defines), defaultStrategy, Collections.singletonList(defaultStrategy),
+                null, DictTestSupport.maskService());
         SysDept primaryDept = new SysDept().setId(2L).setName("研发部").setParentId(0L);
         RbacOrganizationService service = organizationService(
                 userService(user -> user.setId(100L), true, true, null),
@@ -356,6 +373,65 @@ public class RbacOrganizationDictionaryTest {
                 deptService(null, null, null, true, true, 0L), userDeptService(null, 0L), null, dict);
         Assert.assertTrue(success.deleteDept(5L));
         Assert.assertEquals(Collections.singletonList("DEPT:5"), dict.deleteCalls);
+    }
+
+    @Test
+    public void detailReadsMaskDisplayEncryptedUserValuesForEveryoneWhileDefinitionDefaultStaysPlaintext() {
+        String phoneMask = DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null));
+        SysDictDefine phone = new SysDictDefine().setId(1L).setType("USER").setCode("phone").setName("手机号")
+                .setValueType("TEXT").setMaxLength(32).setStorageEncrypted(false).setDisplayEncrypted(true)
+                .setMaskConfig(phoneMask);
+        SysDictDefine backupPhone = new SysDictDefine().setId(2L).setType("USER").setCode("backup_phone")
+                .setName("备用手机").setValueType("TEXT").setMaxLength(32).setStorageEncrypted(false)
+                .setDisplayEncrypted(true).setMaskConfig(phoneMask).setDefaultValue("13900139000");
+        List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(phone, backupPhone));
+        List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(
+                new SysDictValue().setId(1L).setDictId(1L).setTargetId(1L).setTargetValue("13812345678")));
+        DefaultDictValueStrategy strategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
+        DictMaskService maskService = DictTestSupport.maskService();
+        DictValueService realDict = new DictValueService(DictTestSupport.defineService(defines), strategy,
+                Collections.singletonList(strategy), null, maskService);
+
+        SysUser user1 = new SysUser().setId(1L).setUsername("u1");
+        SysUser user2 = new SysUser().setId(2L).setUsername("u2");
+        SysDept dept = new SysDept().setId(10L).setName("研发部").setParentId(0L);
+        SysRole role = new SysRole().setId(20L).setName("管理员");
+        SysUserDept userDeptRow = new SysUserDept().setUserId(1L).setDeptId(10L).setIsPrimary(1);
+        SysUserRole userRoleRow = new SysUserRole().setUserId(1L).setRoleId(20L);
+        RbacOrganizationService service = organizationService(
+                userService(null, true, true, Arrays.asList(user1, user2)),
+                roleService(Collections.singletonList(role), role, null, true, true),
+                deptService(Collections.singletonList(dept), dept, null, true, true, 0L),
+                userDeptService(Collections.singletonList(userDeptRow), 0L),
+                userRoleService(Collections.singletonList(userRoleRow)),
+                realDict);
+
+        List<UserResp> userResps = service.toUserResps(Arrays.asList(user1, user2));
+        Assert.assertEquals("已存值在用户详情中脱敏", "138****5678", userResps.get(0).dicts().get("phone"));
+        Assert.assertFalse("用户详情不得出现明文", userResps.get(0).dicts().containsValue("13812345678"));
+        Assert.assertEquals("默认值在用户详情中也脱敏", "139****9000",
+                userResps.get(0).dicts().get("backup_phone"));
+        Assert.assertEquals("139****9000", userResps.get(1).dicts().get("backup_phone"));
+        Assert.assertFalse("无默认值的未保存定义不出现", userResps.get(1).dicts().containsKey("phone"));
+
+        List<UserResp> deptUsers = service.listDeptUsers(10L);
+        UserResp deptMember = deptUsers.stream().filter(u -> Long.valueOf(1L).equals(u.id())).findFirst().orElse(null);
+        Assert.assertNotNull(deptMember);
+        Assert.assertEquals("138****5678", deptMember.dicts().get("phone"));
+
+        List<UserResp> roleUsers = service.listRoleUsers(20L);
+        UserResp roleMember = roleUsers.stream().filter(u -> Long.valueOf(1L).equals(u.id())).findFirst().orElse(null);
+        Assert.assertNotNull(roleMember);
+        Assert.assertEquals("138****5678", roleMember.dicts().get("phone"));
+        Assert.assertEquals("详情接口与管理端成员列表对所有调用者一致脱敏",
+                "138****5678", service.toUserResps(Collections.singletonList(user1)).get(0).dicts().get("phone"));
+
+        RbacDictService dictService = new RbacDictService(DictTestSupport.defineService(defines),
+                realDict, null, maskService);
+        DictDefineResp backupResp = dictService.list("USER").get(1);
+        Assert.assertEquals("定义管理查询仍返回可读默认值", "13900139000", backupResp.defaultValue());
+        Assert.assertEquals(Boolean.TRUE, backupResp.displayEncrypted());
+        Assert.assertEquals(new DictMaskConfig("PHONE", null, null), backupResp.maskConfig());
     }
 
     @Test

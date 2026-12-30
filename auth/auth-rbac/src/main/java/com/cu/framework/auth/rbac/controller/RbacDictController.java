@@ -82,7 +82,7 @@ public class RbacDictController {
     }
 
     /**
-     * 修改字典定义（POST /rbac/dict/update），只允许修改名称与备注
+     * 修改字典定义（POST /rbac/dict/update），type、code 与 storageEncrypted 建档后不可修改
      *
      * @param req 修改请求
      * @return 是否修改成功

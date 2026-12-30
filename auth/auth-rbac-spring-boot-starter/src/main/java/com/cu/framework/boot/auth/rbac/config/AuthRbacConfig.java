@@ -8,9 +8,16 @@ import com.cu.framework.auth.rbac.composite.AuthMenuStore;
 import com.cu.framework.auth.rbac.composite.SysAuthMenuComposite;
 import com.cu.framework.auth.rbac.composite.SysUserComposite;
 import com.cu.framework.auth.rbac.composite.impl.MemoryExpiredAuthMenuStore;
+import com.cu.framework.auth.rbac.extension.CustomMaskStrategy;
 import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
+import com.cu.framework.auth.rbac.extension.DictMaskService;
+import com.cu.framework.auth.rbac.extension.DictMaskStrategy;
 import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.auth.rbac.extension.DictValueStrategy;
+import com.cu.framework.auth.rbac.extension.EmailMaskStrategy;
+import com.cu.framework.auth.rbac.extension.IdCardMaskStrategy;
+import com.cu.framework.auth.rbac.extension.NameMaskStrategy;
+import com.cu.framework.auth.rbac.extension.PhoneMaskStrategy;
 import com.cu.framework.auth.rbac.extension.RbacCurrentUserService;
 import com.cu.framework.auth.rbac.extension.RbacDictService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
@@ -114,6 +121,44 @@ public class AuthRbacConfig {
     }
 
     /**
+     * 内置脱敏策略：PHONE/EMAIL/NAME/ID_CARD/CUSTOM，宿主自定义 Bean 可扩展规则类型
+     * @return
+     */
+    @Bean
+    DictMaskStrategy phoneMaskStrategy() {
+        return new PhoneMaskStrategy();
+    }
+
+    @Bean
+    DictMaskStrategy emailMaskStrategy() {
+        return new EmailMaskStrategy();
+    }
+
+    @Bean
+    DictMaskStrategy nameMaskStrategy() {
+        return new NameMaskStrategy();
+    }
+
+    @Bean
+    DictMaskStrategy idCardMaskStrategy() {
+        return new IdCardMaskStrategy();
+    }
+
+    @Bean
+    DictMaskStrategy customMaskStrategy() {
+        return new CustomMaskStrategy();
+    }
+
+    /**
+     * 展示脱敏规则解析服务：按顺序收集策略，校验配置并执行脱敏
+     * @return
+     */
+    @Bean
+    DictMaskService dictMaskService(List<DictMaskStrategy> dictMaskStrategies) {
+        return new DictMaskService(dictMaskStrategies);
+    }
+
+    /**
      * 数据字典值分发服务：按定义类型选择策略，提供替换、批量装配与清理入口
      * @return
      */
@@ -121,9 +166,10 @@ public class AuthRbacConfig {
     DictValueService dictValueService(SysDictDefineMpService sysDictDefineMpService,
                                       DefaultDictValueStrategy defaultDictValueStrategy,
                                       List<DictValueStrategy> dictValueStrategies,
-                                      TextCipher textCipher) {
+                                      TextCipher textCipher,
+                                      DictMaskService dictMaskService) {
         return new DictValueService(sysDictDefineMpService, defaultDictValueStrategy, dictValueStrategies,
-                textCipher);
+                textCipher, dictMaskService);
     }
 
     /**
@@ -133,8 +179,9 @@ public class AuthRbacConfig {
     @Bean
     RbacDictService rbacDictService(SysDictDefineMpService sysDictDefineMpService,
                                     DictValueService dictValueService,
-                                    TextCipher textCipher) {
-        return new RbacDictService(sysDictDefineMpService, dictValueService, textCipher);
+                                    TextCipher textCipher,
+                                    DictMaskService dictMaskService) {
+        return new RbacDictService(sysDictDefineMpService, dictValueService, textCipher, dictMaskService);
     }
 
     /**

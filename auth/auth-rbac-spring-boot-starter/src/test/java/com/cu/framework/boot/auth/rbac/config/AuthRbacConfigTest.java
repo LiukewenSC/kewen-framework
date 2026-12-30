@@ -3,9 +3,12 @@ package com.cu.framework.boot.auth.rbac.config;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
+import com.cu.framework.auth.rbac.extension.DictMaskService;
+import com.cu.framework.auth.rbac.extension.DictMaskStrategy;
 import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.auth.rbac.extension.DictValueStrategy;
 import com.cu.framework.auth.rbac.extension.RbacDictService;
+import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
@@ -121,9 +124,38 @@ public class AuthRbacConfigTest {
                 return ciphertext.substring("enc:".length());
             }
         };
+        DictMaskService maskService = config.dictMaskService(Arrays.asList(
+                config.phoneMaskStrategy(), config.emailMaskStrategy(), config.nameMaskStrategy(),
+                config.idCardMaskStrategy(), config.customMaskStrategy()));
+        Assert.assertEquals("138****8000", maskService.mask(
+                maskService.normalize(new DictMaskConfig("phone", null, null)), "13800138000"));
+
+        DictMaskStrategy bankCardStrategy = new DictMaskStrategy() {
+            @Override
+            public String type() {
+                return "BANK_CARD";
+            }
+
+            @Override
+            public DictMaskConfig normalize(DictMaskConfig maskConfig) {
+                return new DictMaskConfig(type(), null, null);
+            }
+
+            @Override
+            public String mask(DictMaskConfig maskConfig, String value) {
+                return "****" + value.substring(value.length() - 4);
+            }
+        };
+        DictMaskService extendedMaskService = config.dictMaskService(Arrays.asList(
+                config.phoneMaskStrategy(), config.emailMaskStrategy(), config.nameMaskStrategy(),
+                config.idCardMaskStrategy(), config.customMaskStrategy(), bankCardStrategy));
+        DictMaskConfig bankCardConfig = extendedMaskService.normalize(new DictMaskConfig(" bank_card ", null, null));
+        Assert.assertEquals("自定义策略可扩展新规则类型", new DictMaskConfig("BANK_CARD", null, null), bankCardConfig);
+        Assert.assertEquals("****1234", extendedMaskService.mask(bankCardConfig, "6222021234561234"));
+
         DictValueService dictValueService = config.dictValueService(
                 defineService, defaultStrategy, Arrays.asList(defaultStrategy, customUserStrategy),
-                customTextCipher);
+                customTextCipher, maskService);
 
         Assert.assertTrue(dictValueService.supportsType("USER"));
         Assert.assertTrue(dictValueService.supportsType("DEPT"));
@@ -136,7 +168,7 @@ public class AuthRbacConfigTest {
         Assert.assertEquals(1, customDeletes.size());
 
         RbacDictService rbacDictService = config.rbacDictService(
-                defineService, dictValueService, customTextCipher);
+                defineService, dictValueService, customTextCipher, maskService);
         Assert.assertNotNull(rbacDictService);
     }
 }

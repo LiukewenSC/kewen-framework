@@ -62,7 +62,7 @@ public class RbacCurrentUserEndpoint {
             return Result.success(Collections.emptyMap());
         }
         Map<String, String> values =
-            dictValueService.mapValuesByTarget(DictTypeConstant.USER, userId, requestedCodes);
+            dictValueService.mapPlainValuesByTarget(DictTypeConstant.USER, userId, requestedCodes);
         return Result.success(values == null ? Collections.emptyMap() : values);
     }
 

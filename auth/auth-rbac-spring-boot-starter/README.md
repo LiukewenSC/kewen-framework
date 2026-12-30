@@ -83,7 +83,7 @@ spring:
 | 配置类 | 生效条件 | 产出 |
 | --- | --- | --- |
 | `AuthRbacScanConfig` | 无 | `@MapperScan("com.cu.framework.auth.rbac.**.mapper")`；扫描 `mp.service.impl`、`composite`、`controller` |
-| `AuthRbacConfig` | `@AutoConfigureAfter(AuthCoreConfig, AuthRbacScanConfig)` | `RbacAnnotationAuthHandler`（使用方已有 `AuthMenuHandler` 时让位）、`AuthDataAdaptor`、`RbacCurrentUserService`、`RbacMenuApiService`、`AuthMenuStore`（未定义时用 `MemoryExpiredAuthMenuStore`） |
+| `AuthRbacConfig` | `@AutoConfigureAfter(AuthCoreConfig, AuthRbacScanConfig)` | `RbacAnnotationAuthHandler`（使用方已有 `AuthMenuHandler` 时让位）、`AuthDataAdaptor`、`RbacCurrentUserService`、`RbacMenuApiService`、`AuthMenuStore`（未定义时用 `MemoryExpiredAuthMenuStore`）、字典分发与脱敏服务（`DictValueService`、`DictMaskService` 及内置 `DictMaskStrategy`） |
 
 ## 配置项
 
@@ -98,7 +98,7 @@ spring:
 - 需要 MyBatis-Plus 与 DataSource；建表脚本见 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-rbac.sql)。
 - 需要 `PasswordEncoder` 与 `AuthCurrentUserContextHolder`；单独使用本 starter 时由使用方提供，或改用 [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md)（它提供两者）。
 - `cu.auth.cache-auth=true` 时菜单与权限写入 `AuthMenuStore`，默认 `MemoryExpiredAuthMenuStore`；替换为 Redis 等实现时声明自己的 `AuthMenuStore` Bean。
-- 数据字典默认加密实现来自传递依赖的 `basic-spring-boot-starter`：其 `CryptoConfig` 注册 `basic` 模块的 `AesGcmCipher`（AES-256-GCM），使用 `cu.crypto.text-cipher-key` 配置 Base64 编码的 32 字节密钥；宿主声明自己的 `TextCipher` Bean 即可完全替换，不需要修改字典服务。缺少密钥或密文解密失败时直接报错，不回退明文。
+- 数据字典存储加密默认实现来自传递依赖的 `basic-spring-boot-starter`：其 `CryptoConfig` 注册 `basic` 模块的 `AesGcmCipher`（AES-256-GCM），使用 `cu.crypto.text-cipher-key` 配置 Base64 编码的 32 字节密钥；宿主声明自己的 `TextCipher` Bean 即可完全替换，不需要修改字典服务。缺少密钥或密文解密失败时直接报错，不回退明文。字典定义通过 `storageEncrypted` 开启落库加密、`displayEncrypted`+`maskConfig` 开启展示脱敏；`displayEncrypted` 仅 `USER` 的 `TEXT`/`NUMBER` 定义支持。
 - 默认 `AuthMenuHandler` 是 `RbacAnnotationAuthHandler`，只做菜单；数据权限默认由 `auth-core` 的 `JdbcAuthDataHandler` 处理。
 - 当前没有 `@AuthDataAuthEdit`；数据权限编辑用 `AuthDataAdaptor`，见 [auth/docs/annotations.md](../docs/annotations.md)。
 - 无其他“空转”键。

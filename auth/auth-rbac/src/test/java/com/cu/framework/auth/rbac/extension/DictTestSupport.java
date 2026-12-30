@@ -136,6 +136,15 @@ final class DictTestSupport {
 
     // ---------------- 字典定义内存服务 ----------------
 
+    static DictMaskService maskService() {
+        return new DictMaskService(Arrays.asList(
+                new PhoneMaskStrategy(),
+                new EmailMaskStrategy(),
+                new NameMaskStrategy(),
+                new IdCardMaskStrategy(),
+                new CustomMaskStrategy()));
+    }
+
     static SysDictDefineMpService defineService(List<SysDictDefine> defines) {
         return proxy(SysDictDefineMpService.class, (name, args) -> switch (name) {
             case "list" -> filterDefines(defines, (Wrapper<?>) args[0]);
@@ -216,6 +225,8 @@ final class DictTestSupport {
                 case "max_length" -> target.setMaxLength((Integer) entry.getValue());
                 case "max_value" -> target.setMaxValue((String) entry.getValue());
                 case "list_options" -> target.setListOptions((String) entry.getValue());
+                case "display_encrypted" -> target.setDisplayEncrypted((Boolean) entry.getValue());
+                case "mask_config" -> target.setMaskConfig((String) entry.getValue());
                 case "default_value" -> target.setDefaultValue((String) entry.getValue());
                 default -> throw new UnsupportedOperationException(entry.getKey());
             }

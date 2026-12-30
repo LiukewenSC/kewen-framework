@@ -4,9 +4,26 @@ import com.cu.framework.auth.core.AuthMenu;
 import com.cu.framework.auth.core.AuthMenuDoc;
 import com.cu.framework.auth.core.menu.MenuApiEntity;
 import com.cu.framework.auth.core.menu.MenuApiGeneratorProcessor;
+import com.cu.framework.auth.rbac.extension.CustomMaskStrategy;
+import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
+import com.cu.framework.auth.rbac.extension.DictMaskService;
+import com.cu.framework.auth.rbac.extension.DictValueService;
+import com.cu.framework.auth.rbac.extension.EmailMaskStrategy;
+import com.cu.framework.auth.rbac.extension.IdCardMaskStrategy;
+import com.cu.framework.auth.rbac.extension.NameMaskStrategy;
+import com.cu.framework.auth.rbac.extension.PhoneMaskStrategy;
+import com.cu.framework.auth.rbac.extension.RbacDictService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
+import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.MenuTypeConstant;
 import com.cu.framework.auth.rbac.model.req.DictDefineAddReq;
+import com.cu.framework.auth.rbac.model.req.DictDefineUpdateReq;
+import com.cu.framework.auth.rbac.model.resp.DictDefineResp;
+import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
+import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
+import com.cu.framework.auth.rbac.mp.service.SysDictValueMpService;
+import com.cu.framework.basic.exception.BizException;
+import com.cu.framework.basic.model.Result;
 import org.junit.Assert;
 import org.junit.Test;
 import org.springframework.util.ReflectionUtils;
@@ -15,10 +32,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import tools.jackson.databind.ObjectMapper;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -95,6 +119,121 @@ public class RbacDictEndpointsTest {
         Field menuApiMap = ReflectionUtils.findField(MenuApiGeneratorProcessor.class, "menuApiMap");
         ReflectionUtils.makeAccessible(menuApiMap);
         return (Map<String, MenuApiEntity>) ReflectionUtils.getField(menuApiMap, processor);
+    }
+
+    @Test
+    public void dictModelsExposeRenamedStorageFlagAndDisplayMaskConfig() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        DictDefineAddReq addReq = mapper.readValue(
+                "{\"type\":\"USER\",\"code\":\"phone\",\"name\":\"手机号\",\"valueType\":\"TEXT\","
+                        + "\"maxLength\":20,\"storageEncrypted\":false,\"displayEncrypted\":true,"
+                        + "\"maskConfig\":{\"type\":\"PHONE\"}}",
+                DictDefineAddReq.class);
+        Assert.assertEquals(Boolean.FALSE, addReq.storageEncrypted());
+        Assert.assertEquals(Boolean.TRUE, addReq.displayEncrypted());
+        Assert.assertEquals(new DictMaskConfig("PHONE", null, null), addReq.maskConfig());
+
+        DictDefineUpdateReq updateReq = mapper.readValue(
+                "{\"id\":1,\"displayEncrypted\":true,\"maskConfig\":{\"type\":\"CUSTOM\",\"prefix\":2,\"suffix\":1}}",
+                DictDefineUpdateReq.class);
+        Assert.assertEquals(Boolean.TRUE, updateReq.displayEncrypted());
+        Assert.assertEquals(new DictMaskConfig("CUSTOM", 2, 1), updateReq.maskConfig());
+
+        DictDefineResp resp = new DictDefineResp(1L, "USER", "phone", "手机号", "TEXT", 20, null, null,
+                false, true, new DictMaskConfig("PHONE", null, null), "13800138000", null,
+                LocalDateTime.now(), null);
+        String respJson = mapper.writeValueAsString(resp);
+        Assert.assertTrue(respJson.contains("\"storageEncrypted\":false"));
+        Assert.assertTrue(respJson.contains("\"displayEncrypted\":true"));
+        Assert.assertTrue(respJson.contains("\"maskConfig\":{\"type\":\"PHONE\""));
+        Assert.assertFalse("旧 encrypted 字段不应再出现", respJson.contains("\"encrypted\""));
+
+        List<String> updateFields = new ArrayList<>();
+        for (java.lang.reflect.RecordComponent component : DictDefineUpdateReq.class.getRecordComponents()) {
+            updateFields.add(component.getName());
+        }
+        Assert.assertTrue(updateFields.contains("displayEncrypted"));
+        Assert.assertTrue(updateFields.contains("maskConfig"));
+        Assert.assertFalse("修改模型不允许提交 storageEncrypted", updateFields.contains("storageEncrypted"));
+        Assert.assertFalse("修改模型不允许提交 type", updateFields.contains("type"));
+        Assert.assertFalse("修改模型不允许提交 code", updateFields.contains("code"));
+    }
+
+    @Test
+    public void dictAddEndpointPersistsDisplayMaskConfigAndPropagatesInvalidConfigError() {
+        List<SysDictDefine> savedDefines = new ArrayList<>();
+        SysDictDefineMpService defineService = (SysDictDefineMpService) Proxy.newProxyInstance(
+                RbacDictEndpointsTest.class.getClassLoader(),
+                new Class<?>[]{SysDictDefineMpService.class},
+                (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "count":
+                            return 0L;
+                        case "save":
+                            SysDictDefine define = (SysDictDefine) args[0];
+                            define.setId(1L);
+                            savedDefines.add(define);
+                            return true;
+                        case "toString":
+                            return "FakeSysDictDefineMpService";
+                        case "hashCode":
+                            return System.identityHashCode(proxy);
+                        case "equals":
+                            return proxy == args[0];
+                        default:
+                            throw new UnsupportedOperationException(method.getName());
+                    }
+                });
+        SysDictValueMpService valueService = (SysDictValueMpService) Proxy.newProxyInstance(
+                RbacDictEndpointsTest.class.getClassLoader(),
+                new Class<?>[]{SysDictValueMpService.class},
+                (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "toString":
+                            return "FakeSysDictValueMpService";
+                        case "hashCode":
+                            return System.identityHashCode(proxy);
+                        case "equals":
+                            return proxy == args[0];
+                        default:
+                            throw new UnsupportedOperationException(method.getName());
+                    }
+                });
+        DefaultDictValueStrategy defaultStrategy = new DefaultDictValueStrategy(valueService);
+        DictMaskService maskService = new DictMaskService(Arrays.asList(
+                new PhoneMaskStrategy(), new EmailMaskStrategy(), new NameMaskStrategy(),
+                new IdCardMaskStrategy(), new CustomMaskStrategy()));
+        DictValueService dictValueService = new DictValueService(
+                defineService, defaultStrategy, Collections.singletonList(defaultStrategy), null, maskService);
+        RbacDictController controller = new RbacDictController(
+                new RbacDictService(defineService, dictValueService, null, maskService));
+
+        Result<Boolean> result = controller.add(new DictDefineAddReq(
+                "USER", "phone", "手机号", "TEXT", 20, null, null, false, true,
+                new DictMaskConfig("PHONE", null, null), "13800138000", null));
+        Assert.assertEquals(Boolean.TRUE, result.getData());
+        Assert.assertEquals(1, savedDefines.size());
+        Assert.assertEquals(Boolean.TRUE, savedDefines.get(0).getDisplayEncrypted());
+        Assert.assertEquals(Boolean.FALSE, savedDefines.get(0).getStorageEncrypted());
+        Assert.assertTrue(savedDefines.get(0).getMaskConfig().contains("\"type\":\"PHONE\""));
+
+        try {
+            controller.add(new DictDefineAddReq("DEPT", "phone", "部门电话", "TEXT", 20, null, null,
+                    false, true, new DictMaskConfig("PHONE", null, null), null, null));
+            Assert.fail("非 USER 类型开启展示加密应抛业务错误");
+        } catch (BizException ex) {
+            Assert.assertTrue(ex.getMessage().contains("仅USER类型支持展示加密"));
+        }
+        Assert.assertEquals("非法配置不应落库", 1, savedDefines.size());
+
+        try {
+            controller.add(new DictDefineAddReq("USER", "phone2", "手机号2", "TEXT", 20, null, null,
+                    false, true, null, null, null));
+            Assert.fail("缺少脱敏规则应抛业务错误");
+        } catch (BizException ex) {
+            Assert.assertTrue(ex.getMessage().contains("展示加密必须配置脱敏规则"));
+        }
+        Assert.assertEquals("非法配置不应落库", 1, savedDefines.size());
     }
 
     @Test

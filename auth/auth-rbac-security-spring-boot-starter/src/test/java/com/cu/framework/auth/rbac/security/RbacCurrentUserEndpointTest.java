@@ -166,6 +166,23 @@ public class RbacCurrentUserEndpointTest {
     }
 
     @Test
+    public void currentUserDictsUsesPlaintextChannelForDisplayEncryptedValues() {
+        loginAs(9L);
+        StubDictValueService stub = new StubDictValueService();
+        stub.result.put("phone", "13812345678");
+        RbacCurrentUserEndpoint endpoint = new RbacCurrentUserEndpoint(stub);
+
+        Result<Map<String, String>> result = endpoint.currentUserDicts("phone");
+
+        assertEquals(Integer.valueOf(200), result.getCode());
+        assertEquals("本人通道返回未脱敏明文", "13812345678", result.getData().get("phone"));
+        assertEquals("USER", stub.lastType);
+        assertEquals(Long.valueOf(9L), stub.lastTargetId);
+        assertEquals(Collections.singletonList("phone"), stub.lastCodes);
+        assertEquals(1, stub.calls);
+    }
+
+    @Test
     public void dictMappingUsesConfigurablePathAndOnlyCodesParameter() throws Exception {
         Method method = RbacCurrentUserEndpoint.class
                 .getMethod("currentUserDicts", String.class);
@@ -197,11 +214,16 @@ public class RbacCurrentUserEndpointTest {
         private int calls;
 
         private StubDictValueService() {
-            super(null, null, Collections.emptyList(), null);
+            super(null, null, Collections.emptyList(), null, null);
         }
 
         @Override
         public Map<String, String> mapValuesByTarget(String type, Long targetId, Collection<String> codes) {
+            throw new AssertionError("本人通道不得走通用脱敏读取入口");
+        }
+
+        @Override
+        public Map<String, String> mapPlainValuesByTarget(String type, Long targetId, Collection<String> codes) {
             calls++;
             lastType = type;
             lastTargetId = targetId;

@@ -1,5 +1,6 @@
 package com.cu.framework.auth.rbac.extension;
 
+import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.DictOption;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.basic.exception.BizException;
@@ -231,6 +232,46 @@ public final class DictValueRules {
             throw ex;
         } catch (RuntimeException ex) {
             throw new BizException("列表选项格式不正确");
+        }
+    }
+
+    /**
+     * 脱敏规则配置序列化为 JSON 存储值
+     *
+     * @param config 已规范化规则配置
+     * @return JSON 字符串，空时为 null
+     */
+    public static String serializeMaskConfig(DictMaskConfig config) {
+        if (config == null) {
+            return null;
+        }
+        try {
+            return OBJECT_MAPPER.writeValueAsString(config);
+        } catch (RuntimeException ex) {
+            throw new BizException("脱敏规则序列化失败");
+        }
+    }
+
+    /**
+     * 从定义存储的 JSON 解析脱敏规则配置
+     *
+     * @param json 存储 JSON
+     * @return 规则配置，空时返回 null
+     */
+    public static DictMaskConfig deserializeMaskConfig(String json) {
+        if (isBlank(json)) {
+            return null;
+        }
+        try {
+            DictMaskConfig parsed = OBJECT_MAPPER.readValue(json, DictMaskConfig.class);
+            if (parsed == null || isBlank(parsed.type())) {
+                throw new BizException("脱敏规则配置格式不正确");
+            }
+            return parsed;
+        } catch (BizException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new BizException("脱敏规则配置格式不正确");
         }
     }
 

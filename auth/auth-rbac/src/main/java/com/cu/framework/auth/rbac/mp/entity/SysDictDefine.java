@@ -63,10 +63,20 @@ public class SysDictDefine extends Model<SysDictDefine> {
     /**
      * 是否落库加密
      */
-    @TableField("encrypted")
-    private Boolean encrypted;
+    @TableField("storage_encrypted")
+    private Boolean storageEncrypted;
     /**
-     * 默认值（加密定义存密文）
+     * 是否展示加密
+     */
+    @TableField("display_encrypted")
+    private Boolean displayEncrypted;
+    /**
+     * 展示脱敏规则 JSON {type,prefix,suffix}
+     */
+    @TableField("mask_config")
+    private String maskConfig;
+    /**
+     * 默认值（存储加密定义存密文）
      */
     @TableField("default_value")
     private String defaultValue;
@@ -150,12 +160,26 @@ public class SysDictDefine extends Model<SysDictDefine> {
     /**
      * 是否落库加密
      */
-    public Boolean getEncrypted() {
-        return this.encrypted;
+    public Boolean getStorageEncrypted() {
+        return this.storageEncrypted;
     }
 
     /**
-     * 默认值（加密定义存密文）
+     * 是否展示加密
+     */
+    public Boolean getDisplayEncrypted() {
+        return this.displayEncrypted;
+    }
+
+    /**
+     * 展示脱敏规则 JSON {type,prefix,suffix}
+     */
+    public String getMaskConfig() {
+        return this.maskConfig;
+    }
+
+    /**
+     * 默认值（存储加密定义存密文）
      */
     public String getDefaultValue() {
         return this.defaultValue;
@@ -249,13 +273,29 @@ public class SysDictDefine extends Model<SysDictDefine> {
     /**
      * 是否落库加密
      */
-    public SysDictDefine setEncrypted(final Boolean encrypted) {
-        this.encrypted = encrypted;
+    public SysDictDefine setStorageEncrypted(final Boolean storageEncrypted) {
+        this.storageEncrypted = storageEncrypted;
         return this;
     }
 
     /**
-     * 默认值（加密定义存密文）
+     * 是否展示加密
+     */
+    public SysDictDefine setDisplayEncrypted(final Boolean displayEncrypted) {
+        this.displayEncrypted = displayEncrypted;
+        return this;
+    }
+
+    /**
+     * 展示脱敏规则 JSON {type,prefix,suffix}
+     */
+    public SysDictDefine setMaskConfig(final String maskConfig) {
+        this.maskConfig = maskConfig;
+        return this;
+    }
+
+    /**
+     * 默认值（存储加密定义存密文）
      */
     public SysDictDefine setDefaultValue(final String defaultValue) {
         this.defaultValue = defaultValue;
@@ -291,7 +331,10 @@ public class SysDictDefine extends Model<SysDictDefine> {
         return "SysDictDefine(id=" + this.getId() + ", type=" + this.getType() + ", code=" + this.getCode()
                 + ", name=" + this.getName() + ", valueType=" + this.getValueType()
                 + ", maxLength=" + this.getMaxLength() + ", maxValue=" + this.getMaxValue()
-                + ", listOptions=" + this.getListOptions() + ", encrypted=" + this.getEncrypted()
+                + ", listOptions=" + this.getListOptions()
+                + ", storageEncrypted=" + this.getStorageEncrypted()
+                + ", displayEncrypted=" + this.getDisplayEncrypted()
+                + ", maskConfig=" + this.getMaskConfig()
                 + ", defaultValue=" + this.getDefaultValue() + ", remark=" + this.getRemark()
                 + ", createTime=" + this.getCreateTime() + ", updateTime=" + this.getUpdateTime() + ")";
     }

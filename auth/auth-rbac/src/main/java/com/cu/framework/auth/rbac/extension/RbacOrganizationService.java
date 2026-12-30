@@ -316,7 +316,7 @@ public class RbacOrganizationService {
         SysUser user = BeanUtil.toBean(req, SysUser.class);
         boolean updated = sysUserMpService.updateById(user);
         if (updated) {
-            dictValueService.replaceValues(DictTypeConstant.USER, req.id(), req.dicts());
+            dictValueService.replaceValuesOnUpdate(DictTypeConstant.USER, req.id(), req.dicts());
         }
         return updated;
     }
