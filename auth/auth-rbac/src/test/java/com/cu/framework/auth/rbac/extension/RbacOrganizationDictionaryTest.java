@@ -26,6 +26,7 @@ import com.cu.framework.auth.rbac.mp.service.SysUserMpService;
 import com.cu.framework.auth.rbac.mp.service.SysUserRoleMpService;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.basic.exception.BizException;
+import com.cu.framework.basic.utils.JsonUtil;
 import org.junit.Assert;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -284,7 +285,7 @@ public class RbacOrganizationDictionaryTest {
         DefaultDictValueStrategy defaultStrategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         DictValueService realDictService = new DictValueService(
                 DictTestSupport.defineService(defines), defaultStrategy, Collections.singletonList(defaultStrategy),
-                null, DictTestSupport.maskService());
+                null, DictTestSupport.typeService(DictTestSupport.maskService()));
         SysDept primaryDept = new SysDept().setId(2L).setName("研发部").setParentId(0L);
         RbacOrganizationService service = organizationService(
                 userService(user -> user.setId(100L), true, true, null),
@@ -377,7 +378,7 @@ public class RbacOrganizationDictionaryTest {
 
     @Test
     public void detailReadsMaskDisplayEncryptedUserValuesForEveryoneWhileDefinitionDefaultStaysPlaintext() {
-        String phoneMask = DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null));
+        String phoneMask = JsonUtil.toJson(new DictMaskConfig("PHONE", null, null));
         SysDictDefine phone = new SysDictDefine().setId(1L).setType("USER").setCode("phone").setName("手机号")
                 .setValueType("TEXT").setMaxLength(32).setStorageEncrypted(false).setDisplayEncrypted(true)
                 .setMaskConfig(phoneMask);
@@ -389,8 +390,9 @@ public class RbacOrganizationDictionaryTest {
                 new SysDictValue().setId(1L).setDictId(1L).setTargetId(1L).setTargetValue("13812345678")));
         DefaultDictValueStrategy strategy = new DefaultDictValueStrategy(DictTestSupport.valueService(rows));
         DictMaskService maskService = DictTestSupport.maskService();
+        DictTypeService typeService = DictTestSupport.typeService(maskService);
         DictValueService realDict = new DictValueService(DictTestSupport.defineService(defines), strategy,
-                Collections.singletonList(strategy), null, maskService);
+                Collections.singletonList(strategy), null, typeService);
 
         SysUser user1 = new SysUser().setId(1L).setUsername("u1");
         SysUser user2 = new SysUser().setId(2L).setUsername("u2");
@@ -427,7 +429,7 @@ public class RbacOrganizationDictionaryTest {
                 "138****5678", service.toUserResps(Collections.singletonList(user1)).get(0).dicts().get("phone"));
 
         RbacDictService dictService = new RbacDictService(DictTestSupport.defineService(defines),
-                realDict, null, maskService);
+                realDict, null, maskService, typeService);
         DictDefineResp backupResp = dictService.list("USER").get(1);
         Assert.assertEquals("定义管理查询仍返回可读默认值", "13900139000", backupResp.defaultValue());
         Assert.assertEquals(Boolean.TRUE, backupResp.displayEncrypted());

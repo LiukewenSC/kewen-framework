@@ -1,11 +1,11 @@
 package com.cu.framework.auth.rbac.extension;
 
-import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.DictOption;
 import com.cu.framework.auth.rbac.model.DictTypeConstant;
 import com.cu.framework.basic.exception.BizException;
+import com.cu.framework.basic.exception.JsonException;
+import com.cu.framework.basic.utils.JsonUtil;
 import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -25,7 +25,6 @@ import java.util.regex.Pattern;
 public final class DictValueRules {
 
     private static final Pattern DECIMAL_PATTERN = Pattern.compile("^-?\\d+(\\.\\d+)?$");
-    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final TypeReference<List<DictOption>> OPTION_LIST_TYPE = new TypeReference<>() {
     };
 
@@ -199,8 +198,8 @@ public final class DictValueRules {
             return null;
         }
         try {
-            return OBJECT_MAPPER.writeValueAsString(options);
-        } catch (RuntimeException ex) {
+            return JsonUtil.toJson(options);
+        } catch (JsonException ex) {
             throw new BizException("列表选项序列化失败");
         }
     }
@@ -216,7 +215,7 @@ public final class DictValueRules {
             return Collections.emptyList();
         }
         try {
-            List<DictOption> parsed = OBJECT_MAPPER.readValue(json, OPTION_LIST_TYPE);
+            List<DictOption> parsed = JsonUtil.fromJson(json, OPTION_LIST_TYPE);
             if (parsed == null) {
                 return Collections.emptyList();
             }
@@ -230,48 +229,8 @@ public final class DictValueRules {
             return Collections.unmodifiableList(result);
         } catch (BizException ex) {
             throw ex;
-        } catch (RuntimeException ex) {
+        } catch (JsonException ex) {
             throw new BizException("列表选项格式不正确");
-        }
-    }
-
-    /**
-     * 脱敏规则配置序列化为 JSON 存储值
-     *
-     * @param config 已规范化规则配置
-     * @return JSON 字符串，空时为 null
-     */
-    public static String serializeMaskConfig(DictMaskConfig config) {
-        if (config == null) {
-            return null;
-        }
-        try {
-            return OBJECT_MAPPER.writeValueAsString(config);
-        } catch (RuntimeException ex) {
-            throw new BizException("脱敏规则序列化失败");
-        }
-    }
-
-    /**
-     * 从定义存储的 JSON 解析脱敏规则配置
-     *
-     * @param json 存储 JSON
-     * @return 规则配置，空时返回 null
-     */
-    public static DictMaskConfig deserializeMaskConfig(String json) {
-        if (isBlank(json)) {
-            return null;
-        }
-        try {
-            DictMaskConfig parsed = OBJECT_MAPPER.readValue(json, DictMaskConfig.class);
-            if (parsed == null || isBlank(parsed.type())) {
-                throw new BizException("脱敏规则配置格式不正确");
-            }
-            return parsed;
-        } catch (BizException ex) {
-            throw ex;
-        } catch (RuntimeException ex) {
-            throw new BizException("脱敏规则配置格式不正确");
         }
     }
 

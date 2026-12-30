@@ -69,11 +69,13 @@ public class RbacDictServiceTest {
             DefaultDictValueStrategy defaultStrategy =
                     new DefaultDictValueStrategy(DictTestSupport.valueService(values));
             DictMaskService maskService = DictTestSupport.maskService();
+            DictTypeService typeService = DictTestSupport.typeService(maskService);
             DictValueService dictValueService = new DictValueService(
                     DictTestSupport.defineService(defines), defaultStrategy,
-                    Collections.singletonList(defaultStrategy), textCipher, maskService);
+                    Collections.singletonList(defaultStrategy), textCipher, typeService);
             service = new RbacDictService(
-                    DictTestSupport.defineService(defines), dictValueService, textCipher, maskService);
+                    DictTestSupport.defineService(defines), dictValueService, textCipher,
+                    maskService, typeService);
         }
     }
 

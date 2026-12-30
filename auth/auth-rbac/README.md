@@ -12,7 +12,7 @@
 | `composite.model` | 权限实体与权限体：`User`、`Role`、`Dept`、`ParentDept`、`DeptRole`、`SimpleAuthObject`、`UserAuthInfo` |
 | `mp` | MyBatis-Plus 的实体、Mapper、Service：`sys_user*`、`sys_role`、`sys_dept`、`sys_auth_data`、`sys_auth_menu`、`sys_menu_api`、`sys_menu_route`、`sys_dict_define`、`sys_dict_value` |
 | `controller` | RBAC 管理端点：用户、角色、部门、数据字典定义、菜单 API、菜单路由、当前用户路由与改密 |
-| `extension` | `RbacCurrentUserService`、`RbacMenuApiService`、`RbacOrganizationService`、`RbacDictService`、`DictValueService`、`DictValueStrategy`、`DictMaskStrategy` 等接缝实现 |
+| `extension` | `RbacCurrentUserService`、`RbacMenuApiService`、`RbacOrganizationService`、`RbacDictService`、`DictValueService`、`DictValueStrategy`、`DictMaskStrategy`、`DictTypeStrategy` 等接缝实现 |
 | `model` | 请求/响应模型、菜单类型常量、`UserAuthObject` |
 | `RbacAnnotationAuthHandler` | 菜单权限的默认处理器，只实现 `AuthMenuHandler` |
 
@@ -33,6 +33,8 @@
 | `DictValueStrategy` | `DefaultDictValueStrategy` | 读写 `sys_dict_value`，支持 `USER` / `DEPT` / `ROLE`；宿主自定义 Bean 优先 |
 | `DictMaskStrategy` | `PhoneMaskStrategy` 等五种内置实现 | 展示脱敏规则 `PHONE` / `EMAIL` / `NAME` / `ID_CARD` / `CUSTOM`；宿主自定义 Bean 可扩展规则类型 |
 | `DictMaskService` | `auth-rbac` 自带 | 按 `@Order` 解析 `DictMaskStrategy`，校验并归一化规则配置，未注册类型直接报错 |
+| `DictTypeStrategy` | `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy` | 按字典类型封装展示加密支持范围、配置校验与读取/回写规则；未注册类型由 `DefaultDictTypeStrategy` 兜底且不允许展示加密 |
+| `DictTypeService` | `auth-rbac` 自带 | 按字典类型解析 `DictTypeStrategy` 并分发校验、读取脱敏与回写保护判断 |
 
 `auth-rbac` 不提供 `AuthCurrentUserContextHolder`，也不提供 `PasswordEncoder`。只用本模块时这两个 Bean 需要使用方自己声明；接 Spring Security 登录态时由 [auth-rbac-security-spring-boot-starter](../auth-rbac-security-spring-boot-starter/README.md) 提供默认实现。
 
@@ -95,6 +97,7 @@
 - 换某类型字典值存储：实现 `DictValueStrategy` 并声明为 Bean，按 `supports(type)` 接管，默认实现让位。
 - 换数据字典加密实现：实现 `TextCipher` 并声明为 Bean，替换默认 `AesGcmCipher`。
 - 扩展脱敏规则类型：实现 `DictMaskStrategy` 并声明为 Bean，按 `type()` 提供新的规则码，`normalize`/`mask` 自行校验配置与转换结果。
+- 扩展字典类型策略：实现 `DictTypeStrategy` 并声明为 Bean，按 `type()` 对应字典类型封装类型专属规则（展示加密支持范围、配置校验、读取脱敏与回写保护）；宿主自定义字典类型未注册策略时使用兜底策略，不允许开启展示加密。
 - 自定义权限维度（岗位等）：见 [auth/docs/rbac-and-extension.md](../docs/rbac-and-extension.md#新增一个权限维度以岗位为例)。
 
 ## 相关文档

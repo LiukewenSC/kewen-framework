@@ -6,6 +6,7 @@ import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
 import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.basic.exception.BizException;
+import com.cu.framework.basic.utils.JsonUtil;
 import org.junit.Assert;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -79,8 +80,9 @@ public class DictValueServiceTest {
         if (extraStrategies != null) {
             strategies.addAll(extraStrategies);
         }
+        DictMaskService maskService = DictTestSupport.maskService();
         return new DictValueService(DictTestSupport.defineService(defines), defaultStrategy,
-                strategies, textCipher, DictTestSupport.maskService());
+                strategies, textCipher, DictTestSupport.typeService(maskService));
     }
 
     private static DictValueService defaultService(List<SysDictValue> rows) {
@@ -521,9 +523,9 @@ public class DictValueServiceTest {
     @Test
     public void displayEncryptedValuesAndDefaultsAreMaskedWhilePlainMethodReturnsPlaintext() {
         SysDictDefine phone = textDefine(1L, "USER", "phone", 32).setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)));
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)));
         SysDictDefine defaultPhone = textDefine(2L, "USER", "backup_phone", 32).setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)))
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)))
                 .setDefaultValue("13900139000");
         SysDictDefine employeeNo = textDefine(3L, "USER", "employee_no", 32);
         List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(phone, defaultPhone, employeeNo));
@@ -551,7 +553,7 @@ public class DictValueServiceTest {
         SysDictDefine secretPhone = textDefine(1L, "USER", "phone", 32)
                 .setStorageEncrypted(true)
                 .setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)));
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)));
         List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(secretPhone));
         List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(
                 row(1L, 1L, 100L, encrypted("13812345678"))));
@@ -571,7 +573,7 @@ public class DictValueServiceTest {
     @Test
     public void updateMaskedEchoOfStoredValueIsKeptAndProtectedFromDeletion() {
         SysDictDefine phone = textDefine(1L, "USER", "phone", 32).setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)));
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)));
         SysDictDefine employeeNo = textDefine(2L, "USER", "employee_no", 32);
         List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(phone, employeeNo));
         List<SysDictValue> rows = new ArrayList<>(Arrays.asList(
@@ -592,7 +594,7 @@ public class DictValueServiceTest {
     public void updateMaskedEchoOfStorageEncryptedValueDecryptsBeforeComparingAndKeepsCiphertext() {
         SysDictDefine phone = textDefine(1L, "USER", "phone", 32).setStorageEncrypted(true)
                 .setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)));
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)));
         List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(phone));
         List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(
                 row(1L, 1L, 100L, encrypted("13812345678"))));
@@ -610,7 +612,7 @@ public class DictValueServiceTest {
     @Test
     public void updateMaskedEchoOfDefaultValueLeavesNoExplicitRow() {
         SysDictDefine backupPhone = textDefine(1L, "USER", "backup_phone", 32).setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)))
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)))
                 .setDefaultValue("13900139000");
         List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(backupPhone));
         List<SysDictValue> rows = new ArrayList<>();
@@ -630,7 +632,7 @@ public class DictValueServiceTest {
         SysDictDefine bonus = new SysDictDefine().setId(1L).setType("USER").setCode("bonus").setName("奖金")
                 .setValueType("NUMBER").setMaxValue("100000").setStorageEncrypted(false)
                 .setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("CUSTOM", 2, 1)));
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("CUSTOM", 2, 1)));
         List<SysDictDefine> defines = new ArrayList<>(Collections.singletonList(bonus));
         List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(row(1L, 1L, 100L, "12345")));
         DictValueService service = service(defines, rows, null, new FakeTextCipher());
@@ -650,9 +652,9 @@ public class DictValueServiceTest {
     @Test
     public void updateNewPlaintextSavesAndBlankClearsWhileAddPathIsNotEchoProtected() {
         SysDictDefine phone = textDefine(1L, "USER", "phone", 32).setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)));
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)));
         SysDictDefine backupPhone = textDefine(2L, "USER", "backup_phone", 32).setDisplayEncrypted(true)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(new DictMaskConfig("PHONE", null, null)))
+                .setMaskConfig(JsonUtil.toJson(new DictMaskConfig("PHONE", null, null)))
                 .setDefaultValue("13900139000");
         List<SysDictDefine> defines = new ArrayList<>(Arrays.asList(phone, backupPhone));
         List<SysDictValue> rows = new ArrayList<>(Collections.singletonList(row(1L, 1L, 100L, "13812345678")));

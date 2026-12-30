@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
 import com.cu.framework.auth.rbac.extension.DictMaskService;
 import com.cu.framework.auth.rbac.extension.DictMaskStrategy;
+import com.cu.framework.auth.rbac.extension.DictTypeService;
 import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.auth.rbac.extension.DictValueStrategy;
 import com.cu.framework.auth.rbac.extension.RbacDictService;
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
+import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.crypto.TextCipher;
 import com.cu.framework.auth.rbac.mp.entity.SysDictValue;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
@@ -153,9 +155,28 @@ public class AuthRbacConfigTest {
         Assert.assertEquals("自定义策略可扩展新规则类型", new DictMaskConfig("BANK_CARD", null, null), bankCardConfig);
         Assert.assertEquals("****1234", extendedMaskService.mask(bankCardConfig, "6222021234561234"));
 
+        DictTypeService typeService = config.dictTypeService(Arrays.asList(
+                config.userDictTypeStrategy(maskService),
+                config.deptDictTypeStrategy(maskService),
+                config.roleDictTypeStrategy(maskService)), maskService);
+        DictMaskConfig phoneMask = new DictMaskConfig("PHONE", null, null);
+        Assert.assertEquals(phoneMask,
+                typeService.normalizeDisplayConfig("USER", "TEXT", true, new DictMaskConfig("phone", null, null)));
+        Assert.assertEquals(new DictMaskConfig("CUSTOM", 2, 1),
+                typeService.normalizeDisplayConfig("USER", "NUMBER", true,
+                        new DictMaskConfig("CUSTOM", 2, 1)));
+        assertBizException("仅TEXT与NUMBER类型支持展示加密",
+                () -> typeService.normalizeDisplayConfig("USER", "LIST", true, phoneMask));
+        assertBizException("仅USER类型支持展示加密",
+                () -> typeService.normalizeDisplayConfig("DEPT", "TEXT", true, phoneMask));
+        assertBizException("仅USER类型支持展示加密",
+                () -> typeService.normalizeDisplayConfig("ROLE", "TEXT", true, phoneMask));
+        assertBizException("仅USER类型支持展示加密",
+                () -> typeService.normalizeDisplayConfig("PROJECT", "TEXT", true, phoneMask));
+
         DictValueService dictValueService = config.dictValueService(
                 defineService, defaultStrategy, Arrays.asList(defaultStrategy, customUserStrategy),
-                customTextCipher, maskService);
+                customTextCipher, typeService);
 
         Assert.assertTrue(dictValueService.supportsType("USER"));
         Assert.assertTrue(dictValueService.supportsType("DEPT"));
@@ -168,7 +189,17 @@ public class AuthRbacConfigTest {
         Assert.assertEquals(1, customDeletes.size());
 
         RbacDictService rbacDictService = config.rbacDictService(
-                defineService, dictValueService, customTextCipher, maskService);
+                defineService, dictValueService, customTextCipher, maskService, typeService);
         Assert.assertNotNull(rbacDictService);
+    }
+
+    private static void assertBizException(String messagePart, Runnable action) {
+        try {
+            action.run();
+            Assert.fail("预期抛出 BizException");
+        } catch (BizException ex) {
+            Assert.assertTrue("异常信息应包含: " + messagePart + "，实际: " + ex.getMessage(),
+                    ex.getMessage() != null && ex.getMessage().contains(messagePart));
+        }
     }
 }

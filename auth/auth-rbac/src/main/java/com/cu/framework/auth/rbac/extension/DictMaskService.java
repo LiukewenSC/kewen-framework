@@ -2,6 +2,8 @@ package com.cu.framework.auth.rbac.extension;
 
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.basic.exception.BizException;
+import com.cu.framework.basic.exception.JsonException;
+import com.cu.framework.basic.utils.JsonUtil;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 
 import java.util.ArrayList;
@@ -46,6 +48,27 @@ public class DictMaskService {
         String type = normalizeType(config.type());
         DictMaskStrategy strategy = requireStrategy(type, config.type());
         return strategy.normalize(new DictMaskConfig(type, config.prefix(), config.suffix()));
+    }
+
+    /**
+     * 解析字典定义持久化的脱敏规则 JSON；空白返回 null，格式非法抛业务异常
+     *
+     * @param json 存储 JSON
+     * @return 规则配置，空白时返回 null
+     */
+    public DictMaskConfig parseStored(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            DictMaskConfig parsed = JsonUtil.fromJson(json, DictMaskConfig.class);
+            if (parsed == null || parsed.type() == null || parsed.type().trim().isEmpty()) {
+                throw new BizException("脱敏规则配置格式不正确");
+            }
+            return parsed;
+        } catch (JsonException ex) {
+            throw new BizException("脱敏规则配置格式不正确");
+        }
     }
 
     /**

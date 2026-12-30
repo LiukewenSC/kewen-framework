@@ -10,14 +10,19 @@ import com.cu.framework.auth.rbac.composite.SysUserComposite;
 import com.cu.framework.auth.rbac.composite.impl.MemoryExpiredAuthMenuStore;
 import com.cu.framework.auth.rbac.extension.CustomMaskStrategy;
 import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
+import com.cu.framework.auth.rbac.extension.DeptDictTypeStrategy;
 import com.cu.framework.auth.rbac.extension.DictMaskService;
 import com.cu.framework.auth.rbac.extension.DictMaskStrategy;
+import com.cu.framework.auth.rbac.extension.DictTypeService;
+import com.cu.framework.auth.rbac.extension.DictTypeStrategy;
 import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.auth.rbac.extension.DictValueStrategy;
 import com.cu.framework.auth.rbac.extension.EmailMaskStrategy;
 import com.cu.framework.auth.rbac.extension.IdCardMaskStrategy;
 import com.cu.framework.auth.rbac.extension.NameMaskStrategy;
 import com.cu.framework.auth.rbac.extension.PhoneMaskStrategy;
+import com.cu.framework.auth.rbac.extension.RoleDictTypeStrategy;
+import com.cu.framework.auth.rbac.extension.UserDictTypeStrategy;
 import com.cu.framework.auth.rbac.extension.RbacCurrentUserService;
 import com.cu.framework.auth.rbac.extension.RbacDictService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
@@ -159,6 +164,35 @@ public class AuthRbacConfig {
     }
 
     /**
+     * 字典类型策略：USER 支持展示加密，DEPT/ROLE 不支持；宿主自定义类型 Bean 可扩展
+     * @return
+     */
+    @Bean
+    DictTypeStrategy userDictTypeStrategy(DictMaskService dictMaskService) {
+        return new UserDictTypeStrategy(dictMaskService);
+    }
+
+    @Bean
+    DictTypeStrategy deptDictTypeStrategy(DictMaskService dictMaskService) {
+        return new DeptDictTypeStrategy(dictMaskService);
+    }
+
+    @Bean
+    DictTypeStrategy roleDictTypeStrategy(DictMaskService dictMaskService) {
+        return new RoleDictTypeStrategy(dictMaskService);
+    }
+
+    /**
+     * 字典类型策略解析服务：按字典类型分发类型专属规则，未注册类型使用兜底策略
+     * @return
+     */
+    @Bean
+    DictTypeService dictTypeService(List<DictTypeStrategy> dictTypeStrategies,
+                                    DictMaskService dictMaskService) {
+        return new DictTypeService(dictTypeStrategies, dictMaskService);
+    }
+
+    /**
      * 数据字典值分发服务：按定义类型选择策略，提供替换、批量装配与清理入口
      * @return
      */
@@ -167,9 +201,9 @@ public class AuthRbacConfig {
                                       DefaultDictValueStrategy defaultDictValueStrategy,
                                       List<DictValueStrategy> dictValueStrategies,
                                       TextCipher textCipher,
-                                      DictMaskService dictMaskService) {
+                                      DictTypeService dictTypeService) {
         return new DictValueService(sysDictDefineMpService, defaultDictValueStrategy, dictValueStrategies,
-                textCipher, dictMaskService);
+                textCipher, dictTypeService);
     }
 
     /**
@@ -180,8 +214,10 @@ public class AuthRbacConfig {
     RbacDictService rbacDictService(SysDictDefineMpService sysDictDefineMpService,
                                     DictValueService dictValueService,
                                     TextCipher textCipher,
-                                    DictMaskService dictMaskService) {
-        return new RbacDictService(sysDictDefineMpService, dictValueService, textCipher, dictMaskService);
+                                    DictMaskService dictMaskService,
+                                    DictTypeService dictTypeService) {
+        return new RbacDictService(sysDictDefineMpService, dictValueService, textCipher,
+                dictMaskService, dictTypeService);
     }
 
     /**

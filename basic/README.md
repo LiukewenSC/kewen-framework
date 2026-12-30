@@ -7,11 +7,11 @@
 | 包 | 内容 |
 | --- | --- |
 | `com.cu.framework.basic.model` | `Result`、`PageResult`、`PageReq`、`IdReq`、`IdsReq` |
-| `com.cu.framework.basic.exception` | `BackendException`、`BizException`、`ExceptionConstant`、`ErrorType`、`ErrorLog`、`GlobalExceptionHandlerAdvice` |
+| `com.cu.framework.basic.exception` | `BackendException`、`BizException`、`JsonException`、`ExceptionConstant`、`ErrorType`、`ErrorLog`、`GlobalExceptionHandlerAdvice` |
 | `com.cu.framework.basic.filter` | `EarlyRequestFilter` 与统一执行代理 `EarlyRequestFilterProxy` |
 | `com.cu.framework.basic.logger` | `TraceRequestFilter`、`RequestLoggerFilter`、`LoggerConstant`；`request` 与 `trace` 子包 |
 | `com.cu.framework.basic.crypto` | `TextCipher` 文本加解密接口与 `AesGcmCipher` AES-256-GCM 默认实现 |
-| `com.cu.framework.basic.utils` | `BeanUtil`、`CopyObject`、`FileUtils`、`MapUtil`、`RegUtil`、`RequestIpUtil`、`TreeUtil`、`YmlUtils` |
+| `com.cu.framework.basic.utils` | `BeanUtil`、`CopyObject`、`FileUtils`、`JsonUtil`、`MapUtil`、`RegUtil`、`RequestIpUtil`、`TreeUtil`、`YmlUtils` |
 
 ## 统一响应
 
@@ -44,6 +44,7 @@ Result.failed(400, "参数错误");    // 兼容旧用法：指定 code，不带
 
 - `BackendException`：基础运行时异常，默认 `code=500`。
 - `BizException`：业务异常，继承 `BackendException`，由全局 advice 归入 `BUSINESS`（400）。
+- `JsonException`：JSON 序列化/反序列化失败异常，继承 `RuntimeException`；通用 JSON 工具只抛该异常，不包装成业务异常。
 - `GlobalExceptionHandlerAdvice`：`@RestControllerAdvice`，顺序最低；处理 `BizException`、参数校验/绑定/解析/类型转换、数据库访问异常与其余 `Throwable`。空指针归入 `SYSTEM`，不再按业务异常处理。
 - `ErrorLog`：统一输出 `[分类] 请求方法 路径 - 摘要`。认证状态、参数、业务等预期失败以 INFO/WARN 单行记录且不带堆栈；数据库与系统故障以 ERROR 记录并保留完整堆栈。
 - 数据库异常只向调用方返回“数据库操作失败，请稍后重试”，SQL、表名与连接信息只进入日志；被其他异常包装的数据库失败沿 cause 链识别后仍归入 `DATABASE`。
@@ -63,6 +64,7 @@ Result.failed(400, "参数错误");    // 兼容旧用法：指定 code，不带
 ## 工具类
 
 - `BeanUtil` / `CopyObject`：对象拷贝与转换。
+- `JsonUtil`：基于 Jackson 的全局 JSON 序列化/反序列化工具（`toJson`、`fromJson` 类与泛型重载）；输入为 `null` 或空白时返回 `null`，失败抛出 `JsonException`。
 - `TreeUtil`：列表转树、按条件裁剪树、收集子树 ID。
 - `FileUtils`、`MapUtil`、`RegUtil`、`RequestIpUtil`、`YmlUtils`：文件、Map、正则、IP、YAML 的常用封装。
 

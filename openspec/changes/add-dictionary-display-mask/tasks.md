@@ -25,6 +25,12 @@
 
 - [x] 5.1 检索源码、测试、文档与 SQL 中残留的旧 `encrypted` 字典字段引用并清理（保留 `TextCipher`/密码等无关用法）；逐条核对 `openspec/changes/add-dictionary-display-mask/specs/auth/rbac-data-dictionary/spec.md` 场景均有实现或测试支撑；执行 `mvn -pl auth/auth-rbac,auth/auth-rbac-spring-boot-starter,auth/auth-rbac-security-spring-boot-starter -am test` 确认全部通过。
 
+## 6. 评审调整（通用 JSON 工具与类型策略）
+
+- [x] 6.1 在 `basic` 新增 `JsonException` 与基于 Jackson 的 `JsonUtil`（失败不抛业务异常），将 `tools.jackson.core:jackson-databind` 提升为 compile 依赖；新增 `JsonUtilTest` 并更新 `basic/README.md`，运行 `mvn -pl basic -am test -Dtest=JsonUtilTest` 通过。
+- [x] 6.2 `DictValueRules` 移除内嵌 `ObjectMapper` 与脱敏规则 JSON 助手，`list_options` 与脱敏配置读写改用 `JsonUtil`，脱敏配置存储解析收口到 `DictMaskService.parseStored`。
+- [x] 6.3 新增 `DictTypeStrategy`/`DictTypeService` 与内置 `UserDictTypeStrategy`、`DeptDictTypeStrategy`、`RoleDictTypeStrategy`、`DefaultDictTypeStrategy`，`RbacDictService` 与 `DictValueService` 委托类型策略并移除硬编码类型判断；`AuthRbacConfig` 注册 Bean；新增 `DictTypeStrategyTest`，更新相关测试与 `auth`/README 文档，运行受影响模块测试通过。
+
 ## Workflow follow-up
 
 - 完成实现与验证后按项目评审要求归档该变更并同步主规格 `openspec/specs/auth/rbac-data-dictionary/spec.md`。

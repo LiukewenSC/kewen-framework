@@ -145,6 +145,13 @@ final class DictTestSupport {
                 new CustomMaskStrategy()));
     }
 
+    static DictTypeService typeService(DictMaskService maskService) {
+        return new DictTypeService(Arrays.asList(
+                new UserDictTypeStrategy(maskService),
+                new DeptDictTypeStrategy(maskService),
+                new RoleDictTypeStrategy(maskService)), maskService);
+    }
+
     static SysDictDefineMpService defineService(List<SysDictDefine> defines) {
         return proxy(SysDictDefineMpService.class, (name, args) -> switch (name) {
             case "list" -> filterDefines(defines, (Wrapper<?>) args[0]);

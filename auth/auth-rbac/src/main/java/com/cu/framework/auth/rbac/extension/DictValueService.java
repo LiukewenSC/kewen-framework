@@ -1,7 +1,6 @@
 package com.cu.framework.auth.rbac.extension;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.mp.entity.SysDictDefine;
 import com.cu.framework.auth.rbac.mp.service.SysDictDefineMpService;
 import com.cu.framework.basic.crypto.TextCipher;
@@ -21,6 +20,7 @@ import java.util.Set;
 /**
  * 数据字典值分发服务：按字典定义 type 选择策略（自定义策略优先、默认策略兜底），
  * 在服务层统一完成类型校验、大小限制、规范化、默认值兜底与加解密；
+ * 展示脱敏与回写保护委托 DictTypeService 按字典类型策略处理；
  * DictValueStrategy 只负责读写原始字符串（未加密为明文，加密为密文）。
  * 不暴露独立 Controller；由各业务服务在自身事务内调用。
  *
@@ -33,17 +33,17 @@ public class DictValueService {
     private final DefaultDictValueStrategy defaultDictValueStrategy;
     private final List<DictValueStrategy> customStrategies;
     private final TextCipher textCipher;
-    private final DictMaskService dictMaskService;
+    private final DictTypeService dictTypeService;
 
     public DictValueService(SysDictDefineMpService sysDictDefineMpService,
                             DefaultDictValueStrategy defaultDictValueStrategy,
                             List<DictValueStrategy> strategies,
                             TextCipher textCipher,
-                            DictMaskService dictMaskService) {
+                            DictTypeService dictTypeService) {
         this.sysDictDefineMpService = sysDictDefineMpService;
         this.defaultDictValueStrategy = defaultDictValueStrategy;
         this.textCipher = textCipher;
-        this.dictMaskService = dictMaskService;
+        this.dictTypeService = dictTypeService;
         List<DictValueStrategy> customs = new ArrayList<>();
         if (strategies != null) {
             for (DictValueStrategy strategy : strategies) {
@@ -161,20 +161,26 @@ public class DictValueService {
     }
 
     private boolean isMaskedEcho(ResolvedDefine resolved, String currentStored, String submitted) {
-        if (!Boolean.TRUE.equals(resolved.define.getDisplayEncrypted())
-                || DictValueRules.isBlank(submitted)) {
+        if (DictValueRules.isBlank(submitted)) {
             return false;
         }
-        String currentPlain = readStoredValue(resolved.define, currentStored);
+        SysDictDefine define = resolved.define;
+        if (dictTypeService == null) {
+            if (Boolean.TRUE.equals(define.getDisplayEncrypted())) {
+                throw new BizException("脱敏服务未配置");
+            }
+            return false;
+        }
+        if (!dictTypeService.protectMaskedEcho(define)) {
+            return false;
+        }
+        String currentPlain = readStoredValue(define, currentStored);
         String currentEffective = !DictValueRules.isBlank(currentPlain) ? currentPlain : resolved.defaultValue;
         if (DictValueRules.isBlank(currentEffective)) {
             return false;
         }
-        if (dictMaskService == null) {
-            throw new BizException("脱敏服务未配置");
-        }
-        DictMaskConfig maskConfig = DictValueRules.deserializeMaskConfig(resolved.define.getMaskConfig());
-        return submitted.equals(dictMaskService.mask(maskConfig, currentEffective));
+        String masked = dictTypeService.maskForDisplay(define, currentEffective);
+        return submitted.equals(masked);
     }
 
     /**
@@ -376,14 +382,13 @@ public class DictValueService {
     }
 
     private String applyDisplayMask(SysDictDefine define, String value) {
-        if (!Boolean.TRUE.equals(define.getDisplayEncrypted())) {
+        if (dictTypeService == null) {
+            if (Boolean.TRUE.equals(define.getDisplayEncrypted())) {
+                throw new BizException("脱敏服务未配置");
+            }
             return value;
         }
-        if (dictMaskService == null) {
-            throw new BizException("脱敏服务未配置");
-        }
-        DictMaskConfig maskConfig = DictValueRules.deserializeMaskConfig(define.getMaskConfig());
-        return dictMaskService.mask(maskConfig, value);
+        return dictTypeService.maskForDisplay(define, value);
     }
 
     private String encrypt(String plaintext) {

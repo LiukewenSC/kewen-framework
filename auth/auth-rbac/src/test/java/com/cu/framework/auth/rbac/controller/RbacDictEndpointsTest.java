@@ -6,7 +6,9 @@ import com.cu.framework.auth.core.menu.MenuApiEntity;
 import com.cu.framework.auth.core.menu.MenuApiGeneratorProcessor;
 import com.cu.framework.auth.rbac.extension.CustomMaskStrategy;
 import com.cu.framework.auth.rbac.extension.DefaultDictValueStrategy;
+import com.cu.framework.auth.rbac.extension.DeptDictTypeStrategy;
 import com.cu.framework.auth.rbac.extension.DictMaskService;
+import com.cu.framework.auth.rbac.extension.DictTypeService;
 import com.cu.framework.auth.rbac.extension.DictValueService;
 import com.cu.framework.auth.rbac.extension.EmailMaskStrategy;
 import com.cu.framework.auth.rbac.extension.IdCardMaskStrategy;
@@ -14,6 +16,8 @@ import com.cu.framework.auth.rbac.extension.NameMaskStrategy;
 import com.cu.framework.auth.rbac.extension.PhoneMaskStrategy;
 import com.cu.framework.auth.rbac.extension.RbacDictService;
 import com.cu.framework.auth.rbac.extension.RbacMenuApiService;
+import com.cu.framework.auth.rbac.extension.RoleDictTypeStrategy;
+import com.cu.framework.auth.rbac.extension.UserDictTypeStrategy;
 import com.cu.framework.auth.rbac.model.DictMaskConfig;
 import com.cu.framework.auth.rbac.model.MenuTypeConstant;
 import com.cu.framework.auth.rbac.model.req.DictDefineAddReq;
@@ -203,10 +207,13 @@ public class RbacDictEndpointsTest {
         DictMaskService maskService = new DictMaskService(Arrays.asList(
                 new PhoneMaskStrategy(), new EmailMaskStrategy(), new NameMaskStrategy(),
                 new IdCardMaskStrategy(), new CustomMaskStrategy()));
+        DictTypeService typeService = new DictTypeService(Arrays.asList(
+                new UserDictTypeStrategy(maskService), new DeptDictTypeStrategy(maskService),
+                new RoleDictTypeStrategy(maskService)), maskService);
         DictValueService dictValueService = new DictValueService(
-                defineService, defaultStrategy, Collections.singletonList(defaultStrategy), null, maskService);
+                defineService, defaultStrategy, Collections.singletonList(defaultStrategy), null, typeService);
         RbacDictController controller = new RbacDictController(
-                new RbacDictService(defineService, dictValueService, null, maskService));
+                new RbacDictService(defineService, dictValueService, null, maskService, typeService));
 
         Result<Boolean> result = controller.add(new DictDefineAddReq(
                 "USER", "phone", "手机号", "TEXT", 20, null, null, false, true,

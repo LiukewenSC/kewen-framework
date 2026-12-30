@@ -137,6 +137,7 @@
 - 扩展新规则类型：声明一个 `DictMaskStrategy` Bean，返回新的规则码并在 `normalize` 中校验自己的 `DictMaskConfig`，在 `mask` 中完成转换；定义新增/修改校验与读取脱敏会自动识别，无需修改字典定义管理或值服务。若与内置规则类型同名，优先级更高的 Bean 生效。
 - 读取分流：通用读取方法（`DictValueService.mapValuesByTargets` / `mapValuesByTarget`）对开启展示加密的 USER 定义返回生效值（已存值解密后或默认值）的脱敏形态，覆盖 `/rbac/user/detail/list|page`、`/rbac/dept/user/list` 与 `/rbac/role/user/list`，对管理员和本人一致；`mapPlainValuesByTarget` 是显式明文入口，仅由 `/currentUser/dicts` 调用，且始终以登录态用户本人为目标。展示加密定义在通用读取中若规则未注册、配置损坏或脱敏服务缺失直接报错，不回退明文。
 - 脱敏回写保护：用户修改路径调用 `replaceValuesOnUpdate`，其余新增与部门/角色调用沿用 `replaceValues` 不启用保护。对展示加密 USER 定义，提交的原始值在校验与规范化之前先与当前生效值（已存值解密后或默认值）的脱敏形态比较：相等时视为未修改，保留原显式值或保持默认值兜底，并排除在全量替换的删除差集之外；空白仍按清除处理，其他值按新明文校验保存。当前值查询复用全量替换原有的 `listValues` 读取，不增加查询次数。
+- 字典类型策略：`DictTypeStrategy` 按字典类型（`USER`/`DEPT`/`ROLE` 或宿主自定义类型）封装类型专属规则（是否支持展示加密、允许的值类型、展示配置校验、读取脱敏与回写保护开关），由 `DictTypeService` 按 `type` 分发，未注册类型使用兜底策略（不允许展示加密）。内置 `UserDictTypeStrategy` 仅允许 `TEXT`/`NUMBER` 开启展示加密，`DeptDictTypeStrategy` 与 `RoleDictTypeStrategy` 拒绝展示加密；`RbacDictService` 与 `DictValueService` 只委托策略，不硬编码类型判断。宿主新增字典类型专属逻辑时声明自己的 `DictTypeStrategy` Bean 即可（按 `@Order` 优先于兜底策略）。
 
 ## 相关文档
 

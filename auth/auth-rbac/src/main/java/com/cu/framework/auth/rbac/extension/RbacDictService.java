@@ -15,6 +15,7 @@ import com.cu.framework.basic.exception.BizException;
 import com.cu.framework.basic.model.PageReq;
 import com.cu.framework.basic.model.PageResult;
 import com.cu.framework.basic.support.utils.MybatisPageExecutor;
+import com.cu.framework.basic.utils.JsonUtil;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -34,15 +35,18 @@ public class RbacDictService {
     private final DictValueService dictValueService;
     private final TextCipher textCipher;
     private final DictMaskService dictMaskService;
+    private final DictTypeService dictTypeService;
 
     public RbacDictService(SysDictDefineMpService sysDictDefineMpService,
                            DictValueService dictValueService,
                            TextCipher textCipher,
-                           DictMaskService dictMaskService) {
+                           DictMaskService dictMaskService,
+                           DictTypeService dictTypeService) {
         this.sysDictDefineMpService = sysDictDefineMpService;
         this.dictValueService = dictValueService;
         this.textCipher = textCipher;
         this.dictMaskService = dictMaskService;
+        this.dictTypeService = dictTypeService;
     }
 
     /**
@@ -113,7 +117,8 @@ public class RbacDictService {
         String defaultValue = DictValueRules.normalizeValue(spec, req.defaultValue());
         boolean storageEncrypted = Boolean.TRUE.equals(req.storageEncrypted());
         boolean displayEncrypted = Boolean.TRUE.equals(req.displayEncrypted());
-        DictMaskConfig maskConfig = normalizeDisplayConfig(type, spec.valueType(), displayEncrypted, req.maskConfig());
+        DictMaskConfig maskConfig = dictTypeService.normalizeDisplayConfig(type, spec.valueType(),
+                displayEncrypted, req.maskConfig());
         SysDictDefine define = new SysDictDefine()
                 .setType(type)
                 .setCode(code)
@@ -124,7 +129,7 @@ public class RbacDictService {
                 .setListOptions(DictValueRules.serializeOptions(spec.options()))
                 .setStorageEncrypted(storageEncrypted)
                 .setDisplayEncrypted(displayEncrypted)
-                .setMaskConfig(DictValueRules.serializeMaskConfig(maskConfig))
+                .setMaskConfig(JsonUtil.toJson(maskConfig))
                 .setDefaultValue(encryptValue(defaultValue, storageEncrypted))
                 .setRemark(req.remark());
         return sysDictDefineMpService.save(define);
@@ -163,15 +168,13 @@ public class RbacDictService {
         boolean displayEncrypted = req.displayEncrypted() != null
                 ? Boolean.TRUE.equals(req.displayEncrypted())
                 : Boolean.TRUE.equals(existing.getDisplayEncrypted());
-        DictMaskConfig maskConfig;
-        if (!displayEncrypted) {
-            maskConfig = null;
-        } else {
-            DictMaskConfig candidate = req.maskConfig() != null
-                    ? req.maskConfig()
-                    : DictValueRules.deserializeMaskConfig(existing.getMaskConfig());
-            maskConfig = normalizeDisplayConfig(existing.getType(), valueType, true, candidate);
-        }
+        DictMaskConfig rawMaskConfig = displayEncrypted
+                ? (req.maskConfig() != null
+                        ? req.maskConfig()
+                        : dictMaskService.parseStored(existing.getMaskConfig()))
+                : null;
+        DictMaskConfig maskConfig = dictTypeService.normalizeDisplayConfig(existing.getType(), valueType,
+                displayEncrypted, rawMaskConfig);
         LambdaUpdateWrapper<SysDictDefine> wrapper = new LambdaUpdateWrapper<SysDictDefine>()
                 .eq(SysDictDefine::getId, existing.getId())
                 .set(SysDictDefine::getName, name)
@@ -180,7 +183,7 @@ public class RbacDictService {
                 .set(SysDictDefine::getMaxValue, spec.maxValue())
                 .set(SysDictDefine::getListOptions, DictValueRules.serializeOptions(spec.options()))
                 .set(SysDictDefine::getDisplayEncrypted, displayEncrypted)
-                .set(SysDictDefine::getMaskConfig, DictValueRules.serializeMaskConfig(maskConfig))
+                .set(SysDictDefine::getMaskConfig, JsonUtil.toJson(maskConfig))
                 .set(SysDictDefine::getDefaultValue, encryptValue(defaultValue, encrypted));
         return sysDictDefineMpService.update(wrapper);
     }
@@ -209,31 +212,13 @@ public class RbacDictService {
                 ? DictValueRules.deserializeOptions(define.getListOptions())
                 : null;
         DictMaskConfig maskConfig = Boolean.TRUE.equals(define.getDisplayEncrypted())
-                ? DictValueRules.deserializeMaskConfig(define.getMaskConfig())
+                ? dictMaskService.parseStored(define.getMaskConfig())
                 : null;
         String defaultValue = decryptValue(define.getDefaultValue(), Boolean.TRUE.equals(define.getStorageEncrypted()));
         if (DictValueRules.isBlank(defaultValue)) {
             defaultValue = null;
         }
         return DictDefineResp.from(define, options, maskConfig, defaultValue);
-    }
-
-    private DictMaskConfig normalizeDisplayConfig(String type, String valueType, boolean displayEncrypted,
-                                                  DictMaskConfig maskConfig) {
-        if (!displayEncrypted) {
-            return null;
-        }
-        if (!DictTypeConstant.USER.equals(type)) {
-            throw new BizException("仅USER类型支持展示加密");
-        }
-        if (!DictTypeConstant.VALUE_TYPE_TEXT.equals(valueType)
-                && !DictTypeConstant.VALUE_TYPE_NUMBER.equals(valueType)) {
-            throw new BizException("仅TEXT与NUMBER类型支持展示加密");
-        }
-        if (maskConfig == null) {
-            throw new BizException("展示加密必须配置脱敏规则");
-        }
-        return dictMaskService.normalize(maskConfig);
     }
 
     private String encryptValue(String plain, boolean encrypted) {

@@ -83,7 +83,7 @@ spring:
 | 配置类 | 生效条件 | 产出 |
 | --- | --- | --- |
 | `AuthRbacScanConfig` | 无 | `@MapperScan("com.cu.framework.auth.rbac.**.mapper")`；扫描 `mp.service.impl`、`composite`、`controller` |
-| `AuthRbacConfig` | `@AutoConfigureAfter(AuthCoreConfig, AuthRbacScanConfig)` | `RbacAnnotationAuthHandler`（使用方已有 `AuthMenuHandler` 时让位）、`AuthDataAdaptor`、`RbacCurrentUserService`、`RbacMenuApiService`、`AuthMenuStore`（未定义时用 `MemoryExpiredAuthMenuStore`）、字典分发与脱敏服务（`DictValueService`、`DictMaskService` 及内置 `DictMaskStrategy`） |
+| `AuthRbacConfig` | `@AutoConfigureAfter(AuthCoreConfig, AuthRbacScanConfig)` | `RbacAnnotationAuthHandler`（使用方已有 `AuthMenuHandler` 时让位）、`AuthDataAdaptor`、`RbacCurrentUserService`、`RbacMenuApiService`、`AuthMenuStore`（未定义时用 `MemoryExpiredAuthMenuStore`）、字典分发与脱敏服务（`DictValueService`、`DictMaskService`、`DictTypeService` 及内置 `DictMaskStrategy`、`DictTypeStrategy`） |
 
 ## 配置项
 
