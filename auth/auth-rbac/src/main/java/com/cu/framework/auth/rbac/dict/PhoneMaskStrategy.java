@@ -18,6 +18,9 @@ public class PhoneMaskStrategy implements DictMaskStrategy {
         return TYPE;
     }
 
+    /**
+     * PHONE 规则不接受自定义保留位数；多余前缀/后缀配置视为非法
+     */
     @Override
     public DictMaskConfig normalize(DictMaskConfig config) {
         if (config.prefix() != null || config.suffix() != null) {
@@ -26,6 +29,9 @@ public class PhoneMaskStrategy implements DictMaskStrategy {
         return new DictMaskConfig(TYPE, null, null);
     }
 
+    /**
+     * 保留前 3 与后 4 位；中间按原字符数补 *；总长不超过 7 位时整体隐藏，避免暴露过多字符
+     */
     @Override
     public String mask(DictMaskConfig config, String value) {
         if (value == null) {

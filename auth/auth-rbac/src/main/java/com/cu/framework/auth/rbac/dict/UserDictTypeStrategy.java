@@ -27,6 +27,11 @@ public class UserDictTypeStrategy extends AbstractDictTypeStrategy {
                 || DictTypeConstant.VALUE_TYPE_NUMBER.equals(valueType);
     }
 
+    /**
+     * USER 展示加密配置校验流程：
+     * 未开启返回 null → 仅 TEXT/NUMBER 允许 → 规则配置必填 → 交由 DictMaskService 校验并规范化规则。
+     * 校验失败直接抛业务异常，由定义服务中止新增/修改。
+     */
     @Override
     public DictMaskConfig normalizeDisplayConfig(String valueType, boolean displayEncrypted,
                                                  DictMaskConfig maskConfig) {

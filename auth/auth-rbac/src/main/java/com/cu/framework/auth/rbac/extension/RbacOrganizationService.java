@@ -157,6 +157,7 @@ public class RbacOrganizationService {
             throw new BizException("新增用户失败");
         }
         replaceUserDepts(user.getId(), assignment);
+        // 新增路径不启用脱敏回写保护：此时不存在“之前展示给管理员的脱敏值”，提交即按新明文处理
         dictValueService.replaceValues(DictTypeConstant.USER, user.getId(), req.dicts());
         return true;
     }
@@ -318,6 +319,7 @@ public class RbacOrganizationService {
         SysUser user = BeanUtil.toBean(req, SysUser.class);
         boolean updated = sysUserMpService.updateById(user);
         if (updated) {
+            // 修改路径启用脱敏回写保护：管理端把详情返回的脱敏值原样提交时按未修改处理，保留原值
             dictValueService.replaceValuesOnUpdate(DictTypeConstant.USER, req.id(), req.dicts());
         }
         return updated;
@@ -334,6 +336,7 @@ public class RbacOrganizationService {
         SysRole role = BeanUtil.toBean(req, SysRole.class);
         boolean saved = sysRoleMpService.save(role);
         if (saved && role.getId() != null) {
+            // ROLE 类型不支持展示加密，直接按全量替换写入字典值（同事务）
             dictValueService.replaceValues(DictTypeConstant.ROLE, role.getId(), req.dicts());
         }
         return saved;
@@ -349,6 +352,7 @@ public class RbacOrganizationService {
         }
         boolean updated = sysRoleMpService.updateById(BeanUtil.toBean(req, SysRole.class));
         if (updated) {
+            // ROLE 无展示加密/脱敏回写保护；dicts 为 null 时保持不变，传映射时全量替换
             dictValueService.replaceValues(DictTypeConstant.ROLE, req.id(), req.dicts());
         }
         return updated;
@@ -391,6 +395,8 @@ public class RbacOrganizationService {
         final Map<Long, SysDept> finalDeptMap = deptMap;
         final Map<Long, List<SysUserRole>> finalRolesByUser = rolesByUser;
         final Map<Long, SysRole> finalRoleMap = roleMap;
+        // 批量装配 USER 字典值：走通用读取入口，展示加密定义会在此按类型策略脱敏（含默认值），
+        // 管理员与目标用户本人查看详情结果一致；明文只能通过 /currentUser/dicts 获取
         Map<Long, Map<String, String>> dictsByUser =
                 dictValueService.mapValuesByTargets(DictTypeConstant.USER, userIds);
         List<UserResp> result = new ArrayList<>(users.size());
@@ -428,6 +434,7 @@ public class RbacOrganizationService {
                 ? Collections.emptyMap()
                 : countDistinctUsersByRole(sysUserRoleMpService.list(
                 new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getRoleId, roleIds)));
+        // 批量装配 ROLE 字典值：ROLE 类型策略不支持展示加密，按原值返回
         Map<Long, Map<String, String>> dictsByRole =
                 dictValueService.mapValuesByTargets(DictTypeConstant.ROLE, roleIds);
         List<RoleResp> result = new ArrayList<>(roles.size());
@@ -455,6 +462,7 @@ public class RbacOrganizationService {
                 ? Collections.emptyMap()
                 : countDistinctUsersByDept(sysUserDeptMpService.list(
                 new LambdaQueryWrapper<SysUserDept>().in(SysUserDept::getDeptId, deptIds)));
+        // 批量装配 DEPT 字典值：DEPT 类型策略不支持展示加密，按原值返回
         Map<Long, Map<String, String>> dictsByDept =
                 dictValueService.mapValuesByTargets(DictTypeConstant.DEPT, deptIds);
         List<DeptResp> result = new ArrayList<>(depts.size());
@@ -483,6 +491,7 @@ public class RbacOrganizationService {
         sysUserCredentialMpService.remove(
                 new LambdaQueryWrapper<SysUserCredential>().eq(SysUserCredential::getUserId, userId));
         boolean removed = sysUserMpService.removeById(userId);
+        // 同一事务内清理该用户的全部 USER 字典值；其它用户与字典定义不受影响
         dictValueService.deleteByTarget(DictTypeConstant.USER, userId);
         return removed;
     }
@@ -497,6 +506,7 @@ public class RbacOrganizationService {
         }
         sysUserRoleMpService.remove(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getRoleId, roleId));
         boolean removed = sysRoleMpService.removeById(roleId);
+        // 同一事务内清理该角色的全部 ROLE 字典值
         dictValueService.deleteByTarget(DictTypeConstant.ROLE, roleId);
         return removed;
     }
@@ -516,6 +526,7 @@ public class RbacOrganizationService {
         dept.setParentId(parentId);
         boolean saved = sysDeptMpService.save(dept);
         if (saved && dept.getId() != null) {
+            // DEPT 类型不支持展示加密，直接按全量替换写入字典值（同事务，失败回滚部门新增）
             dictValueService.replaceValues(DictTypeConstant.DEPT, dept.getId(), req.dicts());
         }
         return saved;
@@ -540,6 +551,7 @@ public class RbacOrganizationService {
         dept.setParentId(parentId);
         boolean updated = sysDeptMpService.updateById(dept);
         if (updated) {
+            // DEPT 无展示加密/脱敏回写保护；dicts 为 null 时保持不变，传映射时全量替换
             dictValueService.replaceValues(DictTypeConstant.DEPT, dept.getId(), req.dicts());
         }
         return updated;
@@ -560,6 +572,7 @@ public class RbacOrganizationService {
         ensureDeptDeletable(childCount, memberCount);
         boolean removed = sysDeptMpService.removeById(deptId);
         if (removed) {
+            // 部门删除成功后才清理 DEPT 字典值；前置守卫失败时不会走到这里
             dictValueService.deleteByTarget(DictTypeConstant.DEPT, deptId);
         }
         return removed;

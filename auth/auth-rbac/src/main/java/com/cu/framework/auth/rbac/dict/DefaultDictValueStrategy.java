@@ -34,6 +34,10 @@ public class DefaultDictValueStrategy implements DictValueStrategy {
                 || DictTypeConstant.ROLE.equals(type);
     }
 
+    /**
+     * 一次批量查询多个定义、多个目标的值，按目标 ID 分组返回；
+     * 只做原始字符串存取，不判断是否加密，也不填充默认值。
+     */
     @Override
     public Map<Long, Map<Long, String>> listValues(Collection<Long> dictIds, Collection<Long> targetIds) {
         if (dictIds == null || dictIds.isEmpty() || targetIds == null || targetIds.isEmpty()) {
@@ -51,6 +55,7 @@ public class DefaultDictValueStrategy implements DictValueStrategy {
             if (row == null || row.getTargetId() == null || row.getDictId() == null) {
                 continue;
             }
+            // 结构：targetId -> (dictId -> target_value)，保持查询返回顺序
             result.computeIfAbsent(row.getTargetId(), key -> new LinkedHashMap<>())
                     .put(row.getDictId(), row.getTargetValue());
         }
@@ -69,6 +74,10 @@ public class DefaultDictValueStrategy implements DictValueStrategy {
         return row == null ? null : row.getTargetValue();
     }
 
+    /**
+     * 按 (dict_id, target_id) 唯一键执行 upsert：不存在则插入，存在则只更新 target_value。
+     * 这里写入的是调用方已决定好的原始字符串（明文或密文），本策略不感知加密。
+     */
     @Override
     public void save(Long dictId, Long targetId, String value) {
         if (dictId == null || targetId == null) {
@@ -95,6 +104,9 @@ public class DefaultDictValueStrategy implements DictValueStrategy {
         }
     }
 
+    /**
+     * 删除单个 (dict_id, target_id) 值，不存在时静默成功
+     */
     @Override
     public void delete(Long dictId, Long targetId) {
         if (dictId == null || targetId == null) {
@@ -106,6 +118,9 @@ public class DefaultDictValueStrategy implements DictValueStrategy {
                         .eq(SysDictValue::getTargetId, targetId));
     }
 
+    /**
+     * 删除某个字典定义对应的全部值（用于删除字典定义时级联清理）
+     */
     @Override
     public void deleteByDict(Long dictId) {
         if (dictId == null) {
@@ -115,6 +130,9 @@ public class DefaultDictValueStrategy implements DictValueStrategy {
                 new LambdaQueryWrapper<SysDictValue>().eq(SysDictValue::getDictId, dictId));
     }
 
+    /**
+     * 删除某个目标对象在 USER/DEPT/ROLE 所有定义下的值（用于删除业务对象时级联清理）
+     */
     @Override
     public void deleteByTarget(Long targetId) {
         if (targetId == null) {

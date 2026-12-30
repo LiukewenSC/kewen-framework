@@ -126,7 +126,8 @@ public class AuthRbacConfig {
     }
 
     /**
-     * 内置脱敏策略：PHONE/EMAIL/NAME/ID_CARD/CUSTOM，宿主自定义 Bean 可扩展规则类型
+     * 内置脱敏规则策略 Bean：PHONE/EMAIL/NAME/ID_CARD/CUSTOM。
+     * DictMaskService 会按 @Order 收集容器中所有 DictMaskStrategy Bean，宿主自定义 Bean 可扩展新规则类型。
      * @return
      */
     @Bean
@@ -164,7 +165,8 @@ public class AuthRbacConfig {
     }
 
     /**
-     * 字典类型策略：USER 支持展示加密，DEPT/ROLE 不支持；宿主自定义类型 Bean 可扩展
+     * 内置字典类型策略 Bean：USER 支持展示加密，DEPT/ROLE 拒绝展示加密。
+     * 宿主可声明自定义 DictTypeStrategy Bean 扩展自定义字典类型或覆盖内置类型（按 @Order 优先）。
      * @return
      */
     @Bean
@@ -193,7 +195,9 @@ public class AuthRbacConfig {
     }
 
     /**
-     * 数据字典值分发服务：按定义类型选择策略，提供替换、批量装配与清理入口
+     * 数据字典值分发服务：按字典类型选择值存储策略，统一完成校验/规范化/加解密/默认值兜底，
+     * 展示脱敏与回写保护委托 DictTypeService（类型策略）处理。
+     * 自定义 DictValueStrategy Bean 优先于默认存储策略。
      * @return
      */
     @Bean
@@ -207,7 +211,8 @@ public class AuthRbacConfig {
     }
 
     /**
-     * 数据字典定义管理服务
+     * 数据字典定义管理服务：负责定义 CRUD、默认值存储加解密、展示配置校验与删除级联清值；
+     * 类型专属展示规则委托 DictTypeService，脱敏规则解析与归一化委托 DictMaskService。
      * @return
      */
     @Bean

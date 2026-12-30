@@ -22,6 +22,12 @@ abstract class AbstractDictTypeStrategy implements DictTypeStrategy {
         return dictMaskService;
     }
 
+    /**
+     * 通用读取展示转换：
+     * 1. 未开启展示加密的定义直接返回明文，不解析规则；
+     * 2. 开启展示加密时解析定义持久化的 maskConfig，并委托 DictMaskService 执行脱敏；
+     * 3. 规则缺失、脱敏服务缺失或规则类型未注册时直接报错，失败关闭不回退明文。
+     */
     @Override
     public String maskForDisplay(SysDictDefine define, String plainValue) {
         if (!Boolean.TRUE.equals(define.getDisplayEncrypted())) {
@@ -34,6 +40,9 @@ abstract class AbstractDictTypeStrategy implements DictTypeStrategy {
         return dictMaskService.mask(maskConfig, plainValue);
     }
 
+    /**
+     * 默认回写保护开关跟随展示加密：开启展示加密的定义才需要识别“提交脱敏值按未修改处理”。
+     */
     @Override
     public boolean protectMaskedEcho(SysDictDefine define) {
         return Boolean.TRUE.equals(define.getDisplayEncrypted());

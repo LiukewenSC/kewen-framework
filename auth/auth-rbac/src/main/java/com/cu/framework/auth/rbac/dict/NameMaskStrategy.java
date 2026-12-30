@@ -18,6 +18,9 @@ public class NameMaskStrategy implements DictMaskStrategy {
         return TYPE;
     }
 
+    /**
+     * NAME 规则不接受自定义保留位数；多余前缀/后缀配置视为非法
+     */
     @Override
     public DictMaskConfig normalize(DictMaskConfig config) {
         if (config.prefix() != null || config.suffix() != null) {
@@ -26,6 +29,9 @@ public class NameMaskStrategy implements DictMaskStrategy {
         return new DictMaskConfig(TYPE, null, null);
     }
 
+    /**
+     * 保留首字符，其余字符按个数补 *；单字符姓名整体隐藏
+     */
     @Override
     public String mask(DictMaskConfig config, String value) {
         if (value == null) {

@@ -50,7 +50,7 @@ public class RbacDictService {
     }
 
     /**
-     * 查询字典定义列表，可选按类型过滤
+     * 查询字典定义列表，可选按类型过滤；按 ID 升序返回，响应中不回填任何字典值。
      *
      * @param type 字典类型，为空时查询全部
      * @return 字典定义列表
@@ -62,13 +62,14 @@ public class RbacDictService {
         }
         List<DictDefineResp> result = new ArrayList<>(defines.size());
         for (SysDictDefine define : defines) {
+            // 逐条转换：解析选项/脱敏规则并解密默认值，返回给管理端可读配置
             result.add(toResp(define));
         }
         return result;
     }
 
     /**
-     * 分页查询字典定义，可选按类型过滤
+     * 分页查询字典定义，可选按类型过滤；过滤与排序规则同 {@link #list(String)}。
      *
      * @param pageReq 分页请求
      * @param type    字典类型，为空时查询全部
@@ -81,6 +82,7 @@ public class RbacDictService {
                 list -> {
                     List<DictDefineResp> resps = new ArrayList<>(list.size());
                     for (SysDictDefine define : list) {
+                        // 分页结果同样逐条解析为接口响应模型
                         resps.add(toResp(define));
                     }
                     return resps;
@@ -88,8 +90,10 @@ public class RbacDictService {
     }
 
     /**
-     * 新增字典定义：校验类型受策略支持、类型专属配置合法、同类型下编码唯一；
-     * 加密定义的非空默认值加密后持久化
+     * 新增字典定义。
+     * 流程：基础字段校验 → 值类型与类型专属配置规范化 → (type, code) 唯一性校验
+     * → 默认值与展示加密规则校验 → 存储加密默认值后落库。
+     * 展示加密只影响读取时的脱敏，不改变默认值的存储加密开关。
      *
      * @param req 新增请求
      * @return 是否新增成功
@@ -99,14 +103,18 @@ public class RbacDictService {
         if (req == null) {
             throw new BizException("字典定义信息不能为空");
         }
+        // 1. 基础字段去空白后校验非空
         String type = requireNotBlank(req.type(), "字典类型不能为空");
         String code = requireNotBlank(req.code(), "字典编码不能为空");
         String name = requireNotBlank(req.name(), "字典名称不能为空");
+        // 2. 类型必须能由值存储策略处理（内置 USER/DEPT/ROLE 或宿主自定义策略）
         if (!dictValueService.supportsType(type)) {
             throw new BizException("不支持的字典类型: " + type);
         }
+        // 3. 校验并规范化值类型专属配置（TEXT 长度、NUMBER 最大值、LIST 选项等）
         DictValueRules.ValueSpec spec = DictValueRules.normalizeSpec(
                 req.valueType(), req.maxLength(), req.maxValue(), req.options());
+        // 4. 同一 (type, code) 只允许存在一个定义
         long exists = sysDictDefineMpService.count(
                 new LambdaQueryWrapper<SysDictDefine>()
                         .eq(SysDictDefine::getType, type)
@@ -114,11 +122,14 @@ public class RbacDictService {
         if (exists > 0) {
             throw new BizException("字典编码已存在: " + code);
         }
+        // 5. 默认值按当前约束校验并规范化；空白归一化为 null
         String defaultValue = DictValueRules.normalizeValue(spec, req.defaultValue());
         boolean storageEncrypted = Boolean.TRUE.equals(req.storageEncrypted());
         boolean displayEncrypted = Boolean.TRUE.equals(req.displayEncrypted());
+        // 6. 展示加密配置交字典类型策略校验：USER 的 TEXT/NUMBER 才可开启，并规范化脱敏规则
         DictMaskConfig maskConfig = dictTypeService.normalizeDisplayConfig(type, spec.valueType(),
                 displayEncrypted, req.maskConfig());
+        // 7. 组装实体：选项与脱敏规则以 JSON 持久化；默认值仅在存储加密开启时加密落库
         SysDictDefine define = new SysDictDefine()
                 .setType(type)
                 .setCode(code)
@@ -137,7 +148,8 @@ public class RbacDictService {
 
     /**
      * 修改字典定义：只允许改 name、remark、大小限制、options、displayEncrypted、maskConfig 与 defaultValue；
-     * type、code 与 storageEncrypted 保持不变；更新后默认值必须仍符合约束，不查询或改写已有值
+     * type、code 与 storageEncrypted 保持不变；更新后默认值必须仍符合约束，不查询或改写已有值。
+     * 修改展示加密配置只影响后续读取的脱敏行为，不需要重写已有字典值。
      *
      * @param req 修改请求
      * @return 是否修改成功
@@ -147,12 +159,14 @@ public class RbacDictService {
         if (req == null || req.id() == null) {
             throw new BizException("字典定义ID为空");
         }
+        // 1. 加载原定义：未提交字段（null）沿用旧值，便于局部更新
         SysDictDefine existing = requireDefine(req.id());
         String name = existing.getName();
         if (req.name() != null) {
             name = requireNotBlank(req.name(), "字典名称不能为空");
         }
         String remark = req.remark() != null ? req.remark() : existing.getRemark();
+        // 2. 值类型不可变；合并大小限制/选项后重新规范化，确保类型专属配置仍合法
         String valueType = DictValueRules.normalizeValueType(existing.getValueType());
         Integer maxLength = req.maxLength() != null ? req.maxLength() : existing.getMaxLength();
         String maxValue = req.maxValue() != null ? req.maxValue() : existing.getMaxValue();
@@ -160,10 +174,13 @@ public class RbacDictService {
                 ? req.options()
                 : DictValueRules.deserializeOptions(existing.getListOptions());
         DictValueRules.ValueSpec spec = DictValueRules.normalizeSpec(valueType, maxLength, maxValue, rawOptions);
+        // 3. 默认值：提交新值则校验；未提交则先解密旧默认值，再按更新后的约束重新校验
         String existingDefault = decryptValue(existing.getDefaultValue(), Boolean.TRUE.equals(existing.getStorageEncrypted()));
         String defaultValue = req.defaultValue() != null
                 ? DictValueRules.normalizeValue(spec, req.defaultValue())
                 : DictValueRules.normalizeValue(spec, existingDefault);
+        // 4. 展示加密配置：未提交 displayEncrypted 保持原开关；开启时优先使用提交的规则，
+        //    否则解析已存规则；关闭时统一归一化为 null
         boolean encrypted = Boolean.TRUE.equals(existing.getStorageEncrypted());
         boolean displayEncrypted = req.displayEncrypted() != null
                 ? Boolean.TRUE.equals(req.displayEncrypted())
@@ -175,6 +192,7 @@ public class RbacDictService {
                 : null;
         DictMaskConfig maskConfig = dictTypeService.normalizeDisplayConfig(existing.getType(), valueType,
                 displayEncrypted, rawMaskConfig);
+        // 5. 只更新可编辑列；type、code、storageEncrypted 不在 set 中，保持建档值不可变
         LambdaUpdateWrapper<SysDictDefine> wrapper = new LambdaUpdateWrapper<SysDictDefine>()
                 .eq(SysDictDefine::getId, existing.getId())
                 .set(SysDictDefine::getName, name)
@@ -189,7 +207,7 @@ public class RbacDictService {
     }
 
     /**
-     * 删除字典定义：同一事务内先按定义类型清理值，再删除定义
+     * 删除字典定义：同一事务内先按定义类型清理值，再删除定义；任一步失败整体回滚。
      *
      * @param dictId 字典定义 ID
      * @return 是否删除成功
@@ -199,21 +217,28 @@ public class RbacDictService {
         if (dictId == null) {
             throw new BizException("字典定义ID不能为空");
         }
+        // 1. 定义不存在直接抛业务异常，避免静默成功
         requireDefine(dictId);
+        // 2. 先通过该类型对应的值存储策略清理全部字典值
         dictValueService.deleteByDict(dictId);
+        // 3. 再删除字典定义本身
         return sysDictDefineMpService.removeById(dictId);
     }
 
     private DictDefineResp toResp(SysDictDefine define) {
+        // 历史定义缺少 value_type 时按 TEXT 兼容处理
         String valueType = define.getValueType() == null
                 ? DictTypeConstant.VALUE_TYPE_TEXT
                 : define.getValueType();
+        // 仅 LIST 类型返回选项；其它类型统一为 null
         List<DictOption> options = DictTypeConstant.VALUE_TYPE_LIST.equals(valueType)
                 ? DictValueRules.deserializeOptions(define.getListOptions())
                 : null;
+        // 仅开启展示加密的定义解析脱敏规则；关闭时对外保持 null
         DictMaskConfig maskConfig = Boolean.TRUE.equals(define.getDisplayEncrypted())
                 ? dictMaskService.parseStored(define.getMaskConfig())
                 : null;
+        // 管理端定义查询返回可读默认值：存储加密定义先解密，空白统一为 null
         String defaultValue = decryptValue(define.getDefaultValue(), Boolean.TRUE.equals(define.getStorageEncrypted()));
         if (DictValueRules.isBlank(defaultValue)) {
             defaultValue = null;
@@ -221,6 +246,9 @@ public class RbacDictService {
         return DictDefineResp.from(define, options, maskConfig, defaultValue);
     }
 
+    /**
+     * 默认值落库转换：仅在存储加密开启时调用 TextCipher 加密，展示加密不影响落库形态
+     */
     private String encryptValue(String plain, boolean encrypted) {
         if (plain == null) {
             return null;
@@ -228,6 +256,9 @@ public class RbacDictService {
         return encrypted ? textCipher.encrypt(plain) : plain;
     }
 
+    /**
+     * 默认值读取转换：空白按未配置处理；存储加密定义解密后返回明文，解密失败直接抛出
+     */
     private String decryptValue(String stored, boolean encrypted) {
         if (DictValueRules.isBlank(stored)) {
             return null;

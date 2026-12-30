@@ -19,6 +19,10 @@ public class CustomMaskStrategy implements DictMaskStrategy {
         return TYPE;
     }
 
+    /**
+     * CUSTOM 配置校验：prefix/suffix 必填且均为非负整数，两者之和必须大于 0，
+     * 使用 long 求和避免极大整数溢出绕过校验
+     */
     @Override
     public DictMaskConfig normalize(DictMaskConfig config) {
         Integer prefix = config.prefix();
@@ -30,6 +34,10 @@ public class CustomMaskStrategy implements DictMaskStrategy {
         return new DictMaskConfig(TYPE, prefix, suffix);
     }
 
+    /**
+     * 长度大于 prefix+suffix 时保留首 prefix 与尾 suffix，中间按隐藏字符数补 *；
+     * 否则整体隐藏，避免中间没有可隐藏字符时仍暴露完整原值
+     */
     @Override
     public String mask(DictMaskConfig config, String value) {
         if (value == null) {

@@ -20,6 +20,10 @@ public class DictTypeService {
     private final List<DictTypeStrategy> strategies;
     private final DictTypeStrategy defaultStrategy;
 
+    /**
+     * 收集并排序类型策略 Bean，并创建兜底策略：
+     * 兜底策略同样持有 DictMaskService，以便异常数据（不该开启展示加密的类型）也失败关闭而非泄漏明文。
+     */
     public DictTypeService(List<DictTypeStrategy> strategies, DictMaskService dictMaskService) {
         List<DictTypeStrategy> collected = new ArrayList<>();
         if (strategies != null) {
@@ -35,7 +39,7 @@ public class DictTypeService {
     }
 
     /**
-     * 解析字典类型对应策略，未匹配时返回兜底策略
+     * 解析字典类型对应策略：类型为空或未注册专属策略时返回兜底策略（不允许展示加密）。
      *
      * @param type 字典类型
      * @return 策略
@@ -52,7 +56,8 @@ public class DictTypeService {
     }
 
     /**
-     * 校验并规范化指定类型的展示加密配置
+     * 定义新增/修改时的展示加密校验入口：按字典类型交给对应策略判断是否允许开启、
+     * 允许哪些值类型以及如何规范化 maskConfig（USER 由 UserDictTypeStrategy 处理，DEPT/ROLE 拒绝）。
      *
      * @param type             字典类型
      * @param valueType        值类型
@@ -66,7 +71,7 @@ public class DictTypeService {
     }
 
     /**
-     * 按字典定义类型执行读取展示转换
+     * 读取路径的展示转换入口：调用方只需传入生效明文，由类型策略决定原样返回还是脱敏。
      *
      * @param define     字典定义
      * @param plainValue 生效明文
@@ -77,7 +82,7 @@ public class DictTypeService {
     }
 
     /**
-     * 判断字典定义是否启用脱敏回写保护
+     * 修改回写保护判断入口：由类型策略决定该定义提交脱敏形态时是否按未修改处理。
      *
      * @param define 字典定义
      * @return 启用返回 true

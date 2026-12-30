@@ -19,6 +19,9 @@ public class EmailMaskStrategy implements DictMaskStrategy {
         return TYPE;
     }
 
+    /**
+     * EMAIL 规则不接受自定义保留位数；多余前缀/后缀配置视为非法
+     */
     @Override
     public DictMaskConfig normalize(DictMaskConfig config) {
         if (config.prefix() != null || config.suffix() != null) {
@@ -27,6 +30,10 @@ public class EmailMaskStrategy implements DictMaskStrategy {
         return new DictMaskConfig(TYPE, null, null);
     }
 
+    /**
+     * 按 @ 拆分：保留本地部分首字符与域名，本地部分其余字符按个数补 *；
+     * 本地部分仅 1 位时该字符也掩码为 *；缺少 @ 或本地/域名为空时整体隐藏
+     */
     @Override
     public String mask(DictMaskConfig config, String value) {
         if (value == null) {
