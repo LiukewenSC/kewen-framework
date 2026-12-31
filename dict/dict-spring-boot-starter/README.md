@@ -54,7 +54,7 @@ public class OrderDictController {
 | 配置类 | 产出 |
 | --- | --- |
 | `DictScanConfig` | `@MapperScan("com.cu.framework.dict.mp.mapper")`；扫描 `com.cu.framework.dict.mp.service.impl`，不扫描 Controller |
-| `DictAutoConfiguration` | `DefaultDictValueStrategy`、五种内置 `DictMaskStrategy`、`DictMaskService`、`DictTypeService`、`DictValueService`、`DictDefineService`、`DictPlainValueService` |
+| `DictAutoConfiguration` | `DefaultDictValueStrategy`、六种内置 `DictMaskStrategy`、`DictMaskService`、`DictTypeService`、`DictValueService`、`DictDefineService`、`DictPlainValueService` |
 
 字典服务均以接口 Bean 暴露（`com.cu.framework.dict.service.*`），实现类位于 `com.cu.framework.dict.service.impl.*`，外部只注入接口。`DictTypeService` 会收集容器内所有 `DictTypeStrategy` Bean（包括宿主/RBAC 注册的策略）；未注册类型使用内置兜底策略并拒绝展示加密。`DictValueService` 会收集容器内所有 `DictValueStrategy` Bean，自定义策略优先于默认策略。
 
@@ -64,7 +64,7 @@ public class OrderDictController {
 | --- | --- | --- |
 | `DictValueStrategy` | `DefaultDictValueStrategy`（任意非空 `type` 读写 `sys_dict_value`） | 声明自定义 Bean，使 `supports(type)` 对目标类型返回 `true`，即可接管该类型读写删 |
 | `DictTypeStrategy` | 兜底策略（拒绝展示加密） | 声明自定义 Bean，按 `type()` 封装展示加密支持范围、配置校验、读取脱敏与回写保护 |
-| `DictMaskStrategy` | `PHONE`、`EMAIL`、`NAME`、`ID_CARD`、`CUSTOM` | 声明自定义 Bean，按 `type()` 返回新的规则类型 |
+| `DictMaskStrategy` | `PHONE`、`EMAIL`、`NAME`、`ID_CARD`、`CUSTOM`、`PASSWORD` | 声明自定义 Bean，按 `type()` 返回新的规则类型 |
 | `TextCipher` | 无强制默认 | 引入 `basic-spring-boot-starter` 自动获得 `AesGcmCipher`，或自行声明 `TextCipher` Bean |
 
 ## 加密与密钥

@@ -16,6 +16,7 @@ import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
 import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
 import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
 import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PasswordMaskStrategy;
 import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
 import com.cu.framework.dict.strategy.type.DictTypeStrategy;
 import com.cu.framework.dict.strategy.value.DefaultDictValueStrategy;
@@ -71,6 +72,11 @@ public class DictAutoConfiguration {
     @Bean
     DictMaskStrategy customMaskStrategy() {
         return new CustomMaskStrategy();
+    }
+
+    @Bean
+    DictMaskStrategy passwordMaskStrategy() {
+        return new PasswordMaskStrategy();
     }
 
     /**

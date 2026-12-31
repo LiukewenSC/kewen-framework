@@ -4,7 +4,7 @@ import com.cu.framework.dict.model.DictMaskConfig;
 
 /**
  * 展示脱敏策略：按规则类型校验配置并把原始字符串转换为脱敏字符串。
- * 内置 PHONE/EMAIL/NAME/ID_CARD/CUSTOM 五种实现；宿主声明自定义 Bean 可扩展规则类型。
+ * 内置 PHONE/EMAIL/NAME/ID_CARD/CUSTOM/PASSWORD 六种实现；宿主声明自定义 Bean 可扩展规则类型。
  * 策略只处理字符串与配置，不接触字典存储与加解密实现。
  *
  * @author kewen

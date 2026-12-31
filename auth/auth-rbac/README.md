@@ -82,7 +82,7 @@ RBAC 表依赖 [relation/auth-rbac/auth-rbac.sql](../../relation/auth-rbac/auth-
 - 删除用户/部门/角色时在同一事务内清除其对应类型的字典值；删除字典定义时先清除该定义的全部值再删定义。
 - 值读写删经 `DictValueStrategy` 按 `type` 分发：默认实现读写 `sys_dict_value`，自定义策略 Bean 优先接管某类型，业务接口无需改动即可切换到独立值表（详见 [RBAC 模型与扩展](../docs/rbac-and-extension.md#数据字典值存储策略)）。
 - 存储加密（`storageEncrypted=true`）的字典值与默认值经独立 `TextCipher` 落库加密、读取解密；默认实现为 `basic` 模块的 `AesGcmCipher`（AES-256-GCM），由 `basic-spring-boot-starter` 注册 Bean，密钥配置项为 `cu.crypto.text-cipher-key`（Base64 编码的 32 字节）。存储加密只保护落库数据，响应是否脱敏由展示加密独立控制；密钥缺失或解密失败直接报错，不回退明文。
-- 展示加密（`displayEncrypted=true`）仅 `USER` 类型且值类型为 `TEXT`/`NUMBER` 的定义可开启，开启时必填 `maskConfig`（`{type,prefix?,suffix?}`）。内置规则 `PHONE`、`EMAIL`、`NAME`、`ID_CARD` 与 `CUSTOM(prefix,suffix)`，宿主可通过 `DictMaskStrategy` Bean 扩展规则类型；未注册规则类型在定义新增/修改时被拒绝。通用用户详情响应返回生效值（已存值或默认值）的脱敏形态，定义管理查询仍返回可读默认值。`/currentUser/dicts` 为本人的明文通道，不脱敏。
+- 展示加密（`displayEncrypted=true`）仅 `USER` 类型且值类型为 `TEXT`/`NUMBER` 的定义可开启，开启时必填 `maskConfig`（`{type,prefix?,suffix?}`）。内置规则 `PHONE`、`EMAIL`、`NAME`、`ID_CARD`、`CUSTOM(prefix,suffix)` 与 `PASSWORD`，宿主可通过 `DictMaskStrategy` Bean 扩展规则类型；未注册规则类型在定义新增/修改时被拒绝。通用用户详情响应返回生效值（已存值或默认值）的脱敏形态，定义管理查询仍返回可读默认值。`/currentUser/dicts` 为本人的明文通道，不脱敏。
 
 ## 替换点
 

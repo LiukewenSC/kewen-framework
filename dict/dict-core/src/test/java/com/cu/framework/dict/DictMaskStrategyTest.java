@@ -8,6 +8,7 @@ import com.cu.framework.dict.strategy.mask.DictMaskStrategy;
 import com.cu.framework.dict.strategy.mask.EmailMaskStrategy;
 import com.cu.framework.dict.strategy.mask.IdCardMaskStrategy;
 import com.cu.framework.dict.strategy.mask.NameMaskStrategy;
+import com.cu.framework.dict.strategy.mask.PasswordMaskStrategy;
 import com.cu.framework.dict.strategy.mask.PhoneMaskStrategy;
 
 import com.cu.framework.dict.model.DictMaskConfig;
@@ -18,7 +19,7 @@ import org.junit.Test;
 import java.util.Arrays;
 
 /**
- * 脱敏策略测试：五种内置规则算法、边界与配置校验
+ * 脱敏策略测试：六种内置规则算法、边界与配置校验
  *
  * @author kewen
  * @since 2026-12-30
@@ -30,7 +31,8 @@ public class DictMaskStrategyTest {
             new EmailMaskStrategy(),
             new NameMaskStrategy(),
             new IdCardMaskStrategy(),
-            new CustomMaskStrategy()));
+            new CustomMaskStrategy(),
+            new PasswordMaskStrategy()));
 
     private static DictMaskConfig config(String type, Integer prefix, Integer suffix) {
         return new DictMaskConfig(type, prefix, suffix);
@@ -91,6 +93,14 @@ public class DictMaskStrategyTest {
     }
 
     @Test
+    public void passwordMaskMasksAllCharactersAndPreservesLength() {
+        Assert.assertEquals("******", mask("PASSWORD", null, null, "abc123"));
+        Assert.assertEquals("*", mask("PASSWORD", null, null, "a"));
+        Assert.assertEquals("", mask("PASSWORD", null, null, ""));
+        Assert.assertNull(mask("PASSWORD", null, null, null));
+    }
+
+    @Test
     public void normalizeUppercasesAndTrimsRuleType() {
         DictMaskConfig normalized = service.normalize(config(" phone ", null, null));
         Assert.assertEquals(new DictMaskConfig("PHONE", null, null), normalized);
@@ -138,6 +148,10 @@ public class DictMaskStrategyTest {
                 () -> service.normalize(config("NAME", 0, 0)));
         assertBizException("不支持prefix或suffix",
                 () -> service.normalize(config("ID_CARD", 1, 1)));
+        assertBizException("不支持prefix或suffix",
+                () -> service.normalize(config("PASSWORD", 1, null)));
+        assertBizException("不支持prefix或suffix",
+                () -> service.normalize(config("PASSWORD", null, 1)));
         assertBizException("非负prefix与suffix",
                 () -> service.normalize(config("CUSTOM", null, 1)));
         assertBizException("非负prefix与suffix",

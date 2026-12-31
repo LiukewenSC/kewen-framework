@@ -53,7 +53,7 @@
 | --- | --- | --- |
 | `DictValueStrategy` | `DefaultDictValueStrategy` | 默认策略对任意非空 `type` 读写 `sys_dict_value`；声明自定义 Bean 且 `supports(type)` 返回 `true` 时优先接管读取、保存与删除 |
 | `DictTypeStrategy` | 兜底策略 `DefaultDictTypeStrategy` | 按类型封装展示加密支持范围、配置校验、读取脱敏与回写保护；未注册类型使用兜底策略并拒绝展示加密 |
-| `DictMaskStrategy` | `PhoneMaskStrategy`、`EmailMaskStrategy`、`NameMaskStrategy`、`IdCardMaskStrategy`、`CustomMaskStrategy` | 按规则类型校验配置并转换脱敏值；宿主可声明自定义规则 Bean |
+| `DictMaskStrategy` | `PhoneMaskStrategy`、`EmailMaskStrategy`、`NameMaskStrategy`、`IdCardMaskStrategy`、`CustomMaskStrategy`、`PasswordMaskStrategy` | 按规则类型校验配置并转换脱敏值（`PASSWORD` 按原字符数全量替换为 `*`）；宿主可声明自定义规则 Bean |
 | `TextCipher` | 由宿主提供（`basic-spring-boot-starter` 提供 AES-256-GCM 默认实现） | 存储加密实现；缺失时非加密定义正常可用，加密/解密操作失败关闭 |
 
 ## 数据库
@@ -70,7 +70,7 @@
 | `com.cu.framework.auth.rbac.dict.DictValueRules` | `com.cu.framework.dict.rule.DictValueRules` |
 | `com.cu.framework.auth.rbac.dict.DictValueStrategy`、`DefaultDictValueStrategy` | `com.cu.framework.dict.strategy.value.*` |
 | `com.cu.framework.auth.rbac.dict.DictTypeStrategy`、`AbstractDictTypeStrategy`、`NoDisplayDictTypeStrategy`、`DefaultDictTypeStrategy` | `com.cu.framework.dict.strategy.type.*` |
-| `com.cu.framework.auth.rbac.dict.DictMaskStrategy` 及五种内置脱敏规则实现 | `com.cu.framework.dict.strategy.mask.*` |
+| `com.cu.framework.auth.rbac.dict.DictMaskStrategy` 及内置脱敏规则实现 | `com.cu.framework.dict.strategy.mask.*` |
 | `com.cu.framework.auth.rbac.dict.RbacDictService` | `com.cu.framework.dict.service.DictDefineService`（实现 `DictDefineServiceImpl`） |
 | 新增受信任明文服务 | `com.cu.framework.dict.service.DictPlainValueService` / `service.impl.DictPlainValueServiceImpl` |
 | `com.cu.framework.auth.rbac.model.DictOption`、`DictMaskConfig` | `com.cu.framework.dict.model.*` |

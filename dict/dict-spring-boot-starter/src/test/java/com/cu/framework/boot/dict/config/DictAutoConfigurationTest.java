@@ -106,6 +106,20 @@ public class DictAutoConfigurationTest {
     }
 
     @Test
+    public void builtInPasswordMaskRuleIsRegistered() {
+        InMemoryDictStore store = new InMemoryDictStore();
+        runner(store).run(context -> {
+            assertNullStartupFailure(context.getStartupFailure());
+            DictMaskService masks = context.getBean(DictMaskService.class);
+            DictMaskConfig passwordConfig = masks.normalize(new DictMaskConfig(" password ", null, null));
+            assertEquals(new DictMaskConfig("PASSWORD", null, null), passwordConfig);
+            assertEquals("******", masks.mask(passwordConfig, "abc123"));
+            assertThrows(BizException.class,
+                    () -> masks.normalize(new DictMaskConfig("PASSWORD", 1, null)));
+        });
+    }
+
+    @Test
     public void missingCipherFailsClosedOnlyForEncryptedOperations() {
         InMemoryDictStore store = new InMemoryDictStore();
         runner(store).run(context -> {
